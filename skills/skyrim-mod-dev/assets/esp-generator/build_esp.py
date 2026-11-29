@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Generate a Skyrim SE plugin (ESP/ESL), its SEQ file and STRINGS files from a JSON spec - no Creation Kit.
+
+Supported records: FACT, QUST (start-game-enabled dialogue quest), DLBR (top-level branch), DIAL (topic),
+INFO (responses with CTDA conditions, chained through PNAM). Layout verified field by field against
+Creation Kit 1.6.1378.1 output. Extend with new record types using the specimen method
+(see references/esp-generation.md).
+
+    python build_esp.py plugin.json --out build/main --l10n-out build/l10n --forms build/esp_forms.json
+
+Outputs:
+    <out>/<Plugin>.esp, <out>/SEQ/<Plugin>.seq,
+    <out>/Strings/<Plugin>_<language>.{STRINGS,DLSTRINGS,ILSTRINGS} for all 9 languages (English text),
+    <l10n-out>/<code>/Strings/<Plugin>_<language>.* for every extra language present in the texts (e.g. zh -> chinese),
+    forms map {EditorID: "0x000800"} for runtime lookups.
+"""
+import argparse, json, os, struct, sys
+
+FORM_VERSION = 44
+VC = 0x357D
+HEDR_VERSION = 1.71
+LANGUAGES = ["english", "chinese", "french", "german", "italian", "japanese", "polish", "russian", "spanish"]
+LANG_CODES = {"en": "english", "zh": "chinese", "fr": "french", "de": "german", "it": "italian", "ja": "japanese",
+              "pl": "polish", "ru": "russian", "es": "spanish"}
+# Condition function indices verified against CK specimens. Add others only after checking a CK specimen
+# (dump it with scripts/esp_dump.py --raw and read the uint16 at CTDA offset 8).
+FUNCS = {"GetInFaction": 71, "GetFactionRank": 73}
+OPS = {"==": 0, "!=": 1, ">": 2, ">=": 3, "<": 4, "<=": 5}
+
+
+def die(msg):
+    sys.exit("build_esp: " + msg)
+
+
+def zstr(text):
+    return text.encode("utf-8") + b"\0"
+
+
+def sub(tag, data):
+    if len(data) > 0xFFFF:
+        return b"XXXX" + struct.pack("<HI", 4, len(data)) + tag.encode() + struct.pack("<H", 0) + data
+    return tag.encode("ascii") + struct.pack("<H", len(data)) + data
+
+
+def record(tag, form_id, body, flags=0):
+    return tag.encode("ascii") + struct.pack("<IIIIHH", len(body), flags, form_id, VC, FORM_VERSION, 0) + body
+
+
+class Counter:
+    groups = 0
+    records = 0
+
+
+def group(label, gtype, content):
+    Counter.groups += 1
+    label = label.encode("ascii") if isinstance(label, str) else struct.pack("<I", label)
+    return b"GRUP" + struct.pack("<I4sIII", 24 + len(content), label, gtype, VC, 0) + content
+
+
+class Strings:
+    def __init__(self, lang):
+        self.lang, self.next_id = lang, 1
+        self.items = {"strings": [], "dlstrings": [], "ilstrings": []}
+
+    def add(self, kind, text):
+        if isinstance(text, str):
+            text = {"en": text}
+        value = text.get(self.lang) or text["en"]
+        sid = self.next_id
+        self.next_id += 1
+        self.items[kind].append((sid, value))
+        return sid
+
+    @staticmethod
+    def encode(kind, items):
+        directory, blob = b"", b""
+        for sid, text in items:
+            directory += struct.pack("<II", sid, len(blob))
+            raw = text.encode("utf-8") + b"\0"
+            blob += raw if kind == "strings" else struct.pack("<I", len(raw)) + raw
+        return struct.pack("<II", len(items), len(blob)) + directory + blob
+
+
+class Spec:
+    def __init__(self, spec):
+        self.spec = spec
+        self.masters = [spec["master"]] if isinstance(spec.get("master"), str) else spec.get("masters", ["Skyrim.esm"])
+        self.own_index = len(self.masters)
+        self.light = spec.get("light", True)
+        self.ids = {}
+        for coll in ("factions", "quests"):
+            for x in spec.get(coll, []):
+                self.register(x)
+        for t in spec.get("topics", []):
+            self.register(t)
+            self.register(t["branch"])
+            first = int(t.get("firstInfoId", "0"), 16)
+            for i, r in enumerate(t["responses"]):
+                if "id" not in r:
+                    if not first:
+                        die(f"topic {t['edid']}: give responses an 'id' or the topic a 'firstInfoId'")
+                    r["id"] = hex(first + i)
+                self.register({"edid": f"INFO:{t['edid']}:{r.get('key', i)}", "id": r["id"]})
+
+    def register(self, x):
+        value = int(x["id"], 16)
+        if self.light and not 0x800 <= value <= 0xFFF:
+            die(f"{x['edid']}: {x['id']} outside the ESL range 0x800-0xFFF")
+        if value in self.ids.values():
+            die(f"{x['edid']}: duplicate form id {x['id']}")
+        if x["edid"] in self.ids:
+            die(f"duplicate EditorID {x['edid']}")
+        self.ids[x["edid"]] = value
+
+    def fid(self, ref):
+        """Own EditorID -> full form ID; 'Master.esm|0x123456' -> master-indexed form ID."""
+        if "|" in ref:
+            plugin, local = ref.split("|")
+            names = [m.lower() for m in self.masters]
+            if plugin.strip().lower() not in names:
+                die(f"{ref}: {plugin} is not a master of this plugin")
+            return (names.index(plugin.strip().lower()) << 24) | int(local, 16)
+        if ref not in self.ids:
+            die(f"unknown EditorID {ref}")
+        return (self.own_index << 24) | self.ids[ref]
+
+
+def ctda(spec, cond):
+    func = FUNCS.get(cond["func"])
+    if func is None:
+        die(f"unsupported condition function {cond['func']}")
+    param = spec.fid(cond["form"]) if "form" in cond else int(cond.get("param", 0))
+    op = OPS[cond.get("op", "==")]
+    run_on = {"subject": 0, "target": 1}.get(cond.get("runOn", "subject"), 0)
+    flags = (op << 5) | (1 if cond.get("or") else 0)
+    return sub("CTDA", struct.pack("<B3xfHHIIIIi", flags, float(cond.get("value", 1)), func, 0, param, 0, run_on, 0, -1))
+
+
+def build(raw_spec, lang):
+    spec = Spec(raw_spec)
+    s = raw_spec
+    st = Strings(lang)
+    localized = s.get("localized", True)
+    Counter.groups = Counter.records = 0
+
+    def text(kind, value):
+        if localized:
+            return struct.pack("<I", st.add(kind, value))
+        value = value if isinstance(value, str) else (value.get(lang) or value["en"])
+        return zstr(value)
+
+    out = b""
+    facts = b""
+    for f in s.get("factions", []):
+        body = sub("EDID", zstr(f["edid"]))
+        if "name" in f:
+            body += sub("FULL", text("strings", f["name"]))
+        body += sub("DATA", struct.pack("<I", f.get("flags", 0)))
+        body += sub("CRVA", bytes([1, 1]) + bytes(18))
+        for rank in f.get("ranks", []):
+            body += sub("RNAM", struct.pack("<I", rank["rank"]))
+            if "male" in rank:
+                body += sub("MNAM", text("strings", rank["male"]))
+            if "female" in rank:
+                body += sub("FNAM", text("strings", rank["female"]))
+        body += sub("VENV", bytes(12))
+        facts += record("FACT", spec.fid(f["edid"]), body)
+        Counter.records += 1
+    if facts:
+        out += group("FACT", 0, facts)
+
+    dials, branches = b"", b""
+    for t in s.get("topics", []):
+        infos, previous = b"", 0
+        generic_seen = False
+        for r in t["responses"]:
+            if not r.get("conditions"):
+                generic_seen = True
+            elif generic_seen and t.get("strictOrder", True):
+                die(f"topic {t['edid']}: response {r.get('key')} has conditions but follows an unconditioned response; put fallbacks last")
+            info_id = (spec.own_index << 24) | int(r["id"], 16)
+            body = sub("ENAM", struct.pack("<I", 0))
+            body += sub("PNAM", struct.pack("<I", previous))   # chain = response order
+            previous = info_id
+            body += sub("CNAM", b"\0")
+            body += sub("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, bytes(4), 1, bytes(3), 0, 1, bytes(3)))
+            body += sub("NAM1", text("ilstrings", r["text"]))
+            body += sub("NAM2", b"\0") + sub("NAM3", b"\0")
+            for c in r.get("conditions", []):
+                body += ctda(spec, c)
+            infos += record("INFO", info_id, body)
+            Counter.records += 1
+        tid, bid, qid = spec.fid(t["edid"]), spec.fid(t["branch"]["edid"]), spec.fid(t["quest"])
+        body = sub("EDID", zstr(t["edid"])) + sub("FULL", text("strings", t["prompt"]))
+        body += sub("PNAM", struct.pack("<f", float(t.get("priority", 50))))
+        body += sub("BNAM", struct.pack("<I", bid)) + sub("QNAM", struct.pack("<I", qid))
+        body += sub("DATA", struct.pack("<I", 0)) + sub("SNAM", b"CUST")
+        body += sub("TIFC", struct.pack("<I", len(t["responses"])))
+        dials += record("DIAL", tid, body) + group(tid, 7, infos)
+        Counter.records += 1
+        bbody = sub("EDID", zstr(t["branch"]["edid"])) + sub("QNAM", struct.pack("<I", qid))
+        bbody += sub("TNAM", struct.pack("<I", 0)) + sub("DNAM", struct.pack("<I", 1)) + sub("SNAM", struct.pack("<I", tid))
+        branches += record("DLBR", bid, bbody)
+        Counter.records += 1
+    if dials:
+        out += group("DIAL", 0, dials)
+
+    quests, seq = b"", b""
+    for q in s.get("quests", []):
+        qid = spec.fid(q["edid"])
+        body = sub("EDID", zstr(q["edid"]))
+        if "name" in q:
+            body += sub("FULL", text("strings", q["name"]))
+        flags = 0x0101 if q.get("startGameEnabled", True) else 0x0100
+        body += sub("DNAM", struct.pack("<HBB4sI", flags, q.get("priority", 50), 0x81, bytes(4), 0))
+        body += sub("NEXT", b"") + sub("ANAM", struct.pack("<I", 0))
+        quests += record("QUST", qid, body)
+        Counter.records += 1
+        if q.get("startGameEnabled", True) and any(t["quest"] == q["edid"] for t in s.get("topics", [])):
+            seq += struct.pack("<I", qid)
+    if quests:
+        out += group("QUST", 0, quests)
+    if branches:
+        out += group("DLBR", 0, branches)
+
+    flags = (0x80 if localized else 0) | (0x200 if spec.light else 0)
+    next_object = max(spec.ids.values()) + 1
+    header = sub("HEDR", struct.pack("<fII", HEDR_VERSION, Counter.records + Counter.groups, next_object))
+    header += sub("CNAM", zstr(s.get("author", "DEFAULT")))
+    for m in spec.masters:
+        header += sub("MAST", zstr(m)) + sub("DATA", struct.pack("<Q", 0))
+    header += sub("INTV", struct.pack("<I", 1))
+    tes4 = b"TES4" + struct.pack("<IIIIHH", len(header), flags, 0, 0, FORM_VERSION, 0) + header
+    strings = {k: Strings.encode(k, v) for k, v in st.items.items()}
+    forms = {k: f"0x{v:06X}" for k, v in spec.ids.items()}
+    return tes4 + out, strings, seq, forms
+
+
+def text_languages(node, found):
+    if isinstance(node, dict):
+        if "en" in node and all(isinstance(v, str) for v in node.values()):
+            found.update(node.keys())
+        for v in node.values():
+            text_languages(v, found)
+    elif isinstance(node, list):
+        for v in node:
+            text_languages(v, found)
+    return found
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("spec")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--l10n-out", help="folder for translation mods (one subfolder per language code)")
+    ap.add_argument("--forms", help="write EditorID -> local FormID map (JSON)")
+    a = ap.parse_args()
+    raw = json.load(open(a.spec, encoding="utf-8"))
+    name = os.path.splitext(raw["plugin"])[0]
+    esp, strings_en, seq, forms = build(raw, "en")
+    os.makedirs(os.path.join(a.out, "Strings"), exist_ok=True)
+    open(os.path.join(a.out, raw["plugin"]), "wb").write(esp)
+    if seq:
+        os.makedirs(os.path.join(a.out, "SEQ"), exist_ok=True)
+        open(os.path.join(a.out, "SEQ", name + ".seq"), "wb").write(seq)
+    if raw.get("localized", True):
+        for lang in LANGUAGES:   # missing language files show LOOKUP FAILED, so ship English under every name
+            for kind, data in strings_en.items():
+                open(os.path.join(a.out, "Strings", f"{name}_{lang}.{kind.upper()}"), "wb").write(data)
+        for code in sorted(text_languages(raw, set()) - {"en"}):
+            if not a.l10n_out:
+                break
+            _, strings, _, _ = build(raw, code)
+            folder = os.path.join(a.l10n_out, code, "Strings")
+            os.makedirs(folder, exist_ok=True)
+            for kind, data in strings.items():
+                open(os.path.join(folder, f"{name}_{LANG_CODES[code]}.{kind.upper()}"), "wb").write(data)
+    if a.forms:
+        json.dump({"plugin": raw["plugin"], "forms": forms}, open(a.forms, "w", encoding="utf-8"), indent=2)
+    print(f"{raw['plugin']}: {len(esp)} bytes, {len(forms)} forms, seq={len(seq) // 4} quest(s)")
+
+
+if __name__ == "__main__":
+    main()

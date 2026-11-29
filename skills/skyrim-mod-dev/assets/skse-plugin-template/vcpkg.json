@@ -1,0 +1,20 @@
+{
+  "name": "my-mod",
+  "version-semver": "0.1.0",
+  "dependencies": [
+    "catch2",
+    "directxmath",
+    "directxtk",
+    "fmt",
+    "nlohmann-json",
+    "rapidcsv",
+    "spdlog"
+  ],
+  "overrides": [
+    {
+      "name": "fmt",
+      "version": "12.1.0"
+    }
+  ],
+  "builtin-baseline": "e3ed41868d5034bc608eaaa58383cd6ecdbb5ffb"
+}
