@@ -1,0 +1,18 @@
+* text=auto
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.esp binary
+*.esm binary
+*.esl binary
+*.bsa binary
+*.ba2 binary
+*.dll binary
+*.pdb binary
+*.strings binary
+*.dlstrings binary
+*.ilstrings binary
+*.png binary
+*.dds binary
+*.7z binary
+*.zip binary

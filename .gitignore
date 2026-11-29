@@ -1,0 +1,17 @@
+# Build output
+build/
+cmake-build-*/
+out/
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.user
+
+# vcpkg
+vcpkg_installed/
+
+# OS
+Thumbs.db
+desktop.ini

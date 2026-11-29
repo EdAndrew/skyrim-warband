@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>天际女子战团 · 项目甘特图</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--line:#e4e4e0;--text:#24292f;--muted:#6b7280;--crit:#c0392b;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+  header{padding:18px 24px 8px}
+  h1{margin:0 0 4px;font-size:20px}
+  .sub{color:var(--muted)}
+  .tabs{display:flex;gap:8px;padding:8px 24px}
+  .tabs button{border:1px solid var(--line);background:var(--card);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+  .tabs button.on{background:#2c3e50;color:#fff;border-color:#2c3e50}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;padding:4px 24px 10px;color:var(--muted)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+  .wrap{margin:0 24px 24px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+  .grid{position:relative;min-width:1100px}
+  .row{display:flex;height:28px;border-bottom:1px solid #f0f0ec;align-items:center}
+  .row.sec{background:#fafaf8;font-weight:bold;height:30px}
+  .name{width:290px;flex:none;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;background:inherit;z-index:2;border-right:1px solid var(--line)}
+  .row:not(.sec) .name{background:var(--card)}
+  .track{position:relative;flex:1;height:100%}
+  .bar{position:absolute;top:6px;height:16px;border-radius:4px;opacity:.9;cursor:default}
+  .bar.crit{outline:2px solid var(--crit);outline-offset:-2px}
+  .ms{position:absolute;top:7px;width:14px;height:14px;transform:rotate(45deg);background:#2c3e50;margin-left:-7px}
+  .head{display:flex;position:sticky;top:0;background:var(--card);z-index:3;border-bottom:1px solid var(--line);height:30px}
+  .head .name{font-weight:bold;line-height:30px}
+  .tick{position:absolute;top:0;height:100%;border-left:1px solid var(--line);color:var(--muted);font-size:11px;padding:8px 0 0 4px;white-space:nowrap}
+  .vline{position:absolute;top:30px;bottom:0;border-left:1px dashed #ececE8;pointer-events:none}
+  .today{position:absolute;top:30px;bottom:0;border-left:2px solid #e67e22;pointer-events:none;z-index:1}
+  #tip{position:fixed;pointer-events:none;background:#2c3e50;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px;display:none;z-index:9;max-width:320px}
+</style>
+</head>
+<body>
+<header>
+  <h1>天际女子战团（Skyrim Warband）· 项目甘特图</h1>
+  <div class="sub">依据 docs/02-项目计划与工作分解.md ｜ 业余投入约 5 人日/周 ｜ 橙线 = 今天</div>
+</header>
+<div class="tabs"><button id="b1" class="on">总体计划</button><button id="b2">MVP 详细排期</button></div>
+<div class="legend" id="legend"></div>
+<div class="wrap"><div class="grid" id="grid"></div></div>
+<div id="tip"></div>
+<script>
+const C={pm:"#95a5a6",p0:"#7f8c8d",p1:"#2e86c1",p2:"#16a085",p3:"#8e44ad",p4:"#d68910",p5:"#c0392b",r:"#b2babb",
+  a:"#5dade2",b:"#48c9b0",c:"#af7ac5",d:"#f5b041",e:"#ec7063",f:"#58d68d",g:"#85929e",h:"#f1948a"};
+// [名称, 开始, 天数, 颜色, 备注, 是否关键路径]；天数0 = 里程碑；sec = 分组
+const overall=[
+ ["sec","项目管理"],["需求与计划维护 / 周回顾","2026-11-30",287,C.pm,"WBS 1"],
+ ["sec","P0 环境与预研"],
+ ["游戏环境修复","2026-11-30",2,C.p0,"WBS 2.1 · 团长"],["仓库骨架","2026-12-01",2,C.p0,"WBS 2.6 · AI"],
+ ["C++ 工具链","2026-11-30",4,C.p0,"WBS 2.2 · 团长"],["ESP 工具链（CK）","2026-12-02",4,C.p0,"WBS 2.3 · 团长"],
+ ["SMF 示例跑通","2026-12-04",4,C.p0,"WBS 2.4"],["技术预研 S-1 / S-2 / S-3 / S-8","2026-12-08",5,C.p0,"WBS 2.5"],
+ ["M0 环境就绪","2026-12-13",0],
+ ["sec","P1 MVP v0.1"],
+ ["工程骨架 + 本地配置与数据层","2026-12-14",14,C.p1,"WBS 3.1 / 3.2",1],["本地化框架 + 英文基准 + 术语表","2026-12-18",13,C.p1,"WBS 3.8.1～3.8.3",1],
+ ["职位 / 军衔系统（静态）","2026-12-24",5,C.p1,"WBS 3.3 / 3.4",1],["最简对话（ESP + 阵营同步 + STRINGS）","2026-12-21",14,C.p1,"WBS 3.6 / 3.8.4"],
+ ["UI（编制树 / 名册 / 档案 / 设置）","2026-12-31",17,C.p1,"WBS 3.5",1],["简体中文翻译 MOD","2027-01-17",4,C.p1,"WBS 3.8.5",1],
+ ["联调、测试、发布","2027-01-21",11,C.p1,"WBS 3.7",1],["缓冲（与春节重叠）","2027-02-01",7,"#d6eaf8","20% 缓冲"],
+ ["M1 MVP v0.1 + 简中翻译包","2027-02-07",0],
+ ["sec","P2 v0.2 人事与军衔动态化"],
+ ["联合存档持久化","2027-02-08",7,C.p2,"WP 4.1"],["人事系统动态化","2027-02-15",28,C.p2,"WP 4.2"],
+ ["军衔系统动态化","2027-03-01",21,C.p2,"WP 4.3"],["事件同步 + UI 编辑交互","2027-03-15",10,C.p2,"WP 4.4 / 4.5"],
+ ["条令（号令簿 / 条令书 / 任命状）","2027-03-22",8,C.p2,"WP 4.6"],["表现增强","2027-03-22",14,C.p2,"WP 4.7"],
+ ["本机随从侦测","2027-03-29",6,C.p2,"WP 4.8"],["翻译同步 + 完整性检查","2027-04-02",5,C.p2,"WP 4.10 · L10N-07/09"],
+ ["测试发布 + 缓冲","2027-04-05",14,C.p2,"WP 4.9"],["M2 v0.2","2027-04-18",0],
+ ["sec","P3 v0.3 叙事系统"],
+ ["VN 场景播放器 + 剧本格式","2027-04-19",14,C.p3,"WP 5.1"],["自动战史","2027-04-26",7,C.p3,"WP 5.3"],
+ ["军情简报","2027-05-03",5,C.p3,"WP 5.2"],["集合令","2027-05-03",7,C.p3,"WP 5.4"],
+ ["晋衔评审会 + 授衔仪式","2027-05-08",9,C.p3,"WP 5.5"],["人事档案调阅","2027-05-15",4,C.p3,"WP 5.6"],
+ ["翻译同步","2027-05-17",3,C.p3,"WP 5.8"],["测试发布","2027-05-19",12,C.p3,"WP 5.7"],["M3 v0.3","2027-05-30",0],
+ ["sec","P4 v0.4 玩法深化"],
+ ["条令效果","2027-05-31",14,C.p4,"WP 6.1"],["文职系统","2027-06-14",21,C.p4,"WP 6.2"],
+ ["军功勋章 + 战史导出","2027-06-28",14,C.p4,"WP 6.3"],["军衔扩展（降衔 / 临时衔 / 军饷）","2027-07-12",14,C.p4,"WP 6.4"],
+ ["战团生活（点名 / 阅兵 / HUD 等）","2027-07-12",28,C.p4,"WP 6.5"],["会议 / 健康报告 / 组织图","2027-07-26",14,C.p4,"WP 6.6"],
+ ["翻译同步 + 伪本地化测试","2027-08-05",5,C.p4,"WP 6.8 · L10N-11"],["测试发布","2027-08-09",14,C.p4,"WP 6.7"],["M4 v0.4","2027-08-22",0],
+ ["sec","P5 v1.0 发布"],
+ ["翻译模板与社区翻译指南","2027-08-23",4,C.p5,"WP 7.1 · L10N-12"],["分包（框架 / 预设 / 简中）+ 多预设","2027-08-23",10,C.p5,"WP 7.2"],
+ ["兼容性测试","2027-09-02",5,C.p5,"WP 7.3"],["N 网页面与素材（英文 + 简中）","2027-09-02",5,C.p5,"WP 7.4"],
+ ["收尾修复与发布","2027-09-03",10,C.p5,"WP 7.5"],["M5 v1.0","2027-09-12",0],
+ ["sec","预研轨道"],
+ ["S-4 对话文本注入","2027-04-26",14,C.r,"WP 8.1 · DLG-08"],["S-5 Livery / NFF 接口","2027-05-10",14,C.r,"WP 8.2"],
+ ["AI 配音流程","2027-06-21",14,C.r,"WP 8.3 · DLG-09"],["知识库同步流程","2027-08-23",10,C.r,"WP 8.4 · META-04"]
+];
+const mvp=[
+ ["sec","3.1 工程骨架"],
+ ["3.1.1 插件入口与日志","2026-12-14",2,C.a,"AI · 1 人日"],["3.1.2 SMF 栏目与空页面","2026-12-16",2,C.a,"AI · 1 人日"],["3.1.3 自动部署到 MO2","2026-12-18",1,C.a,"AI · 0.5 人日"],
+ ["sec","3.2 本地配置与数据层"],
+ ["3.2.1 配置文件结构与 Schema","2026-12-14",4,C.b,"AI · 1.5 人日 · HR-10 RNK-01"],["3.2.2 默认预设数据（英文，17 人）","2026-12-18",3,C.b,"AI+团长 · 1.5 人日"],
+ ["3.2.3 JSON 加载与校验","2026-12-19",5,C.b,"AI · 2 人日",1],["3.2.4 成员解析与状态","2026-12-24",4,C.b,"AI · 2 人日 · ORG-04"],["3.2.5 设置读写","2026-12-24",2,C.b,"AI · 0.5 人日 · META-02"],
+ ["sec","3.3 职位系统（静态）"],
+ ["3.3.1 单位 / 岗位 / 任职模型","2026-12-24",4,C.c,"AI · 2 人日 · HR-08 HR-10",1],["3.3.2 编制军衔区间比较","2026-12-28",1,C.c,"AI · 0.5 人日 · HR-09"],
+ ["sec","3.4 军衔系统（静态）"],
+ ["3.4.1 军衔序列与称谓方案","2026-12-24",2,C.d,"AI · 1 人日 · RNK-01"],["3.4.2 授衔与礼仪排序","2026-12-26",2,C.d,"AI · 1 人日 · RNK-02 RNK-08"],
+ ["sec","3.8 语言与本地化"],
+ ["3.8.3 术语表定稿","2026-12-18",2,C.h,"AI+团长 · 0.5 人日 · L10N-10"],["3.8.2 英文基准文本","2026-12-21",3,C.h,"AI+团长 · 1.5 人日 · L10N-01"],
+ ["3.8.1 本地化框架","2026-12-28",3,C.h,"AI · 2 人日 · L10N-02/03/05",1],["3.8.4 ESP 导出英文 STRINGS","2027-01-03",1,C.h,"团长 · 0.5 人日 · L10N-04"],
+ ["3.8.5 简体中文翻译 MOD","2027-01-17",4,C.h,"AI+团长 · 1.5 人日 · L10N-06/08",1],
+ ["sec","3.6 最简对话"],
+ ["3.6.1 CK 制作 ESP","2026-12-21",5,C.e,"团长 · 2 人日 · DLG-01"],["3.6.2 录入英文台词与条件","2026-12-26",3,C.e,"团长 · 1 人日 · DLG-02/03"],
+ ["3.6.3 DLL 阵营同步","2026-12-28",4,C.e,"AI · 2 人日"],["3.6.4 Spriggit 导出提交","2026-12-29",1,C.e,"团长 · 0.5 人日"],
+ ["sec","3.5 UI"],
+ ["3.5.1 编制总览（树）","2026-12-31",6,C.f,"AI · 3 人日 · ORG-01/05",1],["3.5.2 成员名册（表）","2027-01-06",5,C.f,"AI · 2.5 人日 · ORG-02",1],
+ ["3.5.3 档案卡","2027-01-11",4,C.f,"AI · 2 人日 · ORG-03",1],["3.5.4 设置页（含界面语言）","2027-01-15",2,C.f,"AI · 1 人日"],
+ ["3.5.5 健康检查提示条","2027-01-15",1,C.f,"AI · 0.5 人日 · META-03"],["3.5.6 界面文本接入字符串表","2027-01-16",1,C.f,"AI · 0.5 人日 · L10N-02"],
+ ["sec","3.7 联调测试发布"],
+ ["3.7.1 全链路联调","2027-01-21",4,C.g,"团长+AI · 1.5 人日",1],["3.7.2 用例测试与修复（中英双语）","2027-01-25",5,C.g,"团长+AI · 1.5 人日",1],
+ ["3.7.3 打包主 MOD + 翻译 MOD","2027-01-30",2,C.g,"AI · 1 人日"],["缓冲（与春节重叠）","2027-02-01",7,"#d5dbdb","20% 缓冲"],
+ ["M1 MVP v0.1","2027-02-07",0]
+];
+const D=s=>new Date(s+"T00:00:00");
+const day=864e5, grid=document.getElementById("grid"), tip=document.getElementById("tip");
+function render(data,mode){
+  const starts=data.filter(r=>r[0]!=="sec").map(r=>D(r[1]));
+  const ends=data.filter(r=>r[0]!=="sec").map(r=>new Date(D(r[1]).getTime()+(r[2]||1)*day));
+  const s0=new Date(Math.min(...starts)), e0=new Date(Math.max(...ends)+3*day);
+  const total=(e0-s0)/day;
+  const pct=d=>((d-s0)/day/total*100);
+  let h='<div class="head"><div class="name">任务</div><div class="track">';
+  let v='';
+  const t=new Date(s0);
+  if(mode==="all"){ t.setDate(1); if(t<s0) t.setMonth(t.getMonth()+1);
+    while(t<e0){h+='<div class="tick" style="left:'+pct(t)+'%">'+t.getFullYear()%100+'-'+String(t.getMonth()+1).padStart(2,"0")+'</div>';v+=t.getTime()+',';t.setMonth(t.getMonth()+1);} }
+  else { while(t.getDay()!==1) t.setDate(t.getDate()+1);
+    while(t<e0){h+='<div class="tick" style="left:'+pct(t)+'%">'+(t.getMonth()+1)+'/'+t.getDate()+'</div>';v+=t.getTime()+',';t.setDate(t.getDate()+7);} }
+  h+='</div></div>';
+  let rows='';
+  data.forEach(r=>{
+    if(r[0]==="sec"){rows+='<div class="row sec"><div class="name">'+r[1]+'</div><div class="track"></div></div>';return;}
+    const [n,st,len,col,note,crit]=r; const a=D(st);
+    let inner;
+    if(!len){inner='<div class="ms" data-t="'+n+'｜'+st+'" style="left:'+pct(a)+'%"></div>';}
+    else{const b=new Date(a.getTime()+len*day-day);
+      const info=n+'｜'+st+' → '+b.toISOString().slice(0,10)+'（'+len+' 天）'+(note?'｜'+note:'')+(crit?'｜关键路径':'');
+      inner='<div class="bar'+(crit?' crit':'')+'" data-t="'+info+'" style="left:'+pct(a)+'%;width:'+Math.max(len/total*100,.3)+'%;background:'+col+'"></div>';}
+    rows+='<div class="row"><div class="name" title="'+n+'">'+n+'</div><div class="track">'+inner+'</div></div>';
+  });
+  let lines='';
+  v.split(',').filter(Boolean).forEach(x=>{lines+='<div class="vline" style="left:calc(290px + (100% - 290px) * '+(pct(new Date(+x))/100)+')"></div>';});
+  const now=new Date(); now.setHours(0,0,0,0);
+  if(now>=s0&&now<=e0) lines+='<div class="today" style="left:calc(290px + (100% - 290px) * '+(pct(now)/100)+')"></div>';
+  grid.innerHTML=h+rows+lines;
+  const lg=mode==="all"
+   ? [["P0 环境",C.p0],["P1 MVP",C.p1],["P2 v0.2",C.p2],["P3 v0.3",C.p3],["P4 v0.4",C.p4],["P5 v1.0",C.p5],["预研",C.r]]
+   : [["工程骨架",C.a],["数据层",C.b],["职位系统",C.c],["军衔系统",C.d],["本地化",C.h],["对话",C.e],["UI",C.f],["测试发布",C.g]];
+  document.getElementById("legend").innerHTML=lg.map(x=>'<span><i style="background:'+x[1]+'"></i>'+x[0]+'</span>').join('')
+   +'<span><i style="background:#fff;outline:2px solid #c0392b;outline-offset:-2px"></i>关键路径</span><span><i style="background:#2c3e50;transform:rotate(45deg)"></i>里程碑</span>';
+}
+grid.addEventListener("mousemove",e=>{const t=e.target.dataset&&e.target.dataset.t; if(t){tip.style.display="block";tip.textContent=t;tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+12)+"px";}else tip.style.display="none";});
+grid.addEventListener("mouseleave",()=>tip.style.display="none");
+const b1=document.getElementById("b1"),b2=document.getElementById("b2");
+b1.onclick=()=>{b1.className="on";b2.className="";render(overall,"all");};
+b2.onclick=()=>{b2.className="on";b1.className="";render(mvp,"mvp");};
+render(overall,"all");
+</script>
+</body>
+</html>
