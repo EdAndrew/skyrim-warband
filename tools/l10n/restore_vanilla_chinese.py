@@ -2,6 +2,8 @@
 import struct, zlib, os, re, json, collections, sys, io
 MODS = r"E:/games/mo2/mods"; GAME = r"E:/steam/steamapps/common/Skyrim Special Edition/Data"; PROF = r"E:/games/mo2/profiles/Default"
 OUT_MOD = "Chinese Text Restore (auto)"
+# Plugins that have a dedicated Chinese translation mod installed are left to that translation.
+EXCLUDE = {"unofficial skyrim special edition patch.esp"}
 enabled_mods = [l[1:].strip() for l in open(PROF + "/modlist.txt", encoding="utf-8") if l.startswith("+")]
 enabled_mods = [m for m in enabled_mods if m != OUT_MOD]
 enabled = {l.strip()[1:].lower() for l in open(PROF + "/plugins.txt", encoding="utf-8") if l.startswith("*")}
@@ -86,7 +88,7 @@ print("chinese entries:", len(zh), "from", loc_plugins[:6], "...")
 os.makedirs(os.path.join(MODS, OUT_MOD), exist_ok=True)
 report = []
 for p in order:
-    if p in BASE or p.lower().startswith("cc") or p.lower() == "skyrimwarband.esp": continue
+    if p in BASE or p.lower().startswith("cc") or p.lower() == "skyrimwarband.esp" or p.lower() in EXCLUDE: continue
     f, mod = locate(p)
     if not f: continue
     d = open(f, 'rb').read(); fl, masters = header(d)
