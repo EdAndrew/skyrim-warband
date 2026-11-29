@@ -1,13 +1,21 @@
-#include "Localization.h"
-#include "Settings.h"
-#include "UI.h"
+#include "core/Settings.h"
+#include "game/BaseFormFactions.h"
+#include "l10n/Localization.h"
+#include "ui/UI.h"
 
 namespace
 {
     void OnMessage(SKSE::MessagingInterface::Message* a_message)
     {
-        if (a_message->type == SKSE::MessagingInterface::kDataLoaded) {
+        switch (a_message->type) {
+        case SKSE::MessagingInterface::kDataLoaded:
             logger::info("Game data loaded");
+            if (SW::Settings::Get().devTools) {
+                SW::Game::BaseFormFactions::RunSpikeInjection();
+            }
+            break;
+        default:
+            break;
         }
     }
 }

@@ -1,7 +1,7 @@
-#include "Localization.h"
+#include "l10n/Localization.h"
 
-#include "Json.h"
-#include "Paths.h"
+#include "core/Json.h"
+#include "core/Paths.h"
 
 #include <cctype>
 

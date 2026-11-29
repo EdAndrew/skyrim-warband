@@ -4,6 +4,7 @@
   "version-semver": "0.0.1",
   "description": "Skyrim Warband - organise followers into a warband with units, posts and ranks.",
   "dependencies": [
+    "catch2",
     "directxmath",
     "directxtk",
     "fmt",

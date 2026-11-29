@@ -42,6 +42,19 @@ target_include_directories(${PROJECT_NAME} PRIVATE include src)
 target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(${PROJECT_NAME} PRIVATE SW_VERSION="${PROJECT_VERSION}")
 
+# ---------------------------------------------------------------- Unit tests (domain layer, no game dependency)
+option(SW_BUILD_TESTS "Build the domain unit tests" ON)
+if(SW_BUILD_TESTS)
+    find_package(Catch2 3 CONFIG REQUIRED)
+    file(GLOB_RECURSE SW_DOMAIN_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/domain/*.cpp")
+    file(GLOB_RECURSE SW_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
+    add_executable(SkyrimWarbandTests ${SW_TEST_SOURCES} ${SW_DOMAIN_SOURCES})
+    target_compile_features(SkyrimWarbandTests PRIVATE cxx_std_23)
+    target_include_directories(SkyrimWarbandTests PRIVATE src)
+    target_link_libraries(SkyrimWarbandTests PRIVATE Catch2::Catch2WithMain)
+    set_target_properties(SkyrimWarbandTests PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+endif()
+
 # ---------------------------------------------------------------- Deploy to Mod Organizer 2
 # Set SKYRIM_MODS_FOLDER (for example E:\games\mo2\mods) to copy the build into two MO2 mods:
 #   "Skyrim Warband"                      main mod (DLL + English data)

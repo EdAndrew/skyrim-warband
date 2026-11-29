@@ -1,7 +1,7 @@
-#include "Settings.h"
+#include "core/Settings.h"
 
-#include "Json.h"
-#include "Paths.h"
+#include "core/Json.h"
+#include "core/Paths.h"
 
 namespace SW
 {
@@ -20,6 +20,7 @@ namespace SW
             language = a_json.value("language", language);
             rankScheme = a_json.value("rankScheme", rankScheme);
             debugLog = a_json.value("debugLog", debugLog);
+            devTools = a_json.value("devTools", devTools);
         } catch (const std::exception& e) {
             logger::error("Invalid settings value: {}", e.what());
         }
@@ -35,7 +36,7 @@ namespace SW
                 Apply(*user);
             }
         }
-        logger::info("Settings: language={}, rankScheme={}, debugLog={}", language, rankScheme, debugLog);
+        logger::info("Settings: language={}, rankScheme={}, debugLog={}, devTools={}", language, rankScheme, debugLog, devTools);
     }
 
     bool Settings::Save() const
@@ -47,7 +48,8 @@ namespace SW
         const nlohmann::json json{
             { "language", language },
             { "rankScheme", rankScheme },
-            { "debugLog", debugLog }
+            { "debugLog", debugLog },
+            { "devTools", devTools }
         };
         const bool ok = Json::Write(*dir / "settings.json", json);
         logger::info("Settings saved: {}", ok);

@@ -9,6 +9,7 @@ namespace SW
         std::string language{ "auto" };  // "auto" (follow the game) or a language code such as "en" / "zh-CN"
         std::string rankScheme{ "A" };   // A = modern, B = Imperial Legion, C = Prussian
         bool        debugLog{ false };
+        bool        devTools{ false };   // registers the Developer Tools page and runs spike helpers
 
         [[nodiscard]] static Settings& Get();
 

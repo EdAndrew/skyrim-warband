@@ -1,0 +1,109 @@
+#pragma once
+
+// Domain types shared by the post system and the rank system.
+// This layer must not depend on the game (RE/SKSE), SMF or JSON so it can be unit tested.
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "domain/FormRef.h"
+
+namespace SW::Domain
+{
+    enum class MemberStatus { Active, Designate, Recruiting, NotJoined, Left };
+    enum class Track { Regular, Smart };  // NFF regular / smart officer
+    enum class UnitKind { Command, Council, Department, Regiment, Squad, Detachment };
+    enum class PostGrade : std::uint8_t { Unassigned = 0, Soldier, Officer, Squad, Department, Council, Supreme };
+    enum class Role { Command, Staff, Melee, Mage, Healer, Ranged, Scout, Clerk, Storekeeper, Other };
+    enum class AssignmentMode { Formal, Acting, Concurrent, Designate };  // appointed / acting / concurrent / designate
+    enum class RankType { Regular, Brevet, Honorary };
+    enum class RankCategory { Enlisted, Nco, CompanyOfficer, FieldOfficer, General, Supreme };
+    enum class RankFit { Fit, UnderRanked, OverRanked, Unranked };  // derived, never saved
+
+    struct Member
+    {
+        std::string                  id;
+        std::string                  name;
+        std::string                  title;
+        std::string                  bio;
+        std::string                  notes;
+        std::string                  joined;
+        std::string                  identityFaction;  // EditorID, e.g. SW_ID_Sofia
+        std::optional<FormRef>       form;
+        std::optional<std::uint32_t> nexusId;
+        MemberStatus                 status{ MemberStatus::Active };
+        Track                        track{ Track::Smart };
+    };
+
+    struct Unit
+    {
+        std::string id;
+        std::string name;
+        std::string parent;
+        std::string location;
+        UnitKind    kind{ UnitKind::Department };
+        int         order{ 0 };
+    };
+
+    struct RankRange
+    {
+        int min{ 0 };  // rank level 1..13, 0 = no requirement
+        int max{ 0 };
+    };
+
+    struct Post
+    {
+        std::string id;
+        std::string unit;
+        std::string name;
+        PostGrade   grade{ PostGrade::Soldier };
+        Role        role{ Role::Other };
+        RankRange   range;
+        int         slots{ 1 };
+        bool        chief{ false };
+        int         order{ 0 };
+    };
+
+    struct Assignment
+    {
+        std::string    member;
+        std::string    post;
+        std::string    since;
+        AssignmentMode mode{ AssignmentMode::Formal };
+        bool           primary{ true };
+    };
+
+    struct RankDef
+    {
+        std::string  code;  // R1..R13
+        int          level{ 0 };
+        RankCategory category{ RankCategory::Enlisted };
+    };
+
+    struct RankGrant
+    {
+        std::string member;
+        std::string rank;
+        std::string since;
+        RankType    type{ RankType::Regular };
+    };
+
+    // Immutable after loading.
+    struct Roster
+    {
+        std::vector<Member>     members;
+        std::vector<Unit>       units;
+        std::vector<Post>       posts;
+        std::vector<Assignment> assignments;
+        std::vector<RankDef>    ladder;
+        std::vector<RankGrant>  grants;
+
+        std::unordered_map<std::string, std::size_t> memberIndex;
+        std::unordered_map<std::string, std::size_t> unitIndex;
+        std::unordered_map<std::string, std::size_t> postIndex;
+        std::unordered_map<std::string, std::size_t> rankIndex;
+    };
+}

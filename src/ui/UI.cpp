@@ -1,8 +1,9 @@
-#include "UI.h"
+#include "ui/UI.h"
 
-#include "DevTools.h"
-#include "Localization.h"
-#include "Settings.h"
+#include "core/Settings.h"
+#include "game/BaseFormFactions.h"
+#include "game/DevTools.h"
+#include "l10n/Localization.h"
 
 #include "SKSEMenuFramework.h"
 
@@ -83,7 +84,7 @@ namespace SW::UI
 
         // ------------------------------------------------------------ Developer tools
         char          factionPlugin[64] = "SkyrimWarband.esp";
-        std::uint32_t factionId = 0x800;
+        std::uint32_t factionId = 0xD62;
         char          npcPlugin[64] = "SofiaFollower.esp";
         std::uint32_t npcId = 0x0012C4;
         int           factionRank = 0;
@@ -91,13 +92,33 @@ namespace SW::UI
         void Submit(DevTools::Action a_action)
         {
             DevTools::FactionRequest request;
-            request.factionPlugin = factionPlugin;
-            request.factionId = factionId;
-            request.npcPlugin = npcPlugin;
-            request.npcId = npcId;
+            request.faction = { factionPlugin, factionId };
+            request.npc = { npcPlugin, npcId };
             request.rank = static_cast<std::int8_t>(std::clamp(factionRank, -1, 127));
             request.action = a_action;
             DevTools::Submit(std::move(request));
+        }
+
+        void RenderSpikeResults()
+        {
+            ImGuiMCP::SeparatorText(L10n::T("dev.s10.title"));
+            ImGuiMCP::TextWrapped("%s", L10n::T("dev.s10.help"));
+            const auto results = Game::BaseFormFactions::SpikeResults();
+            if (results.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("dev.s10.none"));
+                return;
+            }
+            for (const auto& r : results) {
+                const char* state = r.applied ? L10n::T("dev.s10.applied") : L10n::T("dev.s10.skipped");
+                std::string line = std::format("{}  {}  [{}]", r.entry.label, r.entry.npc.ToString(), state);
+                if (!r.applied) {
+                    line += std::format(" ({} / {})", Game::ToString(r.factionError), Game::ToString(r.npcError));
+                }
+                if (r.templated) {
+                    line += std::string("  ") + L10n::T("dev.s10.templated");
+                }
+                ImGuiMCP::BulletText("%s", line.c_str());
+            }
         }
 
         void __stdcall RenderDevTools()
@@ -118,16 +139,27 @@ namespace SW::UI
                 Submit(DevTools::Action::Check);
             }
             ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button(L10n::Label("dev.add", "add").c_str())) {
-                Submit(DevTools::Action::Add);
+            if (ImGuiMCP::Button(L10n::Label("dev.addActor", "addActor").c_str())) {
+                Submit(DevTools::Action::AddActor);
             }
             ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button(L10n::Label("dev.remove", "remove").c_str())) {
-                Submit(DevTools::Action::Remove);
+            if (ImGuiMCP::Button(L10n::Label("dev.removeActor", "removeActor").c_str())) {
+                Submit(DevTools::Action::RemoveActor);
+            }
+            if (ImGuiMCP::Button(L10n::Label("dev.addBase", "addBase").c_str())) {
+                Submit(DevTools::Action::AddBase);
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button(L10n::Label("dev.removeBase", "removeBase").c_str())) {
+                Submit(DevTools::Action::RemoveBase);
             }
 
             ImGuiMCP::Separator();
-            ImGuiMCP::TextWrapped("%s: %s", L10n::T("dev.status"), DevTools::DescribeLastResult().c_str());
+            ImGuiMCP::Text("%s:", L10n::T("dev.status"));
+            ImGuiMCP::TextWrapped("%s", DevTools::DescribeLastResult().c_str());
+
+            ImGuiMCP::Spacing();
+            RenderSpikeResults();
         }
     }
 
@@ -141,7 +173,9 @@ namespace SW::UI
         SKSEMenuFramework::SetSection(L10n::T("menu.section"));
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
-        SKSEMenuFramework::AddSectionItem(L10n::T("menu.devtools"), RenderDevTools);
+        if (Settings::Get().devTools) {
+            SKSEMenuFramework::AddSectionItem(L10n::T("menu.devtools"), RenderDevTools);
+        }
         logger::info("Mod Control Panel pages registered");
     }
 }
