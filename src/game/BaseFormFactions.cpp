@@ -57,8 +57,9 @@ namespace SW::Game::BaseFormFactions
                a_npc->actorData.templateUseFlags.all(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kFactions);
     }
 
-    void RunSpikeInjection()
+    void RunSpikeInjection(std::string_view a_phase)
     {
+        logger::info("S-10: injection pass ({})", a_phase);
         std::vector<SpikeResult> results;
 
         const auto path = Paths::DataDir() / "dev" / "base_form_injection.json";
@@ -88,12 +89,12 @@ namespace SW::Game::BaseFormFactions
                 if (factionForm && npcForm) {
                     const auto change = Inject(npcForm, factionForm, result.entry.rank);
                     result.applied = true;
-                    logger::info("S-10: {} ({}) <- {} rank {}: {}{}",
+                    logger::info("S-10 [{}]: {} ({}) <- {} rank {}: {}{}", a_phase,
                         result.entry.label, npc->ToString(), faction->ToString(), result.entry.rank,
                         change == Change::Added ? "added" : change == Change::Updated ? "updated" : "unchanged",
                         result.templated ? " [uses template factions]" : "");
                 } else {
-                    logger::warn("S-10: {} skipped (faction: {}, npc: {})", result.entry.label,
+                    logger::warn("S-10 [{}]: {} skipped (faction: {}, npc: {})", a_phase, result.entry.label,
                         ToString(result.factionError), ToString(result.npcError));
                 }
                 results.push_back(std::move(result));

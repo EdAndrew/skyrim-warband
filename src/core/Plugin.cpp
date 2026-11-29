@@ -11,7 +11,19 @@ namespace
         case SKSE::MessagingInterface::kDataLoaded:
             logger::info("Game data loaded");
             if (SW::Settings::Get().devTools) {
-                SW::Game::BaseFormFactions::RunSpikeInjection();
+                SW::Game::BaseFormFactions::RunSpikeInjection("data loaded");
+            }
+            break;
+        case SKSE::MessagingInterface::kPostLoadGame:
+            // Loading a save restores changed base forms (including their faction lists),
+            // so base form injection has to be applied again after every load.
+            if (SW::Settings::Get().devTools) {
+                SW::Game::BaseFormFactions::RunSpikeInjection("post load game");
+            }
+            break;
+        case SKSE::MessagingInterface::kNewGame:
+            if (SW::Settings::Get().devTools) {
+                SW::Game::BaseFormFactions::RunSpikeInjection("new game");
             }
             break;
         default:

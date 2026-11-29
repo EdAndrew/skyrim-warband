@@ -43,7 +43,8 @@ namespace SW::Game::BaseFormFactions
 
     // Reads Data/SKSE/Plugins/SkyrimWarband/dev/base_form_injection.json and injects every entry.
     // Must run on the main thread after kDataLoaded.
-    void RunSpikeInjection();
+    // a_phase is only used for logging ("data loaded", "post load game", "new game").
+    void RunSpikeInjection(std::string_view a_phase);
 
     [[nodiscard]] std::vector<SpikeResult> SpikeResults();
 }
