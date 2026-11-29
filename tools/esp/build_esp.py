@@ -103,10 +103,14 @@ def build(spec, lang):
     # ---------------------------------------------------------------- topic + responses
     infos = b""
     first_info = int(spec["firstInfoId"], 16)
+    previous = 0
     for i, r in enumerate(spec["responses"]):
         info_id = fid(hex(first_info + i))
         body = sub("ENAM", struct.pack("<I", 0))
-        body += sub("PNAM", struct.pack("<I", 0))          # previous info: none (order = record order)
+        # PNAM = previous INFO in the topic. The engine orders responses by this chain;
+        # several INFOs with PNAM 0 have no defined order (all members got the last, generic line).
+        body += sub("PNAM", struct.pack("<I", previous))
+        previous = info_id
         body += sub("CNAM", b"\0")
         # TRDT: emotion type, emotion value, unused, response number, unused, sound, flags, unused
         body += sub("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, bytes(4), 1, bytes(3), 0, 1, bytes(3)))
