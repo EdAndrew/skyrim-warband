@@ -189,13 +189,13 @@
     {
       "member": "brelyna",
       "post": "reserve.reservist",
-      "mode": "designate",
+      "mode": "formal",
       "primary": true
     },
     {
       "member": "toccata",
       "post": "reserve.reservist",
-      "mode": "designate",
+      "mode": "formal",
       "primary": true
     }
   ]

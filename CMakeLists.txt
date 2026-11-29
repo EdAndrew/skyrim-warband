@@ -67,8 +67,12 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
     message(STATUS "Deploy main mod to: ${SW_MOD_DIR}")
     message(STATUS "Deploy zh-CN translation mod to: ${SW_L10N_DIR}")
 
+    # Runs on every build (not only when the DLL relinks), so data, text and ESP changes are deployed too.
+    add_custom_target(SkyrimWarbandDeploy ALL)
+    add_dependencies(SkyrimWarbandDeploy ${PROJECT_NAME})
+
     add_custom_command(
-        TARGET ${PROJECT_NAME} POST_BUILD
+        TARGET SkyrimWarbandDeploy POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${SW_MOD_DIR}/SKSE/Plugins"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${PROJECT_NAME}>" "${SW_MOD_DIR}/SKSE/Plugins/"
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "${SW_MOD_DIR}"
@@ -80,7 +84,7 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_FOUND)
         add_custom_command(
-            TARGET ${PROJECT_NAME} POST_BUILD
+            TARGET SkyrimWarbandDeploy POST_BUILD
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/build_esp.py"
                     --out "${CMAKE_CURRENT_BINARY_DIR}/esp" --l10n-out "${CMAKE_CURRENT_BINARY_DIR}/esp-zh-CN"
                     --forms "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json"
@@ -95,7 +99,7 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
 
     if(CMAKE_BUILD_TYPE MATCHES "Debug|RelWithDebInfo")
         add_custom_command(
-            TARGET ${PROJECT_NAME} POST_BUILD
+            TARGET SkyrimWarbandDeploy POST_BUILD
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_PDB_FILE:${PROJECT_NAME}>" "${SW_MOD_DIR}/SKSE/Plugins/"
             VERBATIM
         )
