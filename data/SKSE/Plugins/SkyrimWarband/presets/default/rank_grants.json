@@ -1,0 +1,64 @@
+{
+  "grants": [
+    {
+      "member": "commander",
+      "rank": "R13",
+      "type": "regular"
+    },
+    {
+      "member": "recorder",
+      "rank": "R10",
+      "type": "regular"
+    },
+    {
+      "member": "sofia",
+      "rank": "R8",
+      "type": "regular"
+    },
+    {
+      "member": "aniya",
+      "rank": "R8",
+      "type": "regular"
+    },
+    {
+      "member": "ashe",
+      "rank": "R9",
+      "type": "regular"
+    },
+    {
+      "member": "lydia",
+      "rank": "R7",
+      "type": "regular"
+    },
+    {
+      "member": "neisa",
+      "rank": "R7",
+      "type": "regular"
+    },
+    {
+      "member": "aphrodelyn",
+      "rank": "R7",
+      "type": "regular"
+    },
+    {
+      "member": "onean",
+      "rank": "R8",
+      "type": "regular"
+    },
+    {
+      "member": "auri",
+      "rank": "R4",
+      "type": "regular"
+    },
+    {
+      "member": "altair",
+      "rank": "R9",
+      "type": "honorary"
+    },
+    {
+      "member": "yuki",
+      "rank": "R2",
+      "type": "regular"
+    }
+  ]
+}

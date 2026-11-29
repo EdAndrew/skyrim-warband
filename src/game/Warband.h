@@ -1,0 +1,85 @@
+#pragma once
+
+#include "domain/PostSystem.h"
+#include "domain/RankSystem.h"
+#include "domain/Types.h"
+#include "domain/Validation.h"
+
+// Runtime owner of the warband data. The roster is loaded once at plugin load;
+// the runtime snapshot is rebuilt on the main thread and read by the UI thread.
+namespace SW::Game
+{
+    enum class Presence
+    {
+        NotInstalled,  // plugin missing or form not found
+        Unloaded,      // installed, not near the player
+        Nearby,
+        Following,
+        Dead
+    };
+
+    struct MemberRuntime
+    {
+        bool        installed{ false };
+        std::string formText;   // "Plugin.esp|0x000800" of the resolved form
+        Presence    presence{ Presence::NotInstalled };
+        std::string location;   // current location name when loaded
+    };
+
+    enum class HealthLevel { Info, Warning, Error };
+
+    struct HealthItem
+    {
+        HealthLevel level{ HealthLevel::Warning };
+        std::string key;   // localization key, e.g. "health.espMissing"
+        std::string arg;   // value for the {arg} placeholder
+    };
+
+    struct RuntimeSnapshot
+    {
+        std::unordered_map<std::string, MemberRuntime> members;
+        std::vector<HealthItem>                         health;
+        bool                                             inGame{ false };
+    };
+
+    struct Model
+    {
+        Domain::Roster           roster;
+        Domain::ValidationReport report;
+        Domain::RankSystem       ranks;
+        Domain::PostSystem       posts;
+
+        explicit Model(Domain::Roster a_roster, Domain::ValidationReport a_report) :
+            roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster, ranks) {}
+        Model(const Model&) = delete;
+        Model& operator=(const Model&) = delete;
+    };
+
+    class Warband
+    {
+    public:
+        [[nodiscard]] static Warband& Get();
+
+        void Load();                    // plugin load: read and validate the preset
+        void OnDataLoaded();            // resolve forms, inject factions, static health
+        void OnGameLoaded();            // after load / new game: re-inject factions, refresh
+
+        void RequestRefresh();          // UI thread: queue a throttled runtime refresh
+
+        [[nodiscard]] std::shared_ptr<const Model>           GetModel() const { return std::atomic_load(&_model); }
+        [[nodiscard]] std::shared_ptr<const RuntimeSnapshot> GetRuntime() const { return std::atomic_load(&_runtime); }
+
+    private:
+        void InjectFactions(std::string_view a_phase);
+        void Refresh();                 // main thread
+
+        std::shared_ptr<const Model>           _model;
+        std::shared_ptr<const RuntimeSnapshot> _runtime{ std::make_shared<RuntimeSnapshot>() };
+
+        std::unordered_map<std::string, std::vector<RE::TESNPC*>> _npcs;  // member id -> resolved base forms
+        std::unordered_map<std::string, RE::TESFaction*>         _factions;  // EditorID -> faction
+        std::vector<HealthItem>                                   _staticHealth;
+        std::atomic<bool>                                         _refreshQueued{ false };
+        std::atomic<long long>                                    _lastRefreshMs{ 0 };
+    };
+}

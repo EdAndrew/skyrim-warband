@@ -46,12 +46,14 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE SW_VERSION="${PROJECT_VERSION
 option(SW_BUILD_TESTS "Build the domain unit tests" ON)
 if(SW_BUILD_TESTS)
     find_package(Catch2 3 CONFIG REQUIRED)
-    file(GLOB_RECURSE SW_DOMAIN_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/domain/*.cpp")
+    file(GLOB_RECURSE SW_DOMAIN_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/domain/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/data/*.cpp")
     file(GLOB_RECURSE SW_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
     add_executable(SkyrimWarbandTests ${SW_TEST_SOURCES} ${SW_DOMAIN_SOURCES})
     target_compile_features(SkyrimWarbandTests PRIVATE cxx_std_23)
-    target_include_directories(SkyrimWarbandTests PRIVATE src)
-    target_link_libraries(SkyrimWarbandTests PRIVATE Catch2::Catch2WithMain)
+    target_include_directories(SkyrimWarbandTests PRIVATE src tests)
+    target_compile_definitions(SkyrimWarbandTests PRIVATE SW_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_options(SkyrimWarbandTests PRIVATE /utf-8)
+    target_link_libraries(SkyrimWarbandTests PRIVATE Catch2::Catch2WithMain nlohmann_json::nlohmann_json)
     set_target_properties(SkyrimWarbandTests PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 endif()
 
@@ -73,6 +75,23 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/localization/zh-CN" "${SW_L10N_DIR}"
         VERBATIM
     )
+
+    # SkyrimWarband.esp + SEQ + STRINGS, generated from esp/src/plugin.json by tools/esp/build_esp.py
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_FOUND)
+        add_custom_command(
+            TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/build_esp.py"
+                    --out "${CMAKE_CURRENT_BINARY_DIR}/esp" --l10n-out "${CMAKE_CURRENT_BINARY_DIR}/esp-zh-CN"
+                    --forms "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json"
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/esp" "${SW_MOD_DIR}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/esp-zh-CN" "${SW_L10N_DIR}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json" "${SW_MOD_DIR}/SKSE/Plugins/SkyrimWarband/esp_forms.json"
+            VERBATIM
+        )
+    else()
+        message(WARNING "Python 3 not found: SkyrimWarband.esp will not be generated")
+    endif()
 
     if(CMAKE_BUILD_TYPE MATCHES "Debug|RelWithDebInfo")
         add_custom_command(

@@ -1,0 +1,163 @@
+{
+  "members": [
+    {
+      "id": "commander",
+      "name": "The Commander",
+      "isPlayer": true,
+      "status": "active",
+      "bio": "Founder and Supreme Commander of the Prussia."
+    },
+    {
+      "id": "serana",
+      "name": "Serana",
+      "forms": [
+        "Dawnguard.esm|0x002B6C"
+      ],
+      "status": "designate",
+      "bio": "A pure-blooded vampire of Clan Volkihar. The seat of Chief of Staff is being kept for her."
+    },
+    {
+      "id": "recorder",
+      "name": "Recorder",
+      "forms": [
+        "Recorder Follower Base.esp|0x000D70"
+      ],
+      "identityFaction": "SW_ID_Recorder",
+      "status": "active",
+      "bio": "Keeper of the roster. Every order and every name passes through her hands."
+    },
+    {
+      "id": "aniya",
+      "name": "Aniya",
+      "forms": [
+        "Aniya Follower.esp|0x0059D8"
+      ],
+      "identityFaction": "SW_ID_Aniya",
+      "status": "active",
+      "bio": "Confidential secretary; keeps the minutes and the Commander's schedule."
+    },
+    {
+      "id": "sofia",
+      "name": "Sofia",
+      "forms": [
+        "SofiaFollower.esp|0x0012C4"
+      ],
+      "identityFaction": "SW_ID_Sofia",
+      "status": "active",
+      "track": "smart",
+      "bio": "Talkative and curious - a born spymaster.",
+      "notes": "Her reports may smell of mead. No drinks for Sofia."
+    },
+    {
+      "id": "ashe",
+      "name": "Ashe",
+      "forms": [
+        "Ashe - Fire and Blood.esp|0x005900"
+      ],
+      "identityFaction": "SW_ID_Ashe",
+      "status": "active",
+      "bio": "Leader of the model squad. Stepped down from Personnel to return to the front line."
+    },
+    {
+      "id": "lydia",
+      "name": "Lydia",
+      "forms": [
+        "Skyrim.esm|0x0A2C8E"
+      ],
+      "identityFaction": "SW_ID_Lydia",
+      "status": "active",
+      "bio": "The Commander's first housecarl, now carrying a shield instead of the luggage."
+    },
+    {
+      "id": "neisa",
+      "name": "Neisa",
+      "forms": [
+        "Follower Neisa.esp|0x001D97"
+      ],
+      "identityFaction": "SW_ID_Neisa",
+      "status": "active",
+      "bio": "Leads the Third Squad - for now a squad of one."
+    },
+    {
+      "id": "aphrodelyn",
+      "name": "Aphrodelyn",
+      "title": "Dragon Maiden",
+      "forms": [
+        "Aphrodelyn.esp|0x00AA21",
+        "Aphrodelyn.esp|0x051851"
+      ],
+      "identityFaction": "SW_ID_Aphrodelyn",
+      "status": "active",
+      "bio": "Dragonblood heavy guard; holds the flank with scale and steel."
+    },
+    {
+      "id": "onean",
+      "name": "Onean",
+      "forms": [
+        "Follower Onean.esp|0x002FA9"
+      ],
+      "identityFaction": "SW_ID_Onean",
+      "status": "active",
+      "bio": "Chief field surgeon, also the First Squad's healer."
+    },
+    {
+      "id": "auri",
+      "name": "Auri",
+      "forms": [
+        "018Auri.esp|0x000D63"
+      ],
+      "identityFaction": "SW_ID_Auri",
+      "status": "active",
+      "bio": "Bosmer archer bound by the Green Pact."
+    },
+    {
+      "id": "khione",
+      "name": "Khione",
+      "status": "recruiting",
+      "nexusId": 67710,
+      "bio": "Battle mage designated for the First Squad. Not yet with the warband."
+    },
+    {
+      "id": "altair",
+      "name": "Altair",
+      "forms": [
+        "Follower Altair.esp|0x11635C"
+      ],
+      "identityFaction": "SW_ID_Altair",
+      "status": "active",
+      "bio": "Attaché to Jorrvaskr; honorary major from an allied company."
+    },
+    {
+      "id": "yuki",
+      "name": "Yuki",
+      "title": "Warband Darling",
+      "forms": [
+        "cat1.esp|0x000800"
+      ],
+      "identityFaction": "SW_ID_Yuki",
+      "status": "active",
+      "bio": "Night scout of the Intelligence Office and the warband's morale."
+    },
+    {
+      "id": "lenora",
+      "name": "Lenora",
+      "status": "recruiting",
+      "nexusId": 104446,
+      "bio": "Candidate for Director of the Quartermaster Office."
+    },
+    {
+      "id": "astara",
+      "name": "Astara",
+      "status": "recruiting",
+      "nexusId": 93354,
+      "bio": "Candidate for quartermaster clerk."
+    },
+    {
+      "id": "nena",
+      "name": "Nena",
+      "status": "recruiting",
+      "nexusId": 120224,
+      "bio": "Candidate for storekeeper."
+    }
+  ]
+}

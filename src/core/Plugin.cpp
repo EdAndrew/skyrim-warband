@@ -1,5 +1,6 @@
 #include "core/Settings.h"
 #include "game/BaseFormFactions.h"
+#include "game/Warband.h"
 #include "l10n/Localization.h"
 #include "ui/UI.h"
 
@@ -10,6 +11,7 @@ namespace
         switch (a_message->type) {
         case SKSE::MessagingInterface::kDataLoaded:
             logger::info("Game data loaded");
+            SW::Game::Warband::Get().OnDataLoaded();
             if (SW::Settings::Get().devTools) {
                 SW::Game::BaseFormFactions::RunSpikeInjection("data loaded");
             }
@@ -20,11 +22,13 @@ namespace
             if (SW::Settings::Get().devTools) {
                 SW::Game::BaseFormFactions::RunSpikeInjection("post load game");
             }
+            SW::Game::Warband::Get().OnGameLoaded();
             break;
         case SKSE::MessagingInterface::kNewGame:
             if (SW::Settings::Get().devTools) {
                 SW::Game::BaseFormFactions::RunSpikeInjection("new game");
             }
+            SW::Game::Warband::Get().OnGameLoaded();
             break;
         default:
             break;
@@ -42,6 +46,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 
     SW::L10n::Init();
     SW::L10n::Apply(settings.language);
+
+    SW::Game::Warband::Get().Load();
 
     SKSE::GetMessagingInterface()->RegisterListener(OnMessage);
     SW::UI::Register();

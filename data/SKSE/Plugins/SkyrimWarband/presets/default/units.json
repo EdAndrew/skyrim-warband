@@ -1,0 +1,103 @@
+{
+  "units": [
+    {
+      "id": "hq",
+      "name": "High Command",
+      "kind": "command",
+      "parent": "",
+      "order": 0
+    },
+    {
+      "id": "admin",
+      "name": "Administrative Council",
+      "kind": "council",
+      "parent": "hq",
+      "order": 1
+    },
+    {
+      "id": "staff",
+      "name": "General Staff",
+      "kind": "department",
+      "parent": "admin",
+      "order": 1
+    },
+    {
+      "id": "personnel",
+      "name": "Personnel Office",
+      "kind": "department",
+      "parent": "admin",
+      "order": 2
+    },
+    {
+      "id": "chancery",
+      "name": "Chancery",
+      "kind": "department",
+      "parent": "admin",
+      "order": 3
+    },
+    {
+      "id": "logistics",
+      "name": "Quartermaster Office",
+      "kind": "department",
+      "parent": "admin",
+      "order": 4
+    },
+    {
+      "id": "intel",
+      "name": "Intelligence Office",
+      "kind": "department",
+      "parent": "admin",
+      "order": 5
+    },
+    {
+      "id": "regiment",
+      "name": "1st Regiment",
+      "kind": "regiment",
+      "parent": "hq",
+      "order": 2
+    },
+    {
+      "id": "squad1",
+      "name": "First Combat Squad",
+      "kind": "squad",
+      "parent": "regiment",
+      "order": 1
+    },
+    {
+      "id": "squad2",
+      "name": "Second Combat Squad",
+      "kind": "squad",
+      "parent": "regiment",
+      "order": 2
+    },
+    {
+      "id": "squad3",
+      "name": "Third Combat Squad",
+      "kind": "squad",
+      "parent": "regiment",
+      "order": 3
+    },
+    {
+      "id": "dragonguard",
+      "name": "Dragonblood Guard",
+      "kind": "squad",
+      "parent": "hq",
+      "order": 3
+    },
+    {
+      "id": "detachment",
+      "name": "Allied Detachment",
+      "kind": "detachment",
+      "parent": "hq",
+      "order": 4,
+      "location": "Jorrvaskr"
+    },
+    {
+      "id": "special",
+      "name": "Special Enlistment",
+      "kind": "detachment",
+      "parent": "hq",
+      "order": 5
+    }
+  ]
+}

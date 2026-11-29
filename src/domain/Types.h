@@ -31,18 +31,19 @@ namespace SW::Domain
         std::string                  bio;
         std::string                  notes;
         std::string                  joined;
-        std::string                  identityFaction;  // EditorID, e.g. SW_ID_Sofia
-        std::optional<FormRef>       form;
+        std::string                  identityFaction;  // EditorID in SkyrimWarband.esp, e.g. SW_ID_Sofia
+        std::vector<FormRef>         forms;            // NPC base forms; several for followers with variants
         std::optional<std::uint32_t> nexusId;
         MemberStatus                 status{ MemberStatus::Active };
         Track                        track{ Track::Smart };
+        bool                         isPlayer{ false };
     };
 
     struct Unit
     {
         std::string id;
         std::string name;
-        std::string parent;
+        std::string parent;  // empty for the root
         std::string location;
         UnitKind    kind{ UnitKind::Department };
         int         order{ 0 };
@@ -50,8 +51,12 @@ namespace SW::Domain
 
     struct RankRange
     {
-        int min{ 0 };  // rank level 1..13, 0 = no requirement
-        int max{ 0 };
+        std::string minCode;  // e.g. "R9"; empty = no requirement
+        std::string maxCode;
+        int         min{ 0 };  // resolved levels, 0 = no requirement
+        int         max{ 0 };
+
+        [[nodiscard]] bool Empty() const { return min == 0 && max == 0; }
     };
 
     struct Post
@@ -64,6 +69,7 @@ namespace SW::Domain
         RankRange   range;
         int         slots{ 1 };
         bool        chief{ false };
+        bool        auxiliary{ false };  // honorary / side duty, not counted in the establishment
         int         order{ 0 };
     };
 
@@ -91,7 +97,7 @@ namespace SW::Domain
         RankType    type{ RankType::Regular };
     };
 
-    // Immutable after loading.
+    // Immutable after loading and validation.
     struct Roster
     {
         std::vector<Member>     members;
@@ -105,5 +111,12 @@ namespace SW::Domain
         std::unordered_map<std::string, std::size_t> unitIndex;
         std::unordered_map<std::string, std::size_t> postIndex;
         std::unordered_map<std::string, std::size_t> rankIndex;
+
+        void RebuildIndexes();
+
+        [[nodiscard]] const Member*  FindMember(const std::string& a_id) const;
+        [[nodiscard]] const Unit*    FindUnit(const std::string& a_id) const;
+        [[nodiscard]] const Post*    FindPost(const std::string& a_id) const;
+        [[nodiscard]] const RankDef* FindRank(const std::string& a_code) const;
     };
 }

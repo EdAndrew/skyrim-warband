@@ -1,0 +1,148 @@
+{
+  "assignments": [
+    {
+      "member": "commander",
+      "post": "hq.commander",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "commander",
+      "post": "admin.president",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "commander",
+      "post": "regiment.commander",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "serana",
+      "post": "staff.chief",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "recorder",
+      "post": "personnel.head",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "aniya",
+      "post": "chancery.secretary",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "sofia",
+      "post": "intel.head",
+      "mode": "acting",
+      "primary": true
+    },
+    {
+      "member": "sofia",
+      "post": "logistics.chestKeeper",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "ashe",
+      "post": "squad1.leader",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "lydia",
+      "post": "squad2.leader",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "lydia",
+      "post": "hq.shieldGuard",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "neisa",
+      "post": "squad3.leader",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "aphrodelyn",
+      "post": "dragonguard.leader",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "aphrodelyn",
+      "post": "squad1.melee",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "onean",
+      "post": "regiment.surgeon",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "onean",
+      "post": "squad1.healer",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "auri",
+      "post": "squad1.ranged",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "khione",
+      "post": "squad1.mage",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "altair",
+      "post": "detachment.attache",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "yuki",
+      "post": "intel.scout",
+      "mode": "formal",
+      "primary": true
+    },
+    {
+      "member": "yuki",
+      "post": "special.mascot",
+      "mode": "concurrent",
+      "primary": false
+    },
+    {
+      "member": "lenora",
+      "post": "logistics.head",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "astara",
+      "post": "logistics.clerk",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "nena",
+      "post": "logistics.storekeeper",
+      "mode": "designate",
+      "primary": true
+    }
+  ]
+}

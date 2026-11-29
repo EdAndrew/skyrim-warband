@@ -1,0 +1,454 @@
+{
+  "posts": [
+    {
+      "id": "hq.commander",
+      "unit": "hq",
+      "name": "Supreme Commander",
+      "grade": "supreme",
+      "role": "command",
+      "rankRange": [
+        "R13",
+        "R13"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "hq.shieldGuard",
+      "unit": "hq",
+      "name": "Shield Guard Captain",
+      "grade": "squad",
+      "role": "melee",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "admin.president",
+      "unit": "admin",
+      "name": "President of the Council",
+      "grade": "council",
+      "role": "command",
+      "rankRange": [
+        "R11",
+        "R12"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "staff.chief",
+      "unit": "staff",
+      "name": "Chief of Staff",
+      "grade": "council",
+      "role": "staff",
+      "rankRange": [
+        "R11",
+        "R12"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "personnel.head",
+      "unit": "personnel",
+      "name": "Director",
+      "grade": "department",
+      "role": "staff",
+      "rankRange": [
+        "R9",
+        "R11"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "chancery.secretary",
+      "unit": "chancery",
+      "name": "Confidential Secretary",
+      "grade": "officer",
+      "role": "staff",
+      "rankRange": [
+        "R6",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "logistics.head",
+      "unit": "logistics",
+      "name": "Director",
+      "grade": "department",
+      "role": "staff",
+      "rankRange": [
+        "R9",
+        "R11"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "logistics.clerk",
+      "unit": "logistics",
+      "name": "Clerk",
+      "grade": "soldier",
+      "role": "clerk",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "logistics.storekeeper",
+      "unit": "logistics",
+      "name": "Storekeeper",
+      "grade": "soldier",
+      "role": "storekeeper",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 2
+    },
+    {
+      "id": "logistics.chestKeeper",
+      "unit": "logistics",
+      "name": "Supply Chest Keeper",
+      "grade": "soldier",
+      "role": "storekeeper",
+      "rankRange": [
+        "R1",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 3,
+      "auxiliary": true
+    },
+    {
+      "id": "intel.head",
+      "unit": "intel",
+      "name": "Director",
+      "grade": "department",
+      "role": "staff",
+      "rankRange": [
+        "R9",
+        "R11"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "intel.scout",
+      "unit": "intel",
+      "name": "Night Scout",
+      "grade": "soldier",
+      "role": "scout",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "regiment.commander",
+      "unit": "regiment",
+      "name": "Regiment Commander",
+      "grade": "council",
+      "role": "command",
+      "rankRange": [
+        "R11",
+        "R12"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "regiment.surgeon",
+      "unit": "regiment",
+      "name": "Chief Field Surgeon",
+      "grade": "squad",
+      "role": "healer",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "squad1.leader",
+      "unit": "squad1",
+      "name": "Squad Leader",
+      "grade": "squad",
+      "role": "melee",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "squad1.melee",
+      "unit": "squad1",
+      "name": "Melee",
+      "grade": "soldier",
+      "role": "melee",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "squad1.mage",
+      "unit": "squad1",
+      "name": "Battle Mage",
+      "grade": "soldier",
+      "role": "mage",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 2
+    },
+    {
+      "id": "squad1.healer",
+      "unit": "squad1",
+      "name": "Healer",
+      "grade": "soldier",
+      "role": "healer",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 3
+    },
+    {
+      "id": "squad1.ranged",
+      "unit": "squad1",
+      "name": "Archer",
+      "grade": "soldier",
+      "role": "ranged",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 4
+    },
+    {
+      "id": "squad2.leader",
+      "unit": "squad2",
+      "name": "Squad Leader",
+      "grade": "squad",
+      "role": "melee",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "squad2.melee",
+      "unit": "squad2",
+      "name": "Melee",
+      "grade": "soldier",
+      "role": "melee",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "squad2.mage",
+      "unit": "squad2",
+      "name": "Battle Mage",
+      "grade": "soldier",
+      "role": "mage",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 2
+    },
+    {
+      "id": "squad2.healer",
+      "unit": "squad2",
+      "name": "Healer",
+      "grade": "soldier",
+      "role": "healer",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 3
+    },
+    {
+      "id": "squad2.ranged",
+      "unit": "squad2",
+      "name": "Archer",
+      "grade": "soldier",
+      "role": "ranged",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 4
+    },
+    {
+      "id": "squad3.leader",
+      "unit": "squad3",
+      "name": "Squad Leader",
+      "grade": "squad",
+      "role": "melee",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "squad3.melee",
+      "unit": "squad3",
+      "name": "Melee",
+      "grade": "soldier",
+      "role": "melee",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "squad3.mage",
+      "unit": "squad3",
+      "name": "Battle Mage",
+      "grade": "soldier",
+      "role": "mage",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 2
+    },
+    {
+      "id": "squad3.healer",
+      "unit": "squad3",
+      "name": "Healer",
+      "grade": "soldier",
+      "role": "healer",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 3
+    },
+    {
+      "id": "squad3.ranged",
+      "unit": "squad3",
+      "name": "Archer",
+      "grade": "soldier",
+      "role": "ranged",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 4
+    },
+    {
+      "id": "dragonguard.leader",
+      "unit": "dragonguard",
+      "name": "Guard Leader",
+      "grade": "squad",
+      "role": "melee",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "detachment.attache",
+      "unit": "detachment",
+      "name": "Attaché to Jorrvaskr",
+      "grade": "squad",
+      "role": "staff",
+      "rankRange": [
+        "R7",
+        "R8"
+      ],
+      "slots": 1,
+      "chief": true,
+      "order": 0
+    },
+    {
+      "id": "special.mascot",
+      "unit": "special",
+      "name": "Morale Mascot",
+      "grade": "soldier",
+      "role": "other",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 0,
+      "auxiliary": true
+    }
+  ]
+}

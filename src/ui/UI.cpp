@@ -4,6 +4,7 @@
 #include "game/BaseFormFactions.h"
 #include "game/DevTools.h"
 #include "l10n/Localization.h"
+#include "ui/Pages.h"
 
 #include "SKSEMenuFramework.h"
 
@@ -84,7 +85,7 @@ namespace SW::UI
 
         // ------------------------------------------------------------ Developer tools
         char          factionPlugin[64] = "SkyrimWarband.esp";
-        std::uint32_t factionId = 0xD62;
+        std::uint32_t factionId = 0x800;  // SW_Warband
         char          npcPlugin[64] = "SofiaFollower.esp";
         std::uint32_t npcId = 0x0012C4;
         int           factionRank = 0;
@@ -171,6 +172,8 @@ namespace SW::UI
         }
         // Menu titles are resolved once at load time; page content follows the language setting live.
         SKSEMenuFramework::SetSection(L10n::T("menu.section"));
+        SKSEMenuFramework::AddSectionItem(L10n::T("menu.orgTree"), Pages::OrgTree);
+        SKSEMenuFramework::AddSectionItem(L10n::T("menu.roster"), Pages::Roster);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
         if (Settings::Get().devTools) {
