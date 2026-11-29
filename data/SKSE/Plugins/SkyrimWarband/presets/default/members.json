@@ -14,7 +14,7 @@
         "Dawnguard.esm|0x002B6C"
       ],
       "status": "designate",
-      "bio": "A pure-blooded vampire of Clan Volkihar. The seat of Chief of Staff is being kept for her."
+      "bio": "A pure-blooded vampire of Clan Volkihar. The post of Chief of Staff is being held for her."
     },
     {
       "id": "recorder",
@@ -34,7 +34,7 @@
       ],
       "identityFaction": "SW_ID_Aniya",
       "status": "active",
-      "bio": "Confidential secretary; keeps the minutes and the Commander's schedule."
+      "bio": "Confidential Secretary. She keeps the minutes and the Commander's schedule."
     },
     {
       "id": "sofia",
@@ -45,7 +45,7 @@
       "identityFaction": "SW_ID_Sofia",
       "status": "active",
       "track": "smart",
-      "bio": "Talkative and curious - a born spymaster.",
+      "bio": "Talkative and endlessly curious - a born spymaster.",
       "notes": "Her reports may smell of mead. No drinks for Sofia."
     },
     {
@@ -56,7 +56,7 @@
       ],
       "identityFaction": "SW_ID_Ashe",
       "status": "active",
-      "bio": "Leader of the model squad. Stepped down from Personnel to return to the front line."
+      "bio": "Leader of the model squad. She stepped down from Personnel to return to the front line."
     },
     {
       "id": "lydia",
@@ -66,7 +66,7 @@
       ],
       "identityFaction": "SW_ID_Lydia",
       "status": "active",
-      "bio": "The Commander's first housecarl, now carrying a shield instead of the luggage."
+      "bio": "The Commander's first housecarl, who now carries a shield instead of the luggage."
     },
     {
       "id": "neisa",
@@ -76,7 +76,7 @@
       ],
       "identityFaction": "SW_ID_Neisa",
       "status": "active",
-      "bio": "Leads the Third Squad - for now a squad of one."
+      "bio": "Leader of the Third Squad - for now, a squad of one."
     },
     {
       "id": "aphrodelyn",
@@ -88,7 +88,7 @@
       ],
       "identityFaction": "SW_ID_Aphrodelyn",
       "status": "active",
-      "bio": "Dragonblood heavy guard; holds the flank with scale and steel."
+      "bio": "Dragonblood heavy guard who holds the flank with scale and steel."
     },
     {
       "id": "onean",
@@ -98,7 +98,7 @@
       ],
       "identityFaction": "SW_ID_Onean",
       "status": "active",
-      "bio": "Chief field surgeon, also the First Squad's healer."
+      "bio": "Chief Field Surgeon and healer of the First Squad."
     },
     {
       "id": "auri",
@@ -125,7 +125,7 @@
       ],
       "identityFaction": "SW_ID_Altair",
       "status": "active",
-      "bio": "Attaché to Jorrvaskr; honorary major from an allied company."
+      "bio": "Attaché to Jorrvaskr; an honorary major from an allied company."
     },
     {
       "id": "yuki",
@@ -136,7 +136,7 @@
       ],
       "identityFaction": "SW_ID_Yuki",
       "status": "active",
-      "bio": "Night scout of the Intelligence Office and the warband's morale."
+      "bio": "Night scout of the Intelligence Office and the keeper of the warband's morale."
     },
     {
       "id": "lenora",
@@ -158,6 +158,89 @@
       "status": "recruiting",
       "nexusId": 120224,
       "bio": "Candidate for storekeeper."
+    },
+    {
+      "id": "valerica",
+      "name": "Valerica",
+      "forms": [
+        "Dawnguard.esm|0x003B8B"
+      ],
+      "status": "designate",
+      "nexusId": 33733,
+      "bio": "Serana's mother and an ancient Volkihar scholar. Designated as Senior Staff Officer."
+    },
+    {
+      "id": "remiel",
+      "name": "Remiel",
+      "forms": [
+        "HLIORemi.esp|0x005900"
+      ],
+      "status": "designate",
+      "nexusId": 14389,
+      "bio": "Breton specialist in Dwemer artefacts. Designated as Armourer of the Quartermaster Office."
+    },
+    {
+      "id": "reverie",
+      "name": "Reverie",
+      "forms": [
+        "[CV] Reverie Follower.esp|0x000800"
+      ],
+      "status": "designate",
+      "bio": "Nord two-handed warrior. Designated for the Second Squad's melee post."
+    },
+    {
+      "id": "celyria",
+      "name": "Celyria",
+      "forms": [
+        "PAN_Celyria.esp|0x000D64"
+      ],
+      "status": "designate",
+      "bio": "Dunmer elemental mage. Designated as the Second Squad's battle mage."
+    },
+    {
+      "id": "victoria",
+      "name": "Victoria",
+      "forms": [
+        "Vicky_follower.esp|0x000807"
+      ],
+      "status": "designate",
+      "bio": "Bosmer ranger. Designated as the Second Squad's archer."
+    },
+    {
+      "id": "jordis",
+      "name": "Jordis",
+      "forms": [
+        "Skyrim.esm|0x0A2C8F"
+      ],
+      "status": "designate",
+      "bio": "Housecarl of Solitude. Designated for the Third Squad's melee post, beside Neisa."
+    },
+    {
+      "id": "secunda",
+      "name": "Secunda",
+      "forms": [
+        "OB01SecundaFollower.esp|0x00590B"
+      ],
+      "status": "designate",
+      "bio": "Breton elemental mage. Designated as the Third Squad's battle mage."
+    },
+    {
+      "id": "brelyna",
+      "name": "Brelyna",
+      "forms": [
+        "Skyrim.esm|0x01C196"
+      ],
+      "status": "designate",
+      "bio": "Dunmer apprentice from the College of Winterhold. In the reserve until a post is chosen."
+    },
+    {
+      "id": "toccata",
+      "name": "Toccata",
+      "forms": [
+        "Toccata.esp|0x000D62"
+      ],
+      "status": "designate",
+      "bio": "Nord follower. In the reserve until a post is chosen."
     }
   ]
 }

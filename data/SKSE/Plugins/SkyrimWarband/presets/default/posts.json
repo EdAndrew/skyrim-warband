@@ -449,6 +449,49 @@
       "chief": false,
       "order": 0,
       "auxiliary": true
+    },
+    {
+      "id": "staff.seniorOfficer",
+      "unit": "staff",
+      "name": "Senior Staff Officer",
+      "grade": "officer",
+      "role": "staff",
+      "rankRange": [
+        "R8",
+        "R10"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 1
+    },
+    {
+      "id": "logistics.armourer",
+      "unit": "logistics",
+      "name": "Armourer",
+      "grade": "soldier",
+      "role": "other",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 1,
+      "chief": false,
+      "order": 4
+    },
+    {
+      "id": "reserve.reservist",
+      "unit": "reserve",
+      "name": "Reservist",
+      "grade": "soldier",
+      "role": "other",
+      "rankRange": [
+        "R1",
+        "R5"
+      ],
+      "slots": 4,
+      "chief": false,
+      "order": 0,
+      "auxiliary": true
     }
   ]
 }

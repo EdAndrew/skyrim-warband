@@ -29,6 +29,7 @@ namespace SW::Domain
         [[nodiscard]] const Assignment*               PrimaryOf(std::string_view a_member) const;     // nullptr = unassigned
         [[nodiscard]] const Member*                   ChiefOf(std::string_view a_unit) const;          // holder of the chief post
         [[nodiscard]] Headcount                       CountOf(std::string_view a_unit) const;          // recursive
+        [[nodiscard]] Headcount                       OwnCountOf(std::string_view a_unit) const;       // this unit's own posts only
         [[nodiscard]] RankFit                         FitOf(const Assignment& a_assignment) const;
         [[nodiscard]] PostGrade                       GradeOf(std::string_view a_member) const;        // of the primary post
 

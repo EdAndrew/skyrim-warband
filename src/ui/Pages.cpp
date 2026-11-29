@@ -248,15 +248,20 @@ namespace SW::UI::Pages
 
         void RenderUnit(const G::Model& a_model, const Unit& a_unit, int a_depth)
         {
-            const auto  count = a_model.posts.CountOf(a_unit.id);
+            const auto  count = a_model.posts.OwnCountOf(a_unit.id);
             const auto* chief = a_model.posts.ChiefOf(a_unit.id);
             auto        label = UnitName(a_unit);
             if (chief) {
                 label += "  -  " + MemberName(*chief);
             }
-            label += std::format("  {}/{}", count.filled, count.total);
-            if (count.total > 0 && count.filled == 0) {
-                label += std::string("  ") + L10n::T(count.designated > 0 ? "org.designated" : "org.unstaffed");
+            if (count.total > 0) {
+                label += std::format("  {}/{}", count.filled, count.total);
+                if (count.designated > 0) {
+                    label += "  " + L10n::Format("org.designatedCount", { { "n", std::to_string(count.designated) } });
+                }
+                if (count.filled == 0 && count.designated == 0) {
+                    label += std::string("  ") + L10n::T("org.unstaffed");
+                }
             }
             ImGuiMCP::ImGuiTreeNodeFlags flags = ImGuiMCP::ImGuiTreeNodeFlags_SpanAvailWidth;
             if (a_depth < 2) {

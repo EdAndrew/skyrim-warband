@@ -143,6 +143,60 @@
       "post": "logistics.storekeeper",
       "mode": "designate",
       "primary": true
+    },
+    {
+      "member": "valerica",
+      "post": "staff.seniorOfficer",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "remiel",
+      "post": "logistics.armourer",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "reverie",
+      "post": "squad2.melee",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "celyria",
+      "post": "squad2.mage",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "victoria",
+      "post": "squad2.ranged",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "jordis",
+      "post": "squad3.melee",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "secunda",
+      "post": "squad3.mage",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "brelyna",
+      "post": "reserve.reservist",
+      "mode": "designate",
+      "primary": true
+    },
+    {
+      "member": "toccata",
+      "post": "reserve.reservist",
+      "mode": "designate",
+      "primary": true
     }
   ]
 }

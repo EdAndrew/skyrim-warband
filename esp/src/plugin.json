@@ -92,7 +92,7 @@
     {
       "id": "member.recorder",
       "identity": "SW_ID_Recorder",
-      "en": "Recorder, Director of Personnel, reporting. Your name is on the first page of the roster, Commander - and that page will never change. Hand me the next order; I'll record every word.",
+      "en": "Recorder, Director of Personnel, reporting. Your name is on the first page of the roster, Commander - and that page will never change. Give me the next order; I will record every word.",
       "zh": "人事部部长，记录者，报到。名册第一页写的是您，团长——这一页我永远不会改。新的调令请交给我，我会一字不差地记下来。"
     },
     {
@@ -104,7 +104,7 @@
     {
       "id": "member.sofia",
       "identity": "SW_ID_Sofia",
-      "en": "Reporting, Commander! Sofia, Acting Director of Intelligence. I've got every rumor from the Bannered Mare... might smell a little of mead, though.",
+      "en": "Reporting, Commander! Sofia, Acting Director of Intelligence. I've collected every rumour in the Bannered Mare... they may smell a little of mead, though.",
       "zh": "报告团长！军情部暂任部长索菲亚，向您报到——母马横幅最新的风声我都记着呢，就是……可能掺了点蜜酒味儿。"
     },
     {
@@ -146,7 +146,7 @@
     {
       "id": "member.altair",
       "identity": "SW_ID_Altair",
-      "en": "Altair, attache to Jorrvaskr, reporting. All is well with the Companions... and about the mead ration, I'd like to request one more cup.",
+      "en": "Altair, attaché to Jorrvaskr, reporting. All is well with the Companions... and about the mead ration, I'd like to request one more cup.",
       "zh": "驻月瓦斯卡武官阿泰尔报到。战友团那边一切安好……另外，关于蜜酒配额，我想再申请一杯。"
     },
     {
@@ -170,7 +170,7 @@
     {
       "id": "generic.unassigned",
       "minPostGrade": null,
-      "en": "Reporting, Commander. I've joined the warband and await my posting from Personnel - I'm studying the regulations!",
+      "en": "Reporting, Commander. I've joined the warband and I'm awaiting my posting from Personnel - I'm studying the regulations!",
       "zh": "报告统帅，我已入团报到，正在等人事部分配岗位——条令我在抓紧背！"
     }
   ]

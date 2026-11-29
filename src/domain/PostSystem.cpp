@@ -97,6 +97,18 @@ namespace SW::Domain
 
     Headcount PostSystem::CountOf(std::string_view a_unit) const
     {
+        Headcount count = OwnCountOf(a_unit);
+        for (const auto* child : Children(a_unit)) {
+            const auto sub = CountOf(child->id);
+            count.filled += sub.filled;
+            count.designated += sub.designated;
+            count.total += sub.total;
+        }
+        return count;
+    }
+
+    Headcount PostSystem::OwnCountOf(std::string_view a_unit) const
+    {
         Headcount count;
         for (const auto* post : PostsOf(a_unit)) {
             if (post->auxiliary) {
@@ -117,12 +129,6 @@ namespace SW::Domain
             } else if (designated) {
                 ++count.designated;
             }
-        }
-        for (const auto* child : Children(a_unit)) {
-            const auto sub = CountOf(child->id);
-            count.filled += sub.filled;
-            count.designated += sub.designated;
-            count.total += sub.total;
         }
         return count;
     }

@@ -98,6 +98,13 @@
       "kind": "detachment",
       "parent": "hq",
       "order": 5
+    },
+    {
+      "id": "reserve",
+      "name": "Reserve",
+      "kind": "detachment",
+      "parent": "hq",
+      "order": 6
     }
   ]
 }

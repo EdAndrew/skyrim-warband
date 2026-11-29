@@ -72,7 +72,7 @@ TEST_CASE("The default preset loads without errors", "[preset]")
             FAIL_CHECK(issue.code << " " << issue.where << ": " << issue.message);
         }
     }
-    CHECK(roster.members.size() == 17);
+    CHECK(roster.members.size() == 26);
     CHECK(roster.ladder.size() == 13);
 
     RankSystem ranks(roster);
@@ -85,4 +85,7 @@ TEST_CASE("The default preset loads without errors", "[preset]")
     CHECK(posts.PrimaryOf("serana")->mode == AssignmentMode::Designate);
     CHECK(posts.GradeOf("yuki") == PostGrade::Soldier);
     CHECK(posts.ChiefOf("hq")->id == "commander");
+    CHECK(ranks.RankOf("serana")->code == "R12");
+    CHECK(posts.OwnCountOf("squad2").designated == 3);
+    CHECK(posts.OwnCountOf("squad2").filled == 1);
 }
