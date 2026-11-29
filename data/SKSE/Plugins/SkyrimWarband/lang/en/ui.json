@@ -166,5 +166,7 @@
   "rank.A.R13": "Supreme Commander",
   "rank.B.R13": "Supreme Commander",
   "rank.C.R13": "Feldmarschall",
-  "org.designatedCount": "designate {n}"
+  "org.designatedCount": "designate {n}",
+  "org.absent": "(absent - {n} post(s) recruiting)",
+  "status.notInstalledNexus": "Not installed (Nexus {id})"
 }

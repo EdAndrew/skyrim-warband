@@ -2,5 +2,5 @@
   "language": "auto",
   "rankScheme": "A",
   "debugLog": false,
-  "devTools": true
+  "devTools": false
 }

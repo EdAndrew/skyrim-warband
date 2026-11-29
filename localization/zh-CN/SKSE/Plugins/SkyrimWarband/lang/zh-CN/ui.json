@@ -166,5 +166,7 @@
   "rank.A.R13": "统帅",
   "rank.B.R13": "统帅",
   "rank.C.R13": "Feldmarschall",
-  "org.designatedCount": "拟任 {n}"
+  "org.designatedCount": "拟任 {n}",
+  "org.absent": "（缺席 · {n} 岗招募中）",
+  "status.notInstalledNexus": "未安装（N 网 {id}）"
 }

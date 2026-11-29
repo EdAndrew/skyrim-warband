@@ -45,6 +45,26 @@ namespace SW::UI::Pages
             return L10n::T(RankSystem::TitleKey(a_rank.code, Settings::Get().rankScheme));
         }
 
+        // Text badge for a rank: enlisted/NCO chevrons, officer pips, generals and supreme stars.
+        std::string Badge(const RankDef& a_rank)
+        {
+            switch (a_rank.category) {
+            case RankCategory::Enlisted:
+                return std::string(static_cast<std::size_t>(a_rank.level), '|');
+            case RankCategory::Nco:
+                return std::string(static_cast<std::size_t>(a_rank.level - 2), '^');
+            case RankCategory::CompanyOfficer:
+                return std::string(static_cast<std::size_t>(a_rank.level - 5), 'o');
+            case RankCategory::FieldOfficer:
+                return std::string(static_cast<std::size_t>(a_rank.level - 8), 'O');
+            case RankCategory::General:
+                return "*";
+            case RankCategory::Supreme:
+                return "***";
+            }
+            return {};
+        }
+
         std::string RankText(const G::Model& a_model, const Member& a_member)
         {
             const auto* grant = a_model.ranks.GrantOf(a_member.id);
@@ -86,11 +106,15 @@ namespace SW::UI::Pages
                     runtime = &it->second;
                 }
             }
+            const bool installed = runtime && runtime->installed;
+            if (!installed && (a_member.forms.empty() || a_member.status == MemberStatus::Active || a_member.status == MemberStatus::Recruiting)) {
+                if (a_member.nexusId) {
+                    return L10n::Format("status.notInstalledNexus", { { "id", std::to_string(*a_member.nexusId) } });
+                }
+                return L10n::T("status.notInstalled");
+            }
             if (a_member.status != MemberStatus::Active) {
                 return EnumText("status", a_member.status);
-            }
-            if (!runtime || !runtime->installed) {
-                return L10n::T("status.notInstalled");
             }
             switch (runtime->presence) {
             case G::Presence::Dead:
@@ -180,7 +204,7 @@ namespace SW::UI::Pages
             ImGuiMCP::Text("%s", L10n::T("profile.rank"));
             if (const auto* rank = a_model.ranks.RankOf(member->id)) {
                 const auto* grant = a_model.ranks.GrantOf(member->id);
-                ImGuiMCP::BulletText("%s  (%s, %s)", RankText(a_model, *member).c_str(), rank->code.c_str(), EnumText("rankCategory", rank->category));
+                ImGuiMCP::BulletText("[%s]  %s  (%s, %s)", Badge(*rank).c_str(), RankText(a_model, *member).c_str(), rank->code.c_str(), EnumText("rankCategory", rank->category));
                 if (grant && !grant->since.empty()) {
                     ImGuiMCP::BulletText("%s %s", L10n::T("profile.since"), grant->since.c_str());
                 }
@@ -259,7 +283,9 @@ namespace SW::UI::Pages
                 if (count.designated > 0) {
                     label += "  " + L10n::Format("org.designatedCount", { { "n", std::to_string(count.designated) } });
                 }
-                if (count.filled == 0 && count.designated == 0) {
+                if (count.filled == 0 && a_unit.kind == UnitKind::Department) {
+                    label += "  " + L10n::Format("org.absent", { { "n", std::to_string(count.total) } });
+                } else if (count.filled == 0 && count.designated == 0) {
                     label += std::string("  ") + L10n::T("org.unstaffed");
                 }
             }
@@ -340,17 +366,59 @@ namespace SW::UI::Pages
                 list.push_back(&member);
             }
         }
-        std::ranges::stable_sort(list, [&](const Member* a, const Member* b) { return model->ranks.EtiquetteLess(*a, *b); });
-
-        const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable;
+        const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable |
+                                                ImGuiMCP::ImGuiTableFlags_Sortable;
         if (ImGuiMCP::BeginTable("##roster", 6, flags)) {
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.name"));
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.post"));
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.mode"));
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.rank"));
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.unit"));
-            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.status"));
+            const ImGuiMCP::ImGuiTableColumnFlags noSort = ImGuiMCP::ImGuiTableColumnFlags_NoSort;
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.name"), 0, 0.0f, 0);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.post"), noSort, 0.0f, 1);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.mode"), noSort, 0.0f, 2);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.rank"), ImGuiMCP::ImGuiTableColumnFlags_DefaultSort, 0.0f, 3);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.unit"), 0, 0.0f, 4);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.status"), noSort, 0.0f, 5);
             ImGuiMCP::TableHeadersRow();
+
+            // Sort: rank column = etiquette order, unit column = organisation order, name column = name.
+            int  sortColumn = 3;
+            bool descending = false;
+            if (auto* specs = ImGuiMCP::TableGetSortSpecs(); specs && specs->SpecsCount > 0) {
+                sortColumn = static_cast<int>(specs->Specs[0].ColumnUserID);
+                descending = specs->Specs[0].SortDirection != ImGuiMCP::ImGuiSortDirection_Ascending;
+            }
+            std::unordered_map<std::string, int> unitOrder;
+            {
+                int  next = 0;
+                auto visit = [&](auto&& a_self, const std::string& a_unit) -> void {
+                    unitOrder[a_unit] = next++;
+                    for (const auto* child : model->posts.Children(a_unit)) {
+                        a_self(a_self, child->id);
+                    }
+                };
+                if (const auto* root = model->posts.Root()) {
+                    visit(visit, root->id);
+                }
+            }
+            const auto unitKey = [&](const Member* a_member) {
+                const auto* primary = model->posts.PrimaryOf(a_member->id);
+                const auto* post = primary ? model->roster.FindPost(primary->post) : nullptr;
+                const auto  it = post ? unitOrder.find(post->unit) : unitOrder.end();
+                return it == unitOrder.end() ? 1 << 20 : it->second * 100 + (post->chief ? 0 : 1 + post->order);
+            };
+            std::ranges::stable_sort(list, [&](const Member* a, const Member* b) {
+                bool less = false;
+                if (sortColumn == 0) {
+                    less = MemberName(*a) < MemberName(*b);
+                } else if (sortColumn == 4) {
+                    const int ka = unitKey(a), kb = unitKey(b);
+                    less = ka != kb ? ka < kb : model->ranks.EtiquetteLess(*a, *b);
+                } else {
+                    less = model->ranks.EtiquetteLess(*a, *b);
+                }
+                return less;
+            });
+            if (descending) {
+                std::ranges::reverse(list);
+            }
             for (const auto* member : list) {
                 ImGuiMCP::TableNextRow();
                 ImGuiMCP::TableNextColumn();
