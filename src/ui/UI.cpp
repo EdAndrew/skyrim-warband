@@ -74,6 +74,18 @@ namespace SW::UI
 
             ImGuiMCP::Checkbox(L10n::Label("settings.debugLog", "debugLog").c_str(), &settings.debugLog);
 
+            // DLG-04: unvoiced greetings, off by default; the value goes to GLOB SW_HelloChance at once
+            // and is saved when the slider is released
+            ImGuiMCP::SetNextItemWidth(200.0f);
+            if (ImGuiMCP::SliderInt(L10n::Label("settings.helloChance", "helloChance").c_str(), &settings.helloChance, 0, 100, "%d %%")) {
+                settings.helloChance = std::clamp(settings.helloChance, 0, 100);
+                Game::Warband::Get().SetHelloChance(settings.helloChance);
+            }
+            if (ImGuiMCP::IsItemDeactivatedAfterEdit()) {
+                saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("settings.helloChance.help"));
+
             if (ImGuiMCP::Button(L10n::Label("settings.save", "save").c_str())) {
                 const bool ok = settings.Save();
                 spdlog::set_level(settings.debugLog ? spdlog::level::debug : spdlog::level::info);

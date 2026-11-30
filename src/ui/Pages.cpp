@@ -315,6 +315,83 @@ namespace SW::UI::Pages
             }
         }
 
+        // ------------------------------------------------------------ portrait (ORG-06)
+        constexpr float kPortraitSize = 96.0f;
+
+        struct PortraitEntry
+        {
+            std::string path;          // SMF texture path, empty = no file
+            bool        failed{ false };   // file exists but LoadTexture returned nothing
+        };
+        std::unordered_map<std::string, PortraitEntry> portraits;   // member id -> checked once
+
+        PortraitEntry& PortraitOf(const std::string& a_member)
+        {
+            if (const auto it = portraits.find(a_member); it != portraits.end()) {
+                return it->second;
+            }
+            PortraitEntry entry;
+            const auto    dir = std::filesystem::path("Data") / "Interface" / "SkyrimWarband" / "portraits";
+            for (const auto* ext : { ".png", ".svg" }) {
+                std::error_code ec;
+                if (std::filesystem::exists(dir / (a_member + ext), ec)) {
+                    entry.path = "Data\\Interface\\SkyrimWarband\\portraits\\" + a_member + ext;
+                    break;
+                }
+            }
+            logger::debug("Portrait {}: {}", a_member, entry.path.empty() ? "placeholder"s : entry.path);
+            return portraits.emplace(a_member, std::move(entry)).first->second;
+        }
+
+        std::string FirstGlyph(const std::string& a_text)
+        {
+            if (a_text.empty()) {
+                return "?";
+            }
+            const auto  c = static_cast<unsigned char>(a_text[0]);
+            std::size_t n = c < 0x80 ? 1 : (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3 : (c >> 3) == 0x1E ? 4 : 1;
+            auto        glyph = a_text.substr(0, std::min(n, a_text.size()));
+            if (n == 1) {
+                glyph[0] = static_cast<char>(std::toupper(c));
+            }
+            return glyph;
+        }
+
+        void RenderPortrait(const G::Model& a_model, const Member& a_member)
+        {
+            auto& entry = PortraitOf(a_member.id);
+            if (!entry.path.empty() && !entry.failed) {
+                if (auto texture = SKSEMenuFramework::LoadTexture(entry.path, { kPortraitSize, kPortraitSize })) {
+                    ImGuiMCP::Image(texture, { kPortraitSize, kPortraitSize });
+                    return;
+                }
+                entry.failed = true;
+                logger::warn("Portrait {}: {} could not be loaded", a_member.id, entry.path);
+            }
+            // placeholder: framed box with the initial and the rank badge
+            auto*      draw = ImGuiMCP::GetWindowDrawList();
+            const auto p = ImGuiMCP::GetCursorScreenPos();
+            const ImGuiMCP::ImVec2 q{ p.x + kPortraitSize, p.y + kPortraitSize };
+            ImGuiMCP::ImDrawListManager::AddRectFilled(draw, p, q, ImGuiMCP::GetColorU32(ImGuiMCP::ImGuiCol_FrameBg), 4.0f, 0);
+            ImGuiMCP::ImDrawListManager::AddRect(draw, p, q, ImGuiMCP::GetColorU32(ImGuiMCP::ImGuiCol_Border), 4.0f, 0, 2.0f);
+
+            const auto  initial = FirstGlyph(MemberName(a_member));
+            const float baseSize = ImGuiMCP::GetFontSize();
+            const float bigSize = baseSize * 2.5f;
+            const auto  measured = ImGuiMCP::CalcTextSize(initial.c_str());
+            const float scale = baseSize > 0.0f ? bigSize / baseSize : 1.0f;
+            const ImGuiMCP::ImVec2 at{ p.x + (kPortraitSize - measured.x * scale) * 0.5f, p.y + (kPortraitSize - measured.y * scale) * 0.5f - 8.0f };
+            ImGuiMCP::ImDrawListManager::AddText(draw, ImGuiMCP::GetFont(), bigSize, at, ImGuiMCP::GetColorU32(ImGuiMCP::ImGuiCol_Text), initial.c_str());
+
+            if (const auto* rank = a_model.ranks.RankOf(a_member.id)) {
+                const auto badge = Badge(*rank);
+                const auto size = ImGuiMCP::CalcTextSize(badge.c_str());
+                const ImGuiMCP::ImVec2 bp{ p.x + (kPortraitSize - size.x) * 0.5f, q.y - size.y - 6.0f };
+                ImGuiMCP::ImDrawListManager::AddText(draw, bp, ImGuiMCP::GetColorU32(kMuted), badge.c_str());
+            }
+            ImGuiMCP::Dummy({ kPortraitSize, kPortraitSize });
+        }
+
         // ------------------------------------------------------------ profile panel
         void RenderProfile(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
         {
@@ -327,6 +404,9 @@ namespace SW::UI::Pages
             const auto title = MemberTitle(*member);
             ImGuiMCP::SeparatorText(title.empty() ? MemberName(*member).c_str() : (MemberName(*member) + "  \"" + title + "\"").c_str());
 
+            RenderPortrait(a_model, *member);
+            ImGuiMCP::SameLine();
+            ImGuiMCP::BeginGroup();
             ImGuiMCP::Text("%s", L10n::T("profile.post"));
             if (const auto* a = a_model.posts.PostOf(member->id); a && a_model.roster.FindPost(a->post)) {
                 const auto* post = a_model.roster.FindPost(a->post);
@@ -346,6 +426,7 @@ namespace SW::UI::Pages
             } else {
                 ImGuiMCP::BulletText("%s", L10n::T("rank.none"));
             }
+            ImGuiMCP::EndGroup();
 
             ImGuiMCP::Spacing();
             ImGuiMCP::Text("%s", L10n::T("profile.other"));
@@ -355,8 +436,20 @@ namespace SW::UI::Pages
             }
             if (a_runtime) {
                 if (const auto it = a_runtime->members.find(member->id); it != a_runtime->members.end()) {
-                    if (!it->second.location.empty()) {
-                        ImGuiMCP::BulletText("%s: %s", L10n::T("profile.location"), it->second.location.c_str());
+                    const auto& live = it->second;
+                    if (live.loaded && live.presence != G::Presence::Dead) {   // ORG-07 live status
+                        if (live.inCombat) {
+                            ImGuiMCP::Bullet();
+                            ImGuiMCP::TextColored(kWarn, "%s", L10n::T("profile.inCombat"));
+                        }
+                        ImGuiMCP::Bullet();
+                        ImGuiMCP::Text("%s:", L10n::T("profile.health"));
+                        ImGuiMCP::SameLine();
+                        const auto overlay = std::format("{:.0f} %", live.health * 100.0f);
+                        ImGuiMCP::ProgressBar(live.health, { 160.0f, 0.0f }, overlay.c_str());
+                    }
+                    if (!live.location.empty()) {
+                        ImGuiMCP::BulletText("%s: %s", L10n::T("profile.location"), live.location.c_str());
                     }
                     if (it->second.installed) {
                         ImGuiMCP::BulletText("%s: %s", L10n::T("profile.source"), it->second.formText.c_str());

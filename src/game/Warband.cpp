@@ -247,6 +247,7 @@ namespace SW::Game
         _staticHealth.clear();
         _npcs.clear();
         _factions.clear();
+        _helloChance = nullptr;
 
         // ---------------------------------------------------------------- plugin + factions (esp_forms.json)
         std::string plugin = "SkyrimWarband.esp";
@@ -259,8 +260,11 @@ namespace SW::Game
                     }
                     const auto ref = Domain::FormRef::Parse(plugin + "|" + idText.get<std::string>());
                     LookupError error{};
-                    if (auto* faction = ref ? Lookup<RE::TESFaction>(*ref, error) : nullptr) {
+                    auto*       form = ref ? LookupForm(*ref, error) : nullptr;
+                    if (auto* faction = form ? form->As<RE::TESFaction>() : nullptr) {
                         _factions[edid] = faction;
+                    } else if (auto* global = form && edid == "SW_HelloChance" ? form->As<RE::TESGlobal>() : nullptr) {
+                        _helloChance = global;
                     }
                 }
             }
@@ -318,6 +322,7 @@ namespace SW::Game
         }
 
         InjectFactions("data loaded");
+        ApplyHelloChance();
         Refresh();
     }
 
@@ -336,6 +341,7 @@ namespace SW::Game
         }
         Publish(_state, true);
         InjectFactions("game loaded");
+        ApplyHelloChance();
         Refresh();
         if (!_pendingNotice.empty()) {
             RE::SendHUDMessage::ShowHUDMessage(L10n::T(_pendingNotice), nullptr, false);
@@ -383,6 +389,11 @@ namespace SW::Game
                         BaseFormFactions::Remove(npc, faction);
                     }
                 }
+                // identity for every installed member, whatever the status: lines for members
+                // who have not joined yet (e.g. Serana) check identity + not in SW_Warband
+                if (identity) {
+                    BaseFormFactions::Inject(npc, identity, 0);
+                }
                 if (!active) {
                     continue;
                 }
@@ -397,9 +408,6 @@ namespace SW::Game
                 }
                 if (postFaction && postNum > 0) {
                     BaseFormFactions::Inject(npc, postFaction, static_cast<std::int8_t>(postNum));
-                }
-                if (identity) {
-                    BaseFormFactions::Inject(npc, identity, 0);
                 }
                 ++injected;
             }
@@ -421,6 +429,28 @@ namespace SW::Game
             it = _npcs.emplace(a_member.id, std::move(npcs)).first;
         }
         return it->second;
+    }
+
+    void Warband::ApplyHelloChance()
+    {
+        const int percent = std::clamp(Settings::Get().helloChance, 0, 100);
+        if (!_helloChance) {
+            logger::info("SW_HelloChance not found: greetings stay off");
+            return;
+        }
+        _helloChance->value = static_cast<float>(percent);
+        logger::info("Greetings (unvoiced): SW_HelloChance = {}", percent);
+    }
+
+    void Warband::SetHelloChance(int a_percent)
+    {
+        const int percent = std::clamp(a_percent, 0, 100);
+        SKSE::GetTaskInterface()->AddTask([this, percent]() {
+            if (_helloChance) {
+                _helloChance->value = static_cast<float>(percent);
+                logger::debug("Greetings (unvoiced): SW_HelloChance = {}", percent);
+            }
+        });
     }
 
     void Warband::RequestRefresh()
@@ -488,6 +518,13 @@ namespace SW::Game
                         runtime.presence = actor->IsDead() ? Presence::Dead : actor->IsPlayerTeammate() ? Presence::Following : Presence::Nearby;
                         if (auto* location = actor->GetCurrentLocation()) {
                             runtime.location = location->GetName();
+                        }
+                        runtime.loaded = true;
+                        runtime.inCombat = !actor->IsDead() && actor->IsInCombat();
+                        if (auto* values = actor->AsActorValueOwner()) {
+                            const float max = values->GetPermanentActorValue(RE::ActorValue::kHealth);
+                            const float cur = values->GetActorValue(RE::ActorValue::kHealth);
+                            runtime.health = actor->IsDead() ? 0.0f : max > 0.0f ? std::clamp(cur / max, 0.0f, 1.0f) : 1.0f;
                         }
                         break;
                     }

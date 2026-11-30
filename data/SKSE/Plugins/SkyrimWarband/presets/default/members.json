@@ -13,6 +13,7 @@
       "forms": [
         "Dawnguard.esm|0x002B6C"
       ],
+      "identityFaction": "SW_ID_Serana",
       "status": "designate",
       "bio": "A pure-blooded vampire of Clan Volkihar. The post of Chief of Staff is being held for her."
     },

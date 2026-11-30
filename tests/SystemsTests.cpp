@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
 #include <fstream>
 #include <set>
 
@@ -131,13 +133,117 @@ TEST_CASE("Report dialogue: one introduction per post, personal lines by identit
     }
     CHECK(intro["responses"].back()["key"] == "intro.unassigned");
 
-    // personal lines: one per identity faction of the preset, generic last
+    // personal lines: one per identity faction of an active preset member, generic last
+    // (members who have not joined, e.g. Serana, carry an identity faction for their not-joined line only)
     int identities = 0;
     for (const auto& m : roster.members) {
-        identities += m.identityFaction.empty() ? 0 : 1;
+        identities += !m.identityFaction.empty() && m.status == MemberStatus::Active ? 1 : 0;
     }
     CHECK(static_cast<int>(persona["responses"].size()) == identities + 1);
     CHECK(persona["responses"].back()["key"] == "persona.generic");
+}
+
+namespace
+{
+    const nlohmann::json& Topic(const nlohmann::json& a_spec, std::string_view a_edid)
+    {
+        for (const auto& t : a_spec["topics"]) {
+            if (t["edid"].get<std::string>() == a_edid) {
+                return t;
+            }
+        }
+        FAIL("topic not found: " << a_edid);
+        static const nlohmann::json none;
+        return none;
+    }
+
+    bool HasCondition(const nlohmann::json& a_response, std::string_view a_func, std::string_view a_form, int a_value)
+    {
+        for (const auto& c : a_response["conditions"]) {
+            if (c["func"].get<std::string>() == a_func && c.value("form", "") == a_form && c.value("value", -999) == a_value && c.value("op", "==") == "==") {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+TEST_CASE("Serana: identity faction and the not-joined line", "[preset][dialogue]")
+{
+    ValidationReport report;
+    const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
+    const auto*      serana = roster.FindMember("serana");
+    REQUIRE(serana);
+    CHECK(serana->identityFaction == "SW_ID_Serana");
+    CHECK(serana->status != MemberStatus::Active);
+
+    std::ifstream file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
+    const auto    spec = nlohmann::json::parse(file);
+    bool          faction = false;
+    for (const auto& f : spec["factions"]) {
+        faction |= f["edid"] == "SW_ID_Serana" && f["id"] == "0x81B";
+    }
+    CHECK(faction);
+
+    const auto& topic = Topic(spec, "SW_NotJoinedTopic");
+    CHECK(topic.value("kind", "custom") == "custom");
+    CHECK(topic["branch"]["edid"] == "SW_NotJoinedBranch");
+    CHECK_FALSE(topic["prompt"]["en"].get<std::string>().empty());
+    CHECK_FALSE(topic["prompt"]["zh"].get<std::string>().empty());
+    REQUIRE(topic["responses"].size() == 1);
+    const auto& line = topic["responses"][0];
+    CHECK(HasCondition(line, "GetInFaction", "SW_ID_Serana", 1));
+    CHECK(HasCondition(line, "GetInFaction", "SW_Warband", 0));
+    CHECK_FALSE(line["text"]["en"].get<std::string>().empty());
+    CHECK_FALSE(line["text"]["zh"].get<std::string>().empty());
+}
+
+TEST_CASE("Greetings: three rank tiers behind SW_HelloChance, off by default", "[dialogue]")
+{
+    std::ifstream file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
+    const auto    spec = nlohmann::json::parse(file);
+
+    bool global = false;
+    for (const auto& g : spec["globals"]) {
+        global |= g["edid"] == "SW_HelloChance" && g.value("type", "") == "short" && g.value("value", -1) == 0;
+    }
+    CHECK(global);
+
+    const auto& topic = Topic(spec, "SW_HelloTopic");
+    CHECK(topic["kind"] == "hello");
+    REQUIRE(topic["responses"].size() == 3);
+    // every SW_Rank value 0..19 (rank level 1..20) matches exactly one tier
+    std::array<int, 20> hits{};
+    for (const auto& r : topic["responses"]) {
+        CHECK(HasCondition(r, "GetInFaction", "SW_Warband", 1));
+        bool chance = false;
+        int  lo = 0, hi = 127;
+        for (const auto& c : r["conditions"]) {
+            if (c["func"] == "GetRandomPercent") {
+                chance = c.value("op", "") == "<" && c.value("valueGlobal", "") == "SW_HelloChance";
+            }
+            if (c["func"] == "GetFactionRank" && c["form"] == "SW_Rank") {
+                const auto op = c.value("op", "==");
+                const int  v = c["value"].get<int>();
+                if (op == ">=") lo = std::max(lo, v);
+                if (op == "<=") hi = std::min(hi, v);
+            }
+        }
+        CHECK(chance);
+        bool random = false;
+        for (const auto& flag : r["flags"]) {
+            random |= flag == "random";
+        }
+        CHECK(random);
+        CHECK_FALSE(r["text"]["en"].get<std::string>().empty());
+        CHECK_FALSE(r["text"]["zh"].get<std::string>().empty());
+        for (int v = 0; v < 20; ++v) {
+            hits[v] += v >= lo && v <= hi ? 1 : 0;
+        }
+    }
+    for (int v = 0; v < 20; ++v) {
+        CHECK(hits[v] == 1);
+    }
 }
 
 TEST_CASE("V13 duplicate post numbers are rejected", "[validation]")

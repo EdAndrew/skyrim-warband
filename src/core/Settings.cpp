@@ -21,6 +21,7 @@ namespace SW
             rankScheme = a_json.value("rankScheme", rankScheme);
             debugLog = a_json.value("debugLog", debugLog);
             devTools = a_json.value("devTools", devTools);
+            helloChance = std::clamp(a_json.value("helloChance", helloChance), 0, 100);
         } catch (const std::exception& e) {
             logger::error("Invalid settings value: {}", e.what());
         }
@@ -36,7 +37,7 @@ namespace SW
                 Apply(*user);
             }
         }
-        logger::info("Settings: language={}, rankScheme={}, debugLog={}, devTools={}", language, rankScheme, debugLog, devTools);
+        logger::info("Settings: language={}, rankScheme={}, debugLog={}, devTools={}, helloChance={}", language, rankScheme, debugLog, devTools, helloChance);
     }
 
     bool Settings::Save() const
@@ -49,7 +50,8 @@ namespace SW
             { "language", language },
             { "rankScheme", rankScheme },
             { "debugLog", debugLog },
-            { "devTools", devTools }
+            { "devTools", devTools },
+            { "helloChance", helloChance }
         };
         const bool ok = Json::Write(*dir / "settings.json", json);
         logger::info("Settings saved: {}", ok);
