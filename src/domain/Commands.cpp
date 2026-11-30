@@ -310,6 +310,9 @@ namespace SW::Domain
             const auto* old = GrantOf(s, cmd.member);
             if (old && old->rank == cmd.rank && old->type == cmd.type) {
                 c.Error("cmd.err.sameRank");
+            } else if (old && old->type == RankType::Regular) {
+                // A regular rank only changes through promotion (RNK-03); demotion arrives in v0.4 (RNK-04).
+                c.Error("cmd.err.hasRankUsePromote", { { "member", cmd.member } });
             }
             if (cmd.type != RankType::Honorary) {
                 if (const auto* primary = PrimaryOf(s, cmd.member)) {

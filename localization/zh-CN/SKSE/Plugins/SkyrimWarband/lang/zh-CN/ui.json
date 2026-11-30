@@ -198,7 +198,6 @@
   "action.title": "人事与授衔",
   "action.dismiss": "免职",
   "action.appoint": "任命",
-  "action.promote": "晋升为{rank}",
   "action.special": "统帅特批",
   "action.daysInRank": "在衔 {days} / {min} 天",
   "action.grant": "授衔",
@@ -268,5 +267,11 @@
   "cmd.info.replacesPrimary": "将免去现主岗{post}。",
   "cmd.info.becomesUnassigned": "{member}将转为待分配。",
   "cmd.info.designatedConfirmed": "拟任岗位将转为正式任命。",
-  "cmd.info.postsVacated": "将空出 {count} 个岗位。"
+  "cmd.info.postsVacated": "将空出 {count} 个岗位。",
+  "appoint.holder": "（现任：{names}）",
+  "appoint.vacant": "（空缺）",
+  "appoint.designate": "（拟任：{names}）",
+  "action.promoteTo": "晋衔",
+  "action.topRank": "已是号令可授予的最高军衔。",
+  "cmd.err.hasRankUsePromote": "{member}已有正式军衔，请用“晋衔”（降衔在后续版本提供）。"
 }

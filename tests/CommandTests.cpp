@@ -178,6 +178,19 @@ TEST_CASE("Grant rank: first grant, change, limits", "[commands][rnk]")
     const auto r = w.Run(GrantRankCmd{ "altair", "R10", RankType::Honorary });
     REQUIRE(r.Ok());
     CHECK(w.state.rankHistory.back().from == "R9");
+    // a regular rank cannot be changed by granting: promotion rules apply
+    CHECK(w.Run(GrantRankCmd{ "auri", "R6" }).Has("cmd.err.hasRankUsePromote"));
+    CHECK(w.Run(GrantRankCmd{ "auri", "R1" }).Has("cmd.err.hasRankUsePromote"));
+    CHECK(w.Run(GrantRankCmd{ "toccata", "R2", RankType::Honorary }).Has("cmd.err.hasRankUsePromote"));  // regular stays regular
+    CHECK(w.Run(GrantRankCmd{ "brelyna", "R2", RankType::Honorary }).Ok());   // unranked: honorary first ...
+    CHECK(w.Run(GrantRankCmd{ "brelyna", "R1" }).Ok());                        // ... then a regular rank is still possible
+}
+
+TEST_CASE("Skipping ranks by promotion needs special approval", "[commands][rnk]")
+{
+    World w;
+    CHECK(w.Run(PromoteCmd{ "auri", "R6" }, GameDate{ 500.0f, 202, 0, 1 }).Has("cmd.err.skipNeedsSpecial"));
+    CHECK(w.Run(PromoteCmd{ "auri", "R6", true }).Ok());
 }
 
 TEST_CASE("Promotion needs time in rank unless specially approved", "[commands][rnk]")

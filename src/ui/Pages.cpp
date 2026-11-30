@@ -34,6 +34,8 @@ namespace SW::UI::Pages
         int                    grantType = 0;
         bool                   specialApproval = false;
         bool                   promotionOnly = false;
+        bool                   openConfirm = false;   // OpenPopup must run outside combo popups
+        int                    promoteRank = -1;
         constexpr const char*  kConfirmId = "###swConfirm";
 
         // ------------------------------------------------------------ localized names
@@ -182,12 +184,16 @@ namespace SW::UI::Pages
             const GameDate today = a_runtime ? a_runtime->today : GameDate{};
             pendingResult = Domain::Check(a_model.state, a_model.preset, a_model.rules, a_command, today);
             pending = std::move(a_command);
-            ImGuiMCP::OpenPopup(kConfirmId);
+            openConfirm = true;
         }
 
         void RenderConfirm(const G::Model& a_model)
         {
             const auto title = std::string(L10n::T("confirm.title")) + kConfirmId;
+            if (openConfirm) {
+                ImGuiMCP::OpenPopup(title.c_str());
+                openConfirm = false;
+            }
             if (!ImGuiMCP::BeginPopupModal(title.c_str(), nullptr, ImGuiMCP::ImGuiWindowFlags_AlwaysAutoResize)) {
                 return;
             }
@@ -267,12 +273,25 @@ namespace SW::UI::Pages
             if (!posts.empty()) {
                 appointPost = std::clamp(appointPost, 0, static_cast<int>(posts.size()) - 1);
                 ImGuiMCP::SetNextItemWidth(260.0f);
-                if (ImGuiMCP::BeginCombo("##appointPost", G::Text::PostFullName(a_model, posts[appointPost]->id).c_str())) {
+                const auto postLabel = [&](const Post& a_post) {
+                    const auto* unit = a_model.roster.FindUnit(a_post.unit);
+                    return (unit ? UnitName(*unit) + " · " : std::string{}) + PostName(a_post);
+                };
+                if (ImGuiMCP::BeginCombo("##appointPost", postLabel(*posts[appointPost]).c_str())) {
                     for (int i = 0; i < static_cast<int>(posts.size()); ++i) {
-                        const auto holders = a_model.posts.HoldersOf(posts[i]->id);
-                        std::string label = G::Text::PostFullName(a_model, posts[i]->id);
-                        if (!holders.empty()) {
-                            label += "  - " + G::Text::MemberName(a_model, holders.front()->member);
+                        std::string inPost, designated;
+                        for (const auto* h : a_model.posts.HoldersOf(posts[i]->id)) {
+                            auto& list = h->mode == AssignmentMode::Designate ? designated : inPost;
+                            list += (list.empty() ? "" : L10n::T("list.separator")) + G::Text::MemberName(a_model, h->member);
+                        }
+                        std::string label = postLabel(*posts[i]) + "  ";
+                        if (!inPost.empty()) {
+                            label += L10n::Format("appoint.holder", { { "names", inPost } });
+                        } else {
+                            label += L10n::T("appoint.vacant");
+                        }
+                        if (!designated.empty()) {
+                            label += " " + L10n::Format("appoint.designate", { { "names", designated } });
                         }
                         if (ImGuiMCP::Selectable((label + "##p" + posts[i]->id).c_str(), i == appointPost)) {
                             appointPost = i;
@@ -297,18 +316,7 @@ namespace SW::UI::Pages
                 }
             }
 
-            // --- rank: promote / grant
-            if (const auto promo = Domain::Promotion(a_model.roster, a_model.rules, a_member.id, today); promo && !promo->next.empty()) {
-                const auto label = L10n::Format("action.promote", { { "rank", G::Text::RankTitle(a_model, promo->next) } });
-                if (ImGuiMCP::Button((label + "##promote").c_str())) {
-                    Stage(a_model, a_runtime, PromoteCmd{ a_member.id, promo->next, specialApproval });
-                }
-                ImGuiMCP::SameLine();
-                ImGuiMCP::Checkbox(L10n::Label("action.special", "special").c_str(), &specialApproval);
-                ImGuiMCP::SameLine();
-                const auto days = L10n::Format("action.daysInRank", { { "days", std::to_string(std::max(promo->days, 0)) }, { "min", std::to_string(promo->minDays) } });
-                ImGuiMCP::TextColored(promo->eligible ? kGood : kMuted, "%s", days.c_str());
-            }
+            // --- rank: first grant / honorary, or promotion (any higher rank; skipping or early needs special approval)
             std::vector<const RankDef*> ranks;
             const auto*                 top = a_model.roster.FindRank(a_model.rules.maxByCommand);
             for (const auto& r : a_model.roster.ladder) {
@@ -316,7 +324,41 @@ namespace SW::UI::Pages
                     ranks.push_back(&r);
                 }
             }
-            if (!ranks.empty()) {
+            const auto* grant = a_model.ranks.GrantOf(a_member.id);
+            const auto* current = a_model.ranks.RankOf(a_member.id);
+            if (grant && current && grant->type == RankType::Regular) {
+                std::vector<const RankDef*> higher;
+                for (const auto* r : ranks) {
+                    if (r->level > current->level) higher.push_back(r);
+                }
+                if (higher.empty()) {
+                    ImGuiMCP::TextDisabled("%s", L10n::T("action.topRank"));
+                } else {
+                    if (promoteRank < 0 || promoteRank >= static_cast<int>(higher.size())) {
+                        promoteRank = 0;   // next rank by default
+                    }
+                    ImGuiMCP::SetNextItemWidth(160.0f);
+                    if (ImGuiMCP::BeginCombo("##promoteRank", G::Text::RankTitle(*higher[promoteRank]).c_str())) {
+                        for (int i = 0; i < static_cast<int>(higher.size()); ++i) {
+                            if (ImGuiMCP::Selectable((G::Text::RankTitle(*higher[i]) + "##pr" + higher[i]->code).c_str(), i == promoteRank)) {
+                                promoteRank = i;
+                            }
+                        }
+                        ImGuiMCP::EndCombo();
+                    }
+                    ImGuiMCP::SameLine();
+                    if (ImGuiMCP::Button(L10n::Label("action.promoteTo", "promote").c_str())) {
+                        Stage(a_model, a_runtime, PromoteCmd{ a_member.id, higher[promoteRank]->code, specialApproval });
+                    }
+                    ImGuiMCP::SameLine();
+                    ImGuiMCP::Checkbox(L10n::Label("action.special", "special").c_str(), &specialApproval);
+                    if (const auto promo = Domain::Promotion(a_model.roster, a_model.rules, a_member.id, today)) {
+                        ImGuiMCP::SameLine();
+                        const auto days = L10n::Format("action.daysInRank", { { "days", std::to_string(std::max(promo->days, 0)) }, { "min", std::to_string(promo->minDays) } });
+                        ImGuiMCP::TextColored(promo->eligible ? kGood : kMuted, "%s", days.c_str());
+                    }
+                }
+            } else if (!ranks.empty()) {
                 grantRank = std::clamp(grantRank, 0, static_cast<int>(ranks.size()) - 1);
                 ImGuiMCP::SetNextItemWidth(160.0f);
                 if (ImGuiMCP::BeginCombo("##grantRank", G::Text::RankTitle(*ranks[grantRank]).c_str())) {
@@ -483,6 +525,7 @@ namespace SW::UI::Pages
             ImGuiMCP::TreeNodeEx((label + "##" + a_post.id + "." + a_holder->member).c_str(), flags);
             if (ImGuiMCP::IsItemClicked()) {
                 selectedMember = a_holder->member;
+                promoteRank = -1;
             }
             if (warn && ImGuiMCP::IsItemHovered()) {
                 ImGuiMCP::SetTooltip("%s", L10n::Format("org.fitTooltip", { { "fit", EnumText("fit", fit) }, { "rank", member ? RankText(a_model, *member) : "" },
@@ -676,6 +719,7 @@ namespace SW::UI::Pages
                 const auto name = MemberName(*member);
                 if (ImGuiMCP::Selectable((name + "##row." + member->id).c_str(), member->id == selectedMember)) {
                     selectedMember = member->id;
+                    promoteRank = -1;
                 }
 
                 const auto* primary = model->posts.PrimaryOf(member->id);

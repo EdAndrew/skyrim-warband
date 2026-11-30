@@ -198,7 +198,6 @@
   "action.title": "Orders",
   "action.dismiss": "Dismiss",
   "action.appoint": "Appoint",
-  "action.promote": "Promote to {rank}",
   "action.special": "Special approval",
   "action.daysInRank": "{days} / {min} days in rank",
   "action.grant": "Grant rank",
@@ -268,5 +267,11 @@
   "cmd.info.replacesPrimary": "Replaces the current primary post {post}.",
   "cmd.info.becomesUnassigned": "{member} will be unassigned.",
   "cmd.info.designatedConfirmed": "Designated posts become formal appointments.",
-  "cmd.info.postsVacated": "{count} post(s) will be vacated."
+  "cmd.info.postsVacated": "{count} post(s) will be vacated.",
+  "appoint.holder": "(holder: {names})",
+  "appoint.vacant": "(vacant)",
+  "appoint.designate": "(designate: {names})",
+  "action.promoteTo": "Promote",
+  "action.topRank": "Highest rank that can be granted by order.",
+  "cmd.err.hasRankUsePromote": "{member} already holds a regular rank: use promotion (demotion arrives in a later version)."
 }
