@@ -1,0 +1,17 @@
+{
+  "_comment": "Minimum game days in a rank before the next regular promotion. 1 game day is about 1 real hour at the default time scale. The Commander can always promote by special approval.",
+  "minDaysInRank": {
+    "R1": 7,
+    "R2": 14,
+    "R3": 21,
+    "R4": 30,
+    "R5": 45,
+    "R6": 30,
+    "R7": 45,
+    "R8": 60,
+    "R9": 90,
+    "R10": 120,
+    "R11": 180
+  },
+  "maxByCommand": "R12"
+}

@@ -2,6 +2,8 @@
 
 #include "core/Settings.h"
 #include "domain/Names.h"
+#include "domain/Commands.h"
+#include "game/Text.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
 
@@ -21,6 +23,18 @@ namespace SW::UI::Pages
         const ImGuiMCP::ImVec4 kWarn{ 1.0f, 0.75f, 0.25f, 1.0f };
         const ImGuiMCP::ImVec4 kError{ 1.0f, 0.4f, 0.4f, 1.0f };
         const ImGuiMCP::ImVec4 kMuted{ 0.6f, 0.6f, 0.6f, 1.0f };
+        const ImGuiMCP::ImVec4 kGood{ 0.55f, 0.85f, 0.55f, 1.0f };
+
+        // Pending order awaiting confirmation (UI thread only).
+        std::optional<Command> pending;
+        CommandResult          pendingResult;
+        int                    appointPost = 0;
+        int                    appointMode = 0;
+        int                    grantRank = 0;
+        int                    grantType = 0;
+        bool                   specialApproval = false;
+        bool                   promotionOnly = false;
+        constexpr const char*  kConfirmId = "###swConfirm";
 
         // ------------------------------------------------------------ localized names
         std::string MemberName(const Member& a_member)
@@ -162,6 +176,206 @@ namespace SW::UI::Pages
             }
         }
 
+        // ------------------------------------------------------------ orders: stage, confirm
+        void Stage(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, Command a_command)
+        {
+            const GameDate today = a_runtime ? a_runtime->today : GameDate{};
+            pendingResult = Domain::Check(a_model.state, a_model.preset, a_model.rules, a_command, today);
+            pending = std::move(a_command);
+            ImGuiMCP::OpenPopup(kConfirmId);
+        }
+
+        void RenderConfirm(const G::Model& a_model)
+        {
+            const auto title = std::string(L10n::T("confirm.title")) + kConfirmId;
+            if (!ImGuiMCP::BeginPopupModal(title.c_str(), nullptr, ImGuiMCP::ImGuiWindowFlags_AlwaysAutoResize)) {
+                return;
+            }
+            const auto order = std::format("{}: {}", G::Text::OrderNumber(pendingResult.orderNumber), G::Text::OrderText(a_model, pendingResult.kind, pendingResult.args));
+            ImGuiMCP::Text("%s", order.c_str());
+            ImGuiMCP::Separator();
+            for (const auto& issue : pendingResult.issues) {
+                const auto text = G::Text::IssueText(a_model, issue);
+                const auto& color = issue.severity == Severity::Error ? kError : issue.severity == Severity::Warning ? kWarn : kMuted;
+                ImGuiMCP::TextColored(color, "%s", text.c_str());
+            }
+            ImGuiMCP::Spacing();
+            const bool ok = pendingResult.Ok() && pending.has_value();
+            ImGuiMCP::BeginDisabled(!ok);
+            if (ImGuiMCP::Button(L10n::Label("confirm.sign", "sign").c_str())) {
+                G::Warband::Get().Submit(*pending);
+                pending.reset();
+                ImGuiMCP::CloseCurrentPopup();
+            }
+            ImGuiMCP::EndDisabled();
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button(L10n::Label("confirm.cancel", "cancel").c_str())) {
+                pending.reset();
+                ImGuiMCP::CloseCurrentPopup();
+            }
+            ImGuiMCP::EndPopup();
+        }
+
+        // Posts in organisation order (for the appoint list).
+        std::vector<const Post*> PostsInOrder(const G::Model& a_model)
+        {
+            std::vector<const Post*> out;
+            auto visit = [&](auto&& a_self, const std::string& a_unit) -> void {
+                for (const auto* post : a_model.posts.PostsOf(a_unit)) {
+                    out.push_back(post);
+                }
+                for (const auto* child : a_model.posts.Children(a_unit)) {
+                    a_self(a_self, child->id);
+                }
+            };
+            if (const auto* root = a_model.posts.Root()) {
+                visit(visit, root->id);
+            }
+            return out;
+        }
+
+        void RenderActions(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, const Member& a_member)
+        {
+            ImGuiMCP::Spacing();
+            ImGuiMCP::SeparatorText(L10n::T("action.title"));
+            const GameDate today = a_runtime ? a_runtime->today : GameDate{};
+
+            // --- current posts: dismiss / change mode
+            for (const auto* assignment : a_model.posts.AssignmentsOf(a_member.id)) {
+                const auto postName = G::Text::PostFullName(a_model, assignment->post);
+                ImGuiMCP::Text("%s [%s]", postName.c_str(), ModeMark(assignment->mode));
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::SmallButton(L10n::Label("action.dismiss", "dis." + assignment->post).c_str())) {
+                    Stage(a_model, a_runtime, DismissCmd{ a_member.id, assignment->post });
+                }
+                if (assignment->primary) {
+                    ImGuiMCP::SameLine();
+                    ImGuiMCP::SetNextItemWidth(140.0f);
+                    if (ImGuiMCP::BeginCombo(("##mode." + assignment->post).c_str(), EnumText("mode", assignment->mode))) {
+                        for (auto mode : { AssignmentMode::Formal, AssignmentMode::Acting, AssignmentMode::Designate }) {
+                            if (ImGuiMCP::Selectable(EnumText("mode", mode), mode == assignment->mode) && mode != assignment->mode) {
+                                Stage(a_model, a_runtime, SetModeCmd{ a_member.id, assignment->post, mode });
+                            }
+                        }
+                        ImGuiMCP::EndCombo();
+                    }
+                }
+            }
+
+            // --- appoint / transfer
+            const auto posts = PostsInOrder(a_model);
+            if (!posts.empty()) {
+                appointPost = std::clamp(appointPost, 0, static_cast<int>(posts.size()) - 1);
+                ImGuiMCP::SetNextItemWidth(260.0f);
+                if (ImGuiMCP::BeginCombo("##appointPost", G::Text::PostFullName(a_model, posts[appointPost]->id).c_str())) {
+                    for (int i = 0; i < static_cast<int>(posts.size()); ++i) {
+                        const auto holders = a_model.posts.HoldersOf(posts[i]->id);
+                        std::string label = G::Text::PostFullName(a_model, posts[i]->id);
+                        if (!holders.empty()) {
+                            label += "  - " + G::Text::MemberName(a_model, holders.front()->member);
+                        }
+                        if (ImGuiMCP::Selectable((label + "##p" + posts[i]->id).c_str(), i == appointPost)) {
+                            appointPost = i;
+                        }
+                    }
+                    ImGuiMCP::EndCombo();
+                }
+                static const AssignmentMode kModes[] = { AssignmentMode::Formal, AssignmentMode::Acting, AssignmentMode::Concurrent, AssignmentMode::Designate };
+                ImGuiMCP::SameLine();
+                ImGuiMCP::SetNextItemWidth(120.0f);
+                if (ImGuiMCP::BeginCombo("##appointMode", EnumText("mode", kModes[appointMode]))) {
+                    for (int i = 0; i < 4; ++i) {
+                        if (ImGuiMCP::Selectable(EnumText("mode", kModes[i]), i == appointMode)) {
+                            appointMode = i;
+                        }
+                    }
+                    ImGuiMCP::EndCombo();
+                }
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::Button(L10n::Label("action.appoint", "appoint").c_str())) {
+                    Stage(a_model, a_runtime, AppointCmd{ a_member.id, posts[appointPost]->id, kModes[appointMode] });
+                }
+            }
+
+            // --- rank: promote / grant
+            if (const auto promo = Domain::Promotion(a_model.roster, a_model.rules, a_member.id, today); promo && !promo->next.empty()) {
+                const auto label = L10n::Format("action.promote", { { "rank", G::Text::RankTitle(a_model, promo->next) } });
+                if (ImGuiMCP::Button((label + "##promote").c_str())) {
+                    Stage(a_model, a_runtime, PromoteCmd{ a_member.id, promo->next, specialApproval });
+                }
+                ImGuiMCP::SameLine();
+                ImGuiMCP::Checkbox(L10n::Label("action.special", "special").c_str(), &specialApproval);
+                ImGuiMCP::SameLine();
+                const auto days = L10n::Format("action.daysInRank", { { "days", std::to_string(std::max(promo->days, 0)) }, { "min", std::to_string(promo->minDays) } });
+                ImGuiMCP::TextColored(promo->eligible ? kGood : kMuted, "%s", days.c_str());
+            }
+            std::vector<const RankDef*> ranks;
+            const auto*                 top = a_model.roster.FindRank(a_model.rules.maxByCommand);
+            for (const auto& r : a_model.roster.ladder) {
+                if (!top || r.level <= top->level) {
+                    ranks.push_back(&r);
+                }
+            }
+            if (!ranks.empty()) {
+                grantRank = std::clamp(grantRank, 0, static_cast<int>(ranks.size()) - 1);
+                ImGuiMCP::SetNextItemWidth(160.0f);
+                if (ImGuiMCP::BeginCombo("##grantRank", G::Text::RankTitle(*ranks[grantRank]).c_str())) {
+                    for (int i = 0; i < static_cast<int>(ranks.size()); ++i) {
+                        if (ImGuiMCP::Selectable((G::Text::RankTitle(*ranks[i]) + "##r" + ranks[i]->code).c_str(), i == grantRank)) {
+                            grantRank = i;
+                        }
+                    }
+                    ImGuiMCP::EndCombo();
+                }
+                static const RankType kTypes[] = { RankType::Regular, RankType::Honorary };
+                ImGuiMCP::SameLine();
+                ImGuiMCP::SetNextItemWidth(100.0f);
+                if (ImGuiMCP::BeginCombo("##grantType", EnumText("rankType", kTypes[grantType]))) {
+                    for (int i = 0; i < 2; ++i) {
+                        if (ImGuiMCP::Selectable(EnumText("rankType", kTypes[i]), i == grantType)) {
+                            grantType = i;
+                        }
+                    }
+                    ImGuiMCP::EndCombo();
+                }
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::Button(L10n::Label("action.grant", "grant").c_str())) {
+                    Stage(a_model, a_runtime, GrantRankCmd{ a_member.id, ranks[grantRank]->code, kTypes[grantType] });
+                }
+            }
+
+            // --- membership
+            if (a_member.status == MemberStatus::Active) {
+                if (!a_member.isPlayer && ImGuiMCP::Button(L10n::Label("action.discharge", "discharge").c_str())) {
+                    Stage(a_model, a_runtime, DischargeCmd{ a_member.id });
+                }
+            } else if (ImGuiMCP::Button(L10n::Label("action.enlist", "enlist").c_str())) {
+                Stage(a_model, a_runtime, EnlistCmd{ a_member.id });
+            }
+        }
+
+        void RenderHistory(const G::Model& a_model, const Member& a_member)
+        {
+            if (ImGuiMCP::CollapsingHeader(L10n::Label("history.posts", "hp").c_str())) {
+                for (auto it = a_model.state.postHistory.rbegin(); it != a_model.state.postHistory.rend(); ++it) {
+                    if (it->member != a_member.id) continue;
+                    const auto line = std::format("{}  {}  {}: {} [{}]", G::Text::Date(it->date), G::Text::OrderNumber(it->order),
+                        EnumText("change", it->change), G::Text::PostFullName(a_model, it->post), ModeMark(it->mode));
+                    ImGuiMCP::BulletText("%s", line.c_str());
+                }
+            }
+            if (ImGuiMCP::CollapsingHeader(L10n::Label("history.ranks", "hr").c_str())) {
+                for (auto it = a_model.state.rankHistory.rbegin(); it != a_model.state.rankHistory.rend(); ++it) {
+                    if (it->member != a_member.id) continue;
+                    const auto to = G::Text::RankTitle(a_model, it->to);
+                    const auto rank = it->from.empty() ? to : G::Text::RankTitle(a_model, it->from) + " -> " + to;
+                    const auto line = std::format("{}  {}  {}: {}{}", G::Text::Date(it->date), G::Text::OrderNumber(it->order), EnumText("change", it->change), rank,
+                        it->type == RankType::Regular ? std::string{} : std::string(" (") + EnumText("rankType", it->type) + ")");
+                    ImGuiMCP::BulletText("%s", line.c_str());
+                }
+            }
+        }
+
         // ------------------------------------------------------------ profile panel
         void RenderProfile(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
         {
@@ -241,6 +455,12 @@ namespace SW::UI::Pages
             if (!notes.empty()) {
                 ImGuiMCP::TextColored(kMuted, "%s: %s", L10n::T("profile.notes"), notes.c_str());
             }
+
+            if (a_model.hasState) {
+                RenderActions(a_model, a_runtime, *member);
+                RenderHistory(a_model, *member);
+            }
+            RenderConfirm(a_model);
         }
 
         // ------------------------------------------------------------ org tree
@@ -293,7 +513,21 @@ namespace SW::UI::Pages
             if (a_depth < 2) {
                 flags |= ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen;
             }
-            if (!ImGuiMCP::TreeNodeEx((label + "##unit." + a_unit.id).c_str(), flags)) {
+            const auto gaps = Domain::SquadGaps(a_model.roster, a_unit.id);
+            if (!gaps.empty()) {
+                label += "  (!)";
+            }
+            const bool open = ImGuiMCP::TreeNodeEx((label + "##unit." + a_unit.id).c_str(), flags);
+            if (!gaps.empty() && ImGuiMCP::IsItemHovered()) {
+                std::string tip;
+                for (const auto& gap : gaps) {
+                    const auto* post = a_model.roster.FindPost(gap.post);
+                    tip += (tip.empty() ? "" : "\n") + L10n::Format(gap.designate.empty() ? "org.gap" : "org.gapDesignate",
+                        { { "role", EnumText("role", gap.role) }, { "post", post ? PostName(*post) : gap.post }, { "member", G::Text::MemberName(a_model, gap.designate) } });
+                }
+                ImGuiMCP::SetTooltip("%s", tip.c_str());
+            }
+            if (!open) {
                 return;
             }
             for (const auto* post : a_model.posts.PostsOf(a_unit.id)) {
@@ -361,6 +595,9 @@ namespace SW::UI::Pages
             return;
         }
         ImGuiMCP::InputTextWithHint("##search", L10n::T("roster.search"), searchBuffer, sizeof(searchBuffer));
+        ImGuiMCP::SameLine();
+        ImGuiMCP::Checkbox(L10n::Label("roster.promotionOnly", "promoOnly").c_str(), &promotionOnly);
+        const GameDate today = runtime ? runtime->today : GameDate{};
         std::string filter = searchBuffer;
         std::ranges::transform(filter, filter.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -369,13 +606,19 @@ namespace SW::UI::Pages
             auto name = MemberName(member);
             auto lower = name;
             std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (promotionOnly) {
+                const auto promo = Domain::Promotion(model->roster, model->rules, member.id, today);
+                if (!promo || !promo->eligible) {
+                    continue;
+                }
+            }
             if (filter.empty() || lower.find(filter) != std::string::npos || member.id.find(filter) != std::string::npos) {
                 list.push_back(&member);
             }
         }
         const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable |
                                                 ImGuiMCP::ImGuiTableFlags_Sortable;
-        if (ImGuiMCP::BeginTable("##roster", 6, flags)) {
+        if (ImGuiMCP::BeginTable("##roster", 7, flags)) {
             const ImGuiMCP::ImGuiTableColumnFlags noSort = ImGuiMCP::ImGuiTableColumnFlags_NoSort;
             ImGuiMCP::TableSetupColumn(L10n::T("roster.col.name"), 0, 0.0f, 0);
             ImGuiMCP::TableSetupColumn(L10n::T("roster.col.post"), noSort, 0.0f, 1);
@@ -383,6 +626,7 @@ namespace SW::UI::Pages
             ImGuiMCP::TableSetupColumn(L10n::T("roster.col.rank"), ImGuiMCP::ImGuiTableColumnFlags_DefaultSort, 0.0f, 3);
             ImGuiMCP::TableSetupColumn(L10n::T("roster.col.unit"), 0, 0.0f, 4);
             ImGuiMCP::TableSetupColumn(L10n::T("roster.col.status"), noSort, 0.0f, 5);
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.inRank"), noSort, 0.0f, 6);
             ImGuiMCP::TableHeadersRow();
 
             // Sort: rank column = etiquette order, unit column = organisation order, name column = name.
@@ -460,10 +704,50 @@ namespace SW::UI::Pages
                 ImGuiMCP::Text("%s", unit ? UnitName(*unit).c_str() : "-");
                 ImGuiMCP::TableNextColumn();
                 ImGuiMCP::Text("%s", StatusText(*member, runtime.get()).c_str());
+                ImGuiMCP::TableNextColumn();
+                if (const auto promo = Domain::Promotion(model->roster, model->rules, member->id, today); promo && promo->days >= 0) {
+                    if (promo->eligible) {
+                        ImGuiMCP::TextColored(kGood, "%s", L10n::Format("roster.eligible", { { "days", std::to_string(promo->days) } }).c_str());
+                    } else {
+                        ImGuiMCP::Text("%s", L10n::Format("roster.days", { { "days", std::to_string(promo->days) } }).c_str());
+                    }
+                } else {
+                    ImGuiMCP::TextDisabled("-");
+                }
             }
             ImGuiMCP::EndTable();
         }
         ImGuiMCP::Spacing();
         RenderProfile(*model, runtime.get());
+    }
+
+    void __stdcall Orders()
+    {
+        std::shared_ptr<const G::Model>           model;
+        std::shared_ptr<const G::RuntimeSnapshot> runtime;
+        if (!Prepare(model, runtime)) {
+            return;
+        }
+        if (!model->hasState) {
+            ImGuiMCP::TextDisabled("%s", L10n::T("orders.noSave"));
+            return;
+        }
+        const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable;
+        if (ImGuiMCP::BeginTable("##orders", 3, flags)) {
+            ImGuiMCP::TableSetupColumn(L10n::T("orders.col.number"), ImGuiMCP::ImGuiTableColumnFlags_WidthFixed, 110.0f);
+            ImGuiMCP::TableSetupColumn(L10n::T("orders.col.date"), ImGuiMCP::ImGuiTableColumnFlags_WidthFixed, 220.0f);
+            ImGuiMCP::TableSetupColumn(L10n::T("orders.col.text"), ImGuiMCP::ImGuiTableColumnFlags_WidthStretch);
+            ImGuiMCP::TableHeadersRow();
+            for (auto it = model->state.orders.rbegin(); it != model->state.orders.rend(); ++it) {
+                ImGuiMCP::TableNextRow();
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::Text("%s", G::Text::OrderNumber(it->number).c_str());
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::Text("%s", G::Text::Date(it->date).c_str());
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::TextWrapped("%s", G::Text::OrderText(*model, *it).c_str());
+            }
+            ImGuiMCP::EndTable();
+        }
     }
 }

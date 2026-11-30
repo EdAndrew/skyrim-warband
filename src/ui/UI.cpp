@@ -38,6 +38,8 @@ namespace SW::UI
             return L10n::T(std::string("rank.scheme.") + std::string(a_scheme));
         }
 
+        std::string dataMessageKey;
+
         void __stdcall RenderSettings()
         {
             auto& settings = Settings::Get();
@@ -84,6 +86,21 @@ namespace SW::UI
 
             ImGuiMCP::Spacing();
             ImGuiMCP::TextDisabled("%s", L10n::T("settings.restartNote"));
+
+            ImGuiMCP::SeparatorText(L10n::T("settings.data"));
+            if (ImGuiMCP::Button(L10n::Label("settings.export", "export").c_str())) {
+                SKSE::GetTaskInterface()->AddTask([]() { (void)Game::Warband::Get().ExportState(); });
+                dataMessageKey = "settings.exported";
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button(L10n::Label("settings.merge", "merge").c_str())) {
+                SKSE::GetTaskInterface()->AddTask([]() { Game::Warband::Get().MergePresetMembers(); });
+                dataMessageKey = "settings.merged";
+            }
+            if (!dataMessageKey.empty()) {
+                ImGuiMCP::SameLine();
+                ImGuiMCP::Text("%s", L10n::T(dataMessageKey));
+            }
         }
 
         // ------------------------------------------------------------ Developer tools
@@ -309,6 +326,7 @@ namespace SW::UI
         SKSEMenuFramework::SetSection(L10n::T("menu.section"));
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orgTree"), Pages::OrgTree);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.roster"), Pages::Roster);
+        SKSEMenuFramework::AddSectionItem(L10n::T("menu.orders"), Pages::Orders);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
         if (Settings::Get().devTools) {

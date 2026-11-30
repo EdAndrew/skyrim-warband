@@ -26,6 +26,7 @@ namespace SW::L10n
 
     // Interface string with {name} placeholders replaced.
     [[nodiscard]] std::string Format(std::string_view a_key, std::initializer_list<std::pair<std::string_view, std::string>> a_args);
+    [[nodiscard]] std::string Format(std::string_view a_key, const std::vector<std::pair<std::string, std::string>>& a_args);
 
     // Data text (member names, post names, ...) overridden by ID. Falls back to a_fallback.
     [[nodiscard]] std::string Data(std::string_view a_key, std::string_view a_fallback);

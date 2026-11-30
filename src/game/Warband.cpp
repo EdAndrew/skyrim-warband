@@ -8,6 +8,8 @@
 #include "domain/Names.h"
 #include "game/BaseFormFactions.h"
 #include "game/FormLookup.h"
+#include "game/Text.h"
+#include "l10n/Localization.h"
 
 namespace SW::Game
 {
@@ -82,9 +84,13 @@ namespace SW::Game
         }
         logger::info("Preset 'default' {}: {} members, {} units, {} posts, {} assignments, {} rank grants, {} ranks", _presetVersion,
             _preset.members.size(), _preset.units.size(), _preset.posts.size(), _preset.assignments.size(), _preset.grants.size(), _preset.ladder.size());
+        _rules = Data::LoadPromotionRules(Paths::DataDir(), report);
         LogReport(report);
         // Until a save is loaded the panel shows the preset itself.
-        std::atomic_store(&_model, std::shared_ptr<const Model>(std::make_shared<Model>(_preset, std::move(report))));
+        auto model = std::make_shared<Model>(_preset, std::move(report));
+        model->rules = _rules;
+        model->preset = _preset;
+        std::atomic_store(&_model, std::shared_ptr<const Model>(std::move(model)));
     }
 
     Domain::GameDate Warband::Today() const
@@ -107,7 +113,40 @@ namespace SW::Game
             logger::warn("State composed with {} error(s):", report.Count(Domain::Severity::Error));
             LogReport(report);
         }
-        std::atomic_store(&_model, std::shared_ptr<const Model>(std::make_shared<Model>(std::move(roster), std::move(report), std::move(a_state), a_hasState)));
+        auto model = std::make_shared<Model>(std::move(roster), std::move(report), std::move(a_state), a_hasState);
+        model->rules = _rules;
+        model->preset = _preset;
+        std::atomic_store(&_model, std::shared_ptr<const Model>(std::move(model)));
+    }
+
+    void Warband::Submit(Domain::Command a_command)
+    {
+        SKSE::GetTaskInterface()->AddTask([this, command = std::move(a_command)]() {
+            if (_needsInit) {
+                logger::warn("Command ignored: no save loaded");
+                return;
+            }
+            const auto result = Domain::Execute(_state, _preset, _rules, command, Today());
+            Publish(_state, true);
+            const auto model = GetModel();
+            if (!result.Ok()) {
+                std::string reason;
+                for (const auto& issue : result.issues) {
+                    if (issue.severity == Domain::Severity::Error) {
+                        reason = Text::IssueText(*model, issue);
+                        break;
+                    }
+                }
+                logger::warn("Command rejected: {}", reason);
+                RE::SendHUDMessage::ShowHUDMessage(L10n::Format("notify.rejected", { { "reason", reason } }).c_str(), nullptr, false);
+                return;
+            }
+            const auto text = std::format("{}: {}", Text::OrderNumber(result.orderNumber), Text::OrderText(*model, result.kind, result.args));
+            logger::info("Order No. {} issued ({})", result.orderNumber, Domain::Names::ToName(result.kind));
+            InjectFactions("order");
+            Refresh();
+            RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, false);
+        });
     }
 
     void Warband::InstallCoSave()
@@ -177,6 +216,7 @@ namespace SW::Game
                     logger::error("Co-save: state could not be read ({}); raw data kept in {}", Data::ToString(result), file.string());
                 }
                 _stateHealth.push_back({ HealthLevel::Error, "health.stateUnreadable", std::string(Data::ToString(result)) });
+                _pendingNotice = "notify.stateUnreadable";
             }
         }
     }
@@ -282,6 +322,7 @@ namespace SW::Game
             _state = Domain::InitialState(_preset, today, "default", _presetVersion);
             _needsInit = false;
             _stateHealth.push_back({ HealthLevel::Info, "health.stateInitialised", {} });
+            _pendingNotice = "notify.initialised";
             logger::info("No warband data in this save: initialised from the preset (Order No. 1, day {:.1f})", today.days);
         } else if (const auto added = Domain::NewPresetMembers(_preset, _state); !added.empty()) {
             _stateHealth.push_back({ HealthLevel::Info, "health.presetNewMembers", std::to_string(added.size()) });
@@ -290,6 +331,10 @@ namespace SW::Game
         Publish(_state, true);
         InjectFactions("game loaded");
         Refresh();
+        if (!_pendingNotice.empty()) {
+            RE::SendHUDMessage::ShowHUDMessage(L10n::T(_pendingNotice), nullptr, false);
+            _pendingNotice.clear();
+        }
     }
 
     void Warband::InjectFactions(std::string_view a_phase)
@@ -376,6 +421,7 @@ namespace SW::Game
 
         auto* player = RE::PlayerCharacter::GetSingleton();
         snapshot->inGame = player && player->GetParentCell();
+        snapshot->today = Today();
 
         // loaded actors by base form
         std::unordered_map<const RE::TESNPC*, RE::Actor*> loaded;

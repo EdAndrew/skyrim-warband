@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include "data/Loader.h"
+#include "data/StateCodec.h"
 
 namespace SW::Tests
 {

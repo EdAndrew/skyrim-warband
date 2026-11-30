@@ -200,6 +200,18 @@ namespace SW::L10n
         return text;
     }
 
+    std::string Format(std::string_view a_key, const std::vector<std::pair<std::string, std::string>>& a_args)
+    {
+        std::string text = T(a_key);
+        for (const auto& [name, value] : a_args) {
+            const std::string token = "{" + name + "}";
+            for (auto pos = text.find(token); pos != std::string::npos; pos = text.find(token, pos + value.size())) {
+                text.replace(pos, token.size(), value);
+            }
+        }
+        return text;
+    }
+
     std::string Data(std::string_view a_key, std::string_view a_fallback)
     {
         auto&             state = GetState();

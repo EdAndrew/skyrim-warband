@@ -1,5 +1,6 @@
 #pragma once
 
+#include "domain/Commands.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
 #include "domain/State.h"
@@ -41,6 +42,7 @@ namespace SW::Game
         std::unordered_map<std::string, MemberRuntime> members;
         std::vector<HealthItem>                         health;
         bool                                             inGame{ false };
+        Domain::GameDate                                 today;   // game date at the last refresh (for previews on the UI thread)
     };
 
     // Immutable snapshot shown by the UI: preset structure composed with the save game's state.
@@ -52,6 +54,8 @@ namespace SW::Game
         Domain::PostSystem       posts;
         Domain::WarbandState     state;     // empty before a save is loaded
         bool                     hasState{ false };
+        Domain::PromotionRules   rules;
+        Domain::Roster           preset;    // preset structure, needed for command previews
 
         explicit Model(Domain::Roster a_roster, Domain::ValidationReport a_report, Domain::WarbandState a_state = {}, bool a_hasState = false) :
             roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster, ranks), state(std::move(a_state)), hasState(a_hasState) {}
@@ -76,6 +80,7 @@ namespace SW::Game
 
         // Developer / settings actions (main thread)
         void MergePresetMembers();
+        void Submit(Domain::Command a_command);   // UI thread: execute on the main thread, issue the order, notify
         [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
@@ -91,12 +96,14 @@ namespace SW::Game
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load
+        Domain::PromotionRules                  _rules;
         std::string                             _presetVersion;
         Domain::WarbandState                    _state;               // main thread only
         bool                                    _stateLoaded{ false };  // a record was read from the co-save
         bool                                    _needsInit{ true };     // reset by revert, cleared after init / load
         std::vector<HealthItem>                 _stateHealth;
         std::string                             _lastHealthLog;
+        std::string                             _pendingNotice;   // HUD notification key shown after the game loaded
         std::shared_ptr<const RuntimeSnapshot> _runtime{ std::make_shared<RuntimeSnapshot>() };
 
         std::unordered_map<std::string, std::vector<RE::TESNPC*>> _npcs;  // member id -> resolved base forms

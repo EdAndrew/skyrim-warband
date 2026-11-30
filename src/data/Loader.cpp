@@ -196,6 +196,30 @@ namespace SW::Data
         return roster;
     }
 
+    PromotionRules LoadPromotionRules(const std::filesystem::path& a_dataDir, ValidationReport& a_report)
+    {
+        PromotionRules rules;
+        std::ifstream  file(a_dataDir / "rank" / "promotion.json", std::ios::binary);
+        if (!file) {
+            a_report.Add(Severity::Warning, "V01", "rank/promotion.json", "missing, no minimum days in rank");
+            return rules;
+        }
+        const json doc = json::parse(file, nullptr, false, true);
+        if (doc.is_discarded() || !doc.is_object()) {
+            a_report.Add(Severity::Error, "V01", "rank/promotion.json", "JSON syntax error");
+            return rules;
+        }
+        if (const auto it = doc.find("minDaysInRank"); it != doc.end() && it->is_object()) {
+            for (const auto& [code, days] : it->items()) {
+                if (days.is_number_integer()) {
+                    rules.minDaysInRank[code] = days.get<int>();
+                }
+            }
+        }
+        rules.maxByCommand = Str(doc, "maxByCommand").empty() ? rules.maxByCommand : Str(doc, "maxByCommand");
+        return rules;
+    }
+
     Roster LoadPreset(const std::filesystem::path& a_dataDir, std::string_view a_preset, ValidationReport& a_report)
     {
         const auto read = [&](const std::filesystem::path& a_path) -> std::optional<json> {
