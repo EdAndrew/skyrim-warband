@@ -4,6 +4,7 @@
 #include "domain/Commands.h"
 #include "domain/Names.h"
 #include "game/Candidates.h"
+#include "game/Items.h"
 #include "game/Text.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -638,6 +639,13 @@ namespace SW::UI::Pages
             ImGuiMCP::TextDisabled("%s", L10n::T("orders.noSave"));
             return;
         }
+        // DOC-01: static copy of the Warband Regulations (book record SW_RegulationsBook)
+        if (ImGuiMCP::Button(L10n::Label("orders.takeRegulations", "takeRegulations").c_str())) {
+            G::Items::GiveRegulationsBook();
+        }
+        ImGuiMCP::SameLine();
+        ImGuiMCP::TextDisabled("%s", L10n::T("orders.takeRegulations.hint"));
+        ImGuiMCP::Spacing();
         const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable;
         if (ImGuiMCP::BeginTable("##orders", 3, flags)) {
             ImGuiMCP::TableSetupColumn(L10n::T("orders.col.number"), ImGuiMCP::ImGuiTableColumnFlags_WidthFixed, 110.0f);

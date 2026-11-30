@@ -16,6 +16,7 @@
     "SW_ID_Auri": "0x000818",
     "SW_ID_Altair": "0x000819",
     "SW_ID_Yuki": "0x00081A",
+    "SW_RegulationsBook": "0x0008A0",
     "SW_DialogueQuest": "0x000830",
     "SW_ReportTopic": "0x000832",
     "SW_ReportBranch": "0x000831",
