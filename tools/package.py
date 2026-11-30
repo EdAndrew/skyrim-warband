@@ -56,7 +56,7 @@ def main():
     main_zip = os.path.join(dist, f"SkyrimWarband-{a.version}.zip")
     with zipfile.ZipFile(main_zip, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(dll, "SKSE/Plugins/SkyrimWarband.dll")
-        n = add_tree(z, os.path.join(ROOT, "data"), "", skip=lambda rel: "/dev/" in rel or rel.endswith("esp_forms.json"))
+        n = add_tree(z, os.path.join(ROOT, "data"), "", skip=lambda rel: "/dev/" in rel or rel.endswith("esp_forms.json") or "/_spike." in rel)
         z.write(forms, "SKSE/Plugins/SkyrimWarband/esp_forms.json")
         n += add_tree(z, esp_dir, "")
     zh_zip = os.path.join(dist, f"SkyrimWarband-zh-CN-{a.version}.zip")
