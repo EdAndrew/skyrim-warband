@@ -1,5 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <fstream>
+#include <set>
+
 #include "Helpers.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
@@ -88,4 +91,57 @@ TEST_CASE("The default preset loads without errors", "[preset]")
     for (const auto& m : roster.members) {
         CHECK(std::ranges::count(roster.assignments, m.id, &Assignment::member) <= 1);
     }
+}
+TEST_CASE("Post numbers are unique and personal dialogue lines match them", "[preset][dialogue]")
+{
+    ValidationReport report;
+    const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
+    CHECK_FALSE(report.Has("V13"));
+    std::set<int> nums;
+    for (const auto& p : roster.posts) {
+        CHECK(p.num >= 1);
+        CHECK(p.num <= 127);
+        CHECK(nums.insert(p.num).second);
+    }
+
+    std::ifstream  file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
+    const auto     spec = nlohmann::json::parse(file);
+    int            personal = 0;
+    for (const auto& r : spec["topics"][0]["responses"]) {
+        if (!r.contains("post")) {
+            continue;
+        }
+        ++personal;
+        const auto* post = roster.FindPost(r["post"].get<std::string>());
+        REQUIRE(post);
+        bool found = false;
+        for (const auto& c : r["conditions"]) {
+            if (c["func"] == "GetFactionRank" && c["form"] == "SW_Post") {
+                CHECK(c["value"].get<int>() == post->num);
+                found = true;
+            }
+        }
+        CHECK(found);
+        // the member whose identity faction is used holds that post in the preset
+        const auto identity = r["conditions"][1]["form"].get<std::string>();
+        const auto holder = std::ranges::find_if(roster.members, [&](const Member& m) { return m.identityFaction == identity; });
+        REQUIRE(holder != roster.members.end());
+        const auto a = std::ranges::find(roster.assignments, holder->id, &Assignment::member);
+        REQUIRE(a != roster.assignments.end());
+        CHECK(a->post == post->id);
+    }
+    CHECK(personal == 11);
+}
+
+TEST_CASE("V13 duplicate post numbers are rejected", "[validation]")
+{
+    Tests::Fixture fx;
+    fx.posts["posts"][0]["num"] = 5;
+    fx.posts["posts"][1]["num"] = 5;
+    fx.posts["posts"][2]["num"] = 200;
+    ValidationReport report;
+    const auto       roster = fx.Build(report);
+    CHECK(report.Count(Severity::Error) == 2);
+    CHECK(roster.FindPost("dept.clerk")->num == 0);
+    CHECK(roster.FindPost("dept.scout")->num == 0);
 }

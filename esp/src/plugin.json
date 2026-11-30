@@ -1,7 +1,9 @@
 {
-  "_comment": "Source of SkyrimWarband.esp. Run tools/esp/build_esp.py after editing. FormIDs are fixed so that saves and esp_forms.json stay stable.",
+  "_comment": "Source of SkyrimWarband.esp, built by tools/esp/build_esp.py. FormIDs are fixed. Personal lines require the member's identity faction AND her post number (SW_Post rank = posts.json num; 'post' is informational and checked by a unit test). Fallbacks by post grade come last.",
   "plugin": "SkyrimWarband.esp",
-  "master": "Skyrim.esm",
+  "masters": [
+    "Skyrim.esm"
+  ],
   "light": true,
   "localized": true,
   "factions": [
@@ -20,6 +22,10 @@
     {
       "edid": "SW_PostGrade",
       "id": "0x802"
+    },
+    {
+      "edid": "SW_Post",
+      "id": "0x803"
     },
     {
       "edid": "SW_ID_Recorder",
@@ -66,112 +72,363 @@
       "id": "0x81A"
     }
   ],
-  "quest": {
-    "edid": "SW_DialogueQuest",
-    "id": "0x830",
-    "priority": 50,
-    "name": {
-      "en": "Warband Dialogue",
-      "zh": "战团对话"
+  "quests": [
+    {
+      "edid": "SW_DialogueQuest",
+      "id": "0x830",
+      "priority": 50,
+      "name": {
+        "en": "Warband Dialogue",
+        "zh": "战团对话"
+      },
+      "startGameEnabled": true
     }
-  },
-  "branch": {
-    "edid": "SW_ReportBranch",
-    "id": "0x831"
-  },
-  "topic": {
-    "edid": "SW_ReportTopic",
-    "id": "0x832",
-    "prompt": {
-      "en": "[Warband] Report your post.",
-      "zh": "【战团】报上你的编制与职务。"
-    }
-  },
-  "firstInfoId": "0x840",
-  "responses": [
+  ],
+  "topics": [
     {
-      "id": "member.recorder",
-      "identity": "SW_ID_Recorder",
-      "en": "Recorder, Director of Personnel, reporting. Your name is on the first page of the roster, Commander - and that page will never change. Give me the next order; I will record every word.",
-      "zh": "人事部部长，记录者，报到。名册第一页写的是您，团长——这一页我永远不会改。新的调令请交给我，我会一字不差地记下来。"
-    },
-    {
-      "id": "member.aniya",
-      "identity": "SW_ID_Aniya",
-      "en": "Aniya, Confidential Secretary of the Chancery, at your service. Today's minutes are copied out and waiting at your right hand - the usual place.",
-      "zh": "行政办公厅机要秘书安妮亚，向团长问好。今天的会议纪要已经誊好了，放在您右手边——还是老位置。"
-    },
-    {
-      "id": "member.sofia",
-      "identity": "SW_ID_Sofia",
-      "en": "Reporting, Commander! Sofia, Acting Director of Intelligence. I've collected every rumour in the Bannered Mare... they may smell a little of mead, though.",
-      "zh": "报告团长！军情部暂任部长索菲亚，向您报到——母马横幅最新的风声我都记着呢，就是……可能掺了点蜜酒味儿。"
-    },
-    {
-      "id": "member.ashe",
-      "identity": "SW_ID_Ashe",
-      "en": "Ashe, leader of the First Squad. The model squad stands ready - we only need your word.",
-      "zh": "第一战斗小队队长艾希。示范队随时待命——只差您一句命令。"
-    },
-    {
-      "id": "member.lydia",
-      "identity": "SW_ID_Lydia",
-      "en": "Lydia, Second Squad leader. I used to carry your burdens; now I carry your shield. The oath hasn't changed - only the weight.",
-      "zh": "第二小队长莱迪亚。以前我替您扛行李，现在我替您扛盾——誓言没变，只是担子换了个名字。"
-    },
-    {
-      "id": "member.neisa",
-      "identity": "SW_ID_Neisa",
-      "en": "Neisa, Third Squad leader! For now the squad is just me - but for a charge, one is enough.",
-      "zh": "第三小队长奈莎！队里暂时只有我一个——不过冲锋的时候，一个人也够了。"
-    },
-    {
-      "id": "member.aphrodelyn",
-      "identity": "SW_ID_Aphrodelyn",
-      "en": "Aphrodelyn, leader of the Dragonblood Guard. Leave the flank to me - my scales are harder than any shield.",
-      "zh": "龙血重装卫队长阿芙。侧翼交给我，我的鳞甲比任何盾牌都硬。"
-    },
-    {
-      "id": "member.onean",
-      "identity": "SW_ID_Onean",
-      "en": "Onean, Chief Field Surgeon, reporting. That wound healed nicely, Commander - but please stop drinking healing potions like mead.",
-      "zh": "首席战地军医奥妮安报到。团长，上次那道伤口愈合得不错——但请别再把治疗药水当蜜酒喝。"
-    },
-    {
-      "id": "member.auri",
-      "identity": "SW_ID_Auri",
-      "en": "Auri, Bosmer archer, at your service. By the Green Pact, my arrows only find those who deserve them.",
-      "zh": "木精灵弓手奥璃，向团长致意。绿色契约在上，我的箭只射该射的人。"
-    },
-    {
-      "id": "member.altair",
-      "identity": "SW_ID_Altair",
-      "en": "Altair, attaché to Jorrvaskr, reporting. All is well with the Companions... and about the mead ration, I'd like to request one more cup.",
-      "zh": "驻月瓦斯卡武官阿泰尔报到。战友团那边一切安好……另外，关于蜜酒配额，我想再申请一杯。"
-    },
-    {
-      "id": "member.yuki",
-      "identity": "SW_ID_Yuki",
-      "en": "Yuki's back from night patrol, nya! Nothing suspicious near Riverwood tonight - can I have my tin of fish now?",
-      "zh": "由希夜巡回来了喵！河木镇那边今晚没有可疑的人——罐头可以发了吗？"
-    },
-    {
-      "id": "generic.squad",
-      "minPostGrade": 3,
-      "en": "Squad leader reporting, Commander! The squad is in good order and ready to march.",
-      "zh": "战斗小队小队长，向统帅报到！小队状态良好，随时可以出发。"
-    },
-    {
-      "id": "generic.soldier",
-      "minPostGrade": 1,
-      "en": "Reporting for duty, Commander!",
-      "zh": "战团队员，向统帅报到！"
-    },
-    {
-      "id": "generic.unassigned",
-      "minPostGrade": null,
-      "en": "Reporting, Commander. I've joined the warband and I'm awaiting my posting from Personnel - I'm studying the regulations!",
-      "zh": "报告统帅，我已入团报到，正在等人事部分配岗位——条令我在抓紧背！"
+      "edid": "SW_ReportTopic",
+      "id": "0x832",
+      "quest": "SW_DialogueQuest",
+      "branch": {
+        "edid": "SW_ReportBranch",
+        "id": "0x831"
+      },
+      "prompt": {
+        "en": "[Warband] Report your post.",
+        "zh": "【战团】报上你的编制与职务。"
+      },
+      "firstInfoId": "0x840",
+      "responses": [
+        {
+          "key": "member.recorder",
+          "post": "personnel.head",
+          "text": {
+            "en": "Recorder, Director of Personnel, reporting. Your name is on the first page of the roster, Commander - and that page will never change. Give me the next order; I will record every word.",
+            "zh": "人事部部长，记录者，报到。名册第一页写的是您，团长——这一页我永远不会改。新的调令请交给我，我会一字不差地记下来。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Recorder",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "key": "member.aniya",
+          "post": "chancery.secretary",
+          "text": {
+            "en": "Aniya, Confidential Secretary of the Chancery, at your service. Today's minutes are copied out and waiting at your right hand - the usual place.",
+            "zh": "行政办公厅机要秘书安妮亚，向团长问好。今天的会议纪要已经誊好了，放在您右手边——还是老位置。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Aniya",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "key": "member.sofia",
+          "post": "intel.head",
+          "text": {
+            "en": "Reporting, Commander! Sofia, Director of Intelligence. I've collected every rumour in the Bannered Mare... they may smell a little of mead, though.",
+            "zh": "报告团长！军情部部长索菲亚，向您报到——母马横幅最新的风声我都记着呢，就是……可能掺了点蜜酒味儿。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Sofia",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "key": "member.ashe",
+          "post": "squad1.leader",
+          "text": {
+            "en": "Ashe, leader of the First Squad. The model squad stands ready - we only need your word.",
+            "zh": "第一战斗小队队长艾希。示范队随时待命——只差您一句命令。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Ashe",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 13
+            }
+          ]
+        },
+        {
+          "key": "member.lydia",
+          "post": "squad2.leader",
+          "text": {
+            "en": "Lydia, Second Squad leader. I used to carry your burdens; now I carry your shield. The oath hasn't changed - only the weight.",
+            "zh": "第二小队长莱迪亚。以前我替您扛行李，现在我替您扛盾——誓言没变，只是担子换了个名字。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Lydia",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "key": "member.neisa",
+          "post": "squad3.leader",
+          "text": {
+            "en": "Neisa, Third Squad leader! For now the squad is just me - but for a charge, one is enough.",
+            "zh": "第三小队长奈莎！队里暂时只有我一个——不过冲锋的时候，一个人也够了。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Neisa",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 23
+            }
+          ]
+        },
+        {
+          "key": "member.aphrodelyn",
+          "post": "dragonguard.leader",
+          "text": {
+            "en": "Aphrodelyn, leader of the Dragonblood Guard. Leave the flank to me - my scales are harder than any shield.",
+            "zh": "龙血重装卫队长阿芙。侧翼交给我，我的鳞甲比任何盾牌都硬。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Aphrodelyn",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 28
+            }
+          ]
+        },
+        {
+          "key": "member.onean",
+          "post": "regiment.surgeon",
+          "text": {
+            "en": "Onean, Chief Field Surgeon, reporting. That wound healed nicely, Commander - but please stop drinking healing potions like mead.",
+            "zh": "首席战地军医奥妮安报到。团长，上次那道伤口愈合得不错——但请别再把治疗药水当蜜酒喝。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Onean",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "key": "member.auri",
+          "post": "squad1.ranged",
+          "text": {
+            "en": "Auri, Bosmer archer, at your service. By the Green Pact, my arrows only find those who deserve them.",
+            "zh": "木精灵弓手奥璃，向团长致意。绿色契约在上，我的箭只射该射的人。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Auri",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 17
+            }
+          ]
+        },
+        {
+          "key": "member.altair",
+          "post": "detachment.attache",
+          "text": {
+            "en": "Altair, attaché to Jorrvaskr, reporting. All is well with the Companions... and about the mead ration, I'd like to request one more cup.",
+            "zh": "驻月瓦斯卡武官阿泰尔报到。战友团那边一切安好……另外，关于蜜酒配额，我想再申请一杯。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Altair",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 29
+            }
+          ]
+        },
+        {
+          "key": "member.yuki",
+          "post": "intel.scout",
+          "text": {
+            "en": "Yuki's back from night patrol, nya! Nothing suspicious near Riverwood tonight - can I have my tin of fish now?",
+            "zh": "由希夜巡回来了喵！河木镇那边今晚没有可疑的人——罐头可以发了吗？"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Yuki",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "key": "generic.squad",
+          "text": {
+            "en": "Squad leader reporting, Commander! The squad is in good order and ready to march.",
+            "zh": "战斗小队小队长，向统帅报到！小队状态良好，随时可以出发。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_PostGrade",
+              "op": ">=",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "key": "generic.soldier",
+          "text": {
+            "en": "Reporting for duty, Commander!",
+            "zh": "战团队员，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_PostGrade",
+              "op": ">=",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "key": "generic.unassigned",
+          "text": {
+            "en": "Reporting, Commander. I've joined the warband and I'm awaiting my posting from Personnel - I'm studying the regulations!",
+            "zh": "报告统帅，我已入团报到，正在等人事部分配岗位——条令我在抓紧背！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }

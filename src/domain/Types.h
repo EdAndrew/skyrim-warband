@@ -53,6 +53,7 @@ namespace SW::Domain
         std::string id;
         std::string unit;
         std::string name;
+        int         num{ 0 };                     // stable number for the SW_Post faction (1-127, 0 = none)
         PostGrade   grade{ PostGrade::Soldier };  // drives generic dialogue only
         Role        role{ Role::Other };
         int         slots{ 1 };

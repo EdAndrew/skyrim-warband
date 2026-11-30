@@ -109,6 +109,18 @@ namespace SW::Domain
             }
             return false;
         });
+        {
+            // V13: post numbers drive dialogue conditions; they must be unique and fit a faction rank
+            std::unordered_set<int> nums;
+            for (auto& post : a_roster.posts) {
+                if (post.num == 0) {
+                    a_report.Add(Severity::Info, "V13", "post " + post.id, "no post number: personal dialogue cannot check this post");
+                } else if (post.num < 1 || post.num > 127 || !nums.insert(post.num).second) {
+                    a_report.Add(Severity::Error, "V13", "post " + post.id, std::format("invalid or duplicate post number {}", post.num));
+                    post.num = 0;
+                }
+            }
+        }
         for (auto& post : a_roster.posts) {
             if (post.slots < 1) {
                 a_report.Add(Severity::Warning, "V07", "post " + post.id, "slots < 1, set to 1");

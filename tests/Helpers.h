@@ -33,9 +33,9 @@ namespace SW::Tests
             { "id": "hq", "name": "HQ", "kind": "command", "parent": "" },
             { "id": "dept", "name": "Dept", "kind": "department", "parent": "hq" } ] })");
         nlohmann::json posts = nlohmann::json::parse(R"({ "posts": [
-            { "id": "dept.head", "unit": "dept", "name": "Director", "grade": "department", "chief": true },
-            { "id": "dept.clerk", "unit": "dept", "name": "Clerk", "grade": "soldier" },
-            { "id": "dept.scout", "unit": "dept", "name": "Scout", "grade": "soldier" } ] })");
+            { "id": "dept.head", "num": 1, "unit": "dept", "name": "Director", "grade": "department", "chief": true },
+            { "id": "dept.clerk", "num": 2, "unit": "dept", "name": "Clerk", "grade": "soldier" },
+            { "id": "dept.scout", "num": 3, "unit": "dept", "name": "Scout", "grade": "soldier" } ] })");
         nlohmann::json assignments = nlohmann::json::parse(R"({ "assignments": [
             { "member": "a", "post": "dept.head" },
             { "member": "b", "post": "dept.clerk" },

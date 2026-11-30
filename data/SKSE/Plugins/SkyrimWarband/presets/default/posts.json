@@ -1,7 +1,9 @@
 {
+  "_comment": "num: stable post number (1-127) written to the SW_Post faction rank; personal dialogue lines check it. Never renumber an existing post; give new posts the next free number.",
   "posts": [
     {
       "id": "hq.commander",
+      "num": 1,
       "unit": "hq",
       "name": "Supreme Commander",
       "grade": "supreme",
@@ -12,6 +14,7 @@
     },
     {
       "id": "admin.president",
+      "num": 2,
       "unit": "admin",
       "name": "President of the Council",
       "grade": "council",
@@ -22,6 +25,7 @@
     },
     {
       "id": "staff.chief",
+      "num": 3,
       "unit": "staff",
       "name": "Chief of Staff",
       "grade": "council",
@@ -32,6 +36,7 @@
     },
     {
       "id": "personnel.head",
+      "num": 4,
       "unit": "personnel",
       "name": "Director",
       "grade": "department",
@@ -42,6 +47,7 @@
     },
     {
       "id": "chancery.secretary",
+      "num": 5,
       "unit": "chancery",
       "name": "Confidential Secretary",
       "grade": "officer",
@@ -52,6 +58,7 @@
     },
     {
       "id": "logistics.head",
+      "num": 6,
       "unit": "logistics",
       "name": "Director",
       "grade": "department",
@@ -62,6 +69,7 @@
     },
     {
       "id": "logistics.clerk",
+      "num": 7,
       "unit": "logistics",
       "name": "Clerk",
       "grade": "soldier",
@@ -72,6 +80,7 @@
     },
     {
       "id": "logistics.storekeeper",
+      "num": 8,
       "unit": "logistics",
       "name": "Storekeeper",
       "grade": "soldier",
@@ -82,6 +91,7 @@
     },
     {
       "id": "intel.head",
+      "num": 9,
       "unit": "intel",
       "name": "Director",
       "grade": "department",
@@ -92,6 +102,7 @@
     },
     {
       "id": "intel.scout",
+      "num": 10,
       "unit": "intel",
       "name": "Night Scout",
       "grade": "soldier",
@@ -102,6 +113,7 @@
     },
     {
       "id": "regiment.commander",
+      "num": 11,
       "unit": "regiment",
       "name": "Regiment Commander",
       "grade": "council",
@@ -112,6 +124,7 @@
     },
     {
       "id": "regiment.surgeon",
+      "num": 12,
       "unit": "regiment",
       "name": "Chief Field Surgeon",
       "grade": "squad",
@@ -122,6 +135,7 @@
     },
     {
       "id": "squad1.leader",
+      "num": 13,
       "unit": "squad1",
       "name": "Squad Leader",
       "grade": "squad",
@@ -132,6 +146,7 @@
     },
     {
       "id": "squad1.melee",
+      "num": 14,
       "unit": "squad1",
       "name": "Melee",
       "grade": "soldier",
@@ -142,6 +157,7 @@
     },
     {
       "id": "squad1.mage",
+      "num": 15,
       "unit": "squad1",
       "name": "Battle Mage",
       "grade": "soldier",
@@ -152,6 +168,7 @@
     },
     {
       "id": "squad1.healer",
+      "num": 16,
       "unit": "squad1",
       "name": "Healer",
       "grade": "soldier",
@@ -162,6 +179,7 @@
     },
     {
       "id": "squad1.ranged",
+      "num": 17,
       "unit": "squad1",
       "name": "Archer",
       "grade": "soldier",
@@ -172,6 +190,7 @@
     },
     {
       "id": "squad2.leader",
+      "num": 18,
       "unit": "squad2",
       "name": "Squad Leader",
       "grade": "squad",
@@ -182,6 +201,7 @@
     },
     {
       "id": "squad2.melee",
+      "num": 19,
       "unit": "squad2",
       "name": "Melee",
       "grade": "soldier",
@@ -192,6 +212,7 @@
     },
     {
       "id": "squad2.mage",
+      "num": 20,
       "unit": "squad2",
       "name": "Battle Mage",
       "grade": "soldier",
@@ -202,6 +223,7 @@
     },
     {
       "id": "squad2.healer",
+      "num": 21,
       "unit": "squad2",
       "name": "Healer",
       "grade": "soldier",
@@ -212,6 +234,7 @@
     },
     {
       "id": "squad2.ranged",
+      "num": 22,
       "unit": "squad2",
       "name": "Archer",
       "grade": "soldier",
@@ -222,6 +245,7 @@
     },
     {
       "id": "squad3.leader",
+      "num": 23,
       "unit": "squad3",
       "name": "Squad Leader",
       "grade": "squad",
@@ -232,6 +256,7 @@
     },
     {
       "id": "squad3.melee",
+      "num": 24,
       "unit": "squad3",
       "name": "Melee",
       "grade": "soldier",
@@ -242,6 +267,7 @@
     },
     {
       "id": "squad3.mage",
+      "num": 25,
       "unit": "squad3",
       "name": "Battle Mage",
       "grade": "soldier",
@@ -252,6 +278,7 @@
     },
     {
       "id": "squad3.healer",
+      "num": 26,
       "unit": "squad3",
       "name": "Healer",
       "grade": "soldier",
@@ -262,6 +289,7 @@
     },
     {
       "id": "squad3.ranged",
+      "num": 27,
       "unit": "squad3",
       "name": "Archer",
       "grade": "soldier",
@@ -272,6 +300,7 @@
     },
     {
       "id": "dragonguard.leader",
+      "num": 28,
       "unit": "dragonguard",
       "name": "Guard Leader",
       "grade": "squad",
@@ -282,6 +311,7 @@
     },
     {
       "id": "detachment.attache",
+      "num": 29,
       "unit": "detachment",
       "name": "Attaché to Jorrvaskr",
       "grade": "squad",
@@ -292,6 +322,7 @@
     },
     {
       "id": "staff.seniorOfficer",
+      "num": 30,
       "unit": "staff",
       "name": "Senior Staff Officer",
       "grade": "officer",
@@ -302,6 +333,7 @@
     },
     {
       "id": "logistics.armourer",
+      "num": 31,
       "unit": "logistics",
       "name": "Armourer",
       "grade": "soldier",
@@ -312,6 +344,7 @@
     },
     {
       "id": "reserve.reservist",
+      "num": 32,
       "unit": "reserve",
       "name": "Reservist",
       "grade": "soldier",

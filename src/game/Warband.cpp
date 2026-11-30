@@ -347,6 +347,7 @@ namespace SW::Game
         auto* warband = find("SW_Warband");
         auto* rank = find("SW_Rank");
         auto* grade = find("SW_PostGrade");
+        auto* postFaction = find("SW_Post");   // rank = post number; personal lines check identity + post
 
         int injected = 0;
         for (const auto& member : model->roster.members) {
@@ -357,11 +358,17 @@ namespace SW::Game
             const bool active = member.status == Domain::MemberStatus::Active;
             const auto level = model->ranks.LevelOf(member.id);
             const auto postGrade = static_cast<std::int8_t>(model->posts.GradeOf(member.id));
+            int        postNum = 0;
+            if (const auto* a = model->posts.PostOf(member.id)) {
+                if (const auto* post = model->roster.FindPost(a->post)) {
+                    postNum = post->num;
+                }
+            }
             auto*      identity = member.identityFaction.empty() ? nullptr : find(member.identityFaction);
 
             for (auto* npc : it->second) {
                 // identical result on every pass; removal keeps config changes from leaving stale entries
-                for (auto* faction : { warband, rank, grade, identity }) {
+                for (auto* faction : { warband, rank, grade, postFaction, identity }) {
                     if (faction) {
                         BaseFormFactions::Remove(npc, faction);
                     }
@@ -377,6 +384,9 @@ namespace SW::Game
                 }
                 if (grade) {
                     BaseFormFactions::Inject(npc, grade, postGrade);
+                }
+                if (postFaction && postNum > 0) {
+                    BaseFormFactions::Inject(npc, postFaction, static_cast<std::int8_t>(postNum));
                 }
                 if (identity) {
                     BaseFormFactions::Inject(npc, identity, 0);

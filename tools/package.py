@@ -62,7 +62,7 @@ def main():
     zh_zip = os.path.join(dist, f"SkyrimWarband-zh-CN-{a.version}.zip")
     with zipfile.ZipFile(zh_zip, "w", zipfile.ZIP_DEFLATED) as z:
         m = add_tree(z, os.path.join(ROOT, "localization", "zh-CN"), "")
-        m += add_tree(z, os.path.join(a.build, "esp-zh-CN"), "")
+        m += add_tree(z, os.path.join(a.build, "esp-l10n", "zh"), "")
     for path in (main_zip, zh_zip):
         with zipfile.ZipFile(path) as z:
             names = z.namelist()

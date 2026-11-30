@@ -85,11 +85,11 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
     if(Python3_FOUND)
         add_custom_command(
             TARGET SkyrimWarbandDeploy POST_BUILD
-            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/build_esp.py"
-                    --out "${CMAKE_CURRENT_BINARY_DIR}/esp" --l10n-out "${CMAKE_CURRENT_BINARY_DIR}/esp-zh-CN"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/build_esp.py" "${CMAKE_CURRENT_SOURCE_DIR}/esp/src/plugin.json"
+                    --out "${CMAKE_CURRENT_BINARY_DIR}/esp" --l10n-out "${CMAKE_CURRENT_BINARY_DIR}/esp-l10n"
                     --forms "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json"
             COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/esp" "${SW_MOD_DIR}"
-            COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/esp-zh-CN" "${SW_L10N_DIR}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/esp-l10n/zh" "${SW_L10N_DIR}"
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json" "${SW_MOD_DIR}/SKSE/Plugins/SkyrimWarband/esp_forms.json"
             VERBATIM
         )

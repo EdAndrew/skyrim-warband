@@ -151,6 +151,7 @@ namespace SW::Data
                 const auto where = "post " + p.id;
                 p.unit = Str(o, "unit");
                 p.name = Str(o, "name");
+                p.num = Int(o, "num", 0);
                 p.grade = Enum(o, "grade", Names::kPostGrade, PostGrade::Soldier, ctx, where);
                 p.role = Enum(o, "role", Names::kRole, Role::Other, ctx, where);
                 p.slots = Int(o, "slots", 1);
