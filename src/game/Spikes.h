@@ -41,4 +41,9 @@ namespace SW::Spikes
     [[nodiscard]] std::optional<CrosshairTarget> CurrentPickTarget();   // CrosshairPickData, read on demand (main thread)
     void QueryPickTarget();
     [[nodiscard]] std::optional<CrosshairTarget> LastPickQuery();
+
+    // ---------------------------------------------------------------- S-13 generated records
+    void GiveS13Book();                 // adds SWS_SpecimenBook to the player
+    void SetS13Global(int a_index, float a_value);   // 0 = SWS_HelloChance, 1 = SWS_Flag
+    [[nodiscard]] std::string S13Status();
 }

@@ -253,6 +253,29 @@ namespace SW::UI
                 ImGuiMCP::Text("none");
             }
             ImGuiMCP::TextDisabled("Steps: look at an NPC, press F1 at once, open this page.");
+
+            // S-13
+            ImGuiMCP::SeparatorText("S-13 generated GLOB / BOOK / Hello / conditions");
+            if (ImGuiMCP::Button("Give specimen book##s13")) {
+                Spikes::GiveS13Book();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("SWS_Flag = 0##s13")) {
+                Spikes::SetS13Global(1, 0.0f);
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("SWS_Flag = 1##s13")) {
+                Spikes::SetS13Global(1, 1.0f);
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Hello chance 0##s13")) {
+                Spikes::SetS13Global(0, 0.0f);
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Hello chance 100##s13")) {
+                Spikes::SetS13Global(0, 100.0f);
+            }
+            ImGuiMCP::TextWrapped("%s", Spikes::S13Status().c_str());
         }
     }
 

@@ -12,7 +12,7 @@ import argparse, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skyrim_common import Plugin, read_strings, subrecords
 
-FUNCS = {71: "GetInFaction", 73: "GetFactionRank"}  # verified; others are printed as fn<index>
+FUNCS = {71: "GetInFaction", 73: "GetFactionRank", 74: "GetGlobalValue", 77: "GetRandomPercent"}  # verified; others print as fn<index>
 OPS = ["==", "!=", ">", ">=", "<", "<="]
 TEXT = {b"FULL", b"DESC", b"NAM1", b"RNAM", b"SHRT", b"CNAM", b"NNAM", b"ITXT"}
 
@@ -20,9 +20,12 @@ TEXT = {b"FULL", b"DESC", b"NAM1", b"RNAM", b"SHRT", b"CNAM", b"NNAM", b"ITXT"}
 def ctda(v):
     op = OPS[v[0] >> 5] if (v[0] >> 5) < 6 else "?"
     val, fn = struct.unpack_from("<fH", v, 4)
+    if v[0] & 0x04:   # "use global": the value field is a GLOB form ID
+        val = f"global {struct.unpack_from('<I', v, 4)[0]:08X}"
     p1 = struct.unpack_from("<I", v, 12)[0]
     run = struct.unpack_from("<I", v, 20)[0]
-    return f"{FUNCS.get(fn, f'fn{fn}')}({p1:08X}) {op} {val:g}" + ("" if run == 0 else f" runOn={run}")
+    shown = val if isinstance(val, str) else f"{val:g}"
+    return f"{FUNCS.get(fn, f'fn{fn}')}({p1:08X}) {op} {shown}" + ("" if run == 0 else f" runOn={run}") + (" OR" if v[0] & 0x01 else "")
 
 
 def load_strings(plugin, folder, lang):

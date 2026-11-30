@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate a Skyrim SE plugin (ESP/ESL), its SEQ file and STRINGS files from a JSON spec - no Creation Kit.
 
-Supported records: FACT, QUST (start-game-enabled dialogue quest), DLBR (top-level branch), DIAL (topic),
-INFO (responses with CTDA conditions, chained through PNAM). Layout verified field by field against
+Supported records: GLOB, FACT, BOOK, QUST (start-game-enabled dialogue quest), DLBR (top-level branch),
+DIAL (custom topic, hello / goodbye / idle), INFO (responses with CTDA conditions, chained through PNAM; flags).
+Conditions: GetInFaction, GetFactionRank, GetGlobalValue, GetRandomPercent; compare to a value or to a global. Layout verified field by field against
 Creation Kit 1.6.1378.1 output. Extend with new record types using the specimen method
 (see references/esp-generation.md).
 
@@ -22,9 +23,13 @@ HEDR_VERSION = 1.71
 LANGUAGES = ["english", "chinese", "french", "german", "italian", "japanese", "polish", "russian", "spanish"]
 LANG_CODES = {"en": "english", "zh": "chinese", "fr": "french", "de": "german", "it": "italian", "ja": "japanese",
               "pl": "polish", "ru": "russian", "es": "spanish"}
-# Condition function indices verified against CK specimens. Add others only after checking a CK specimen
-# (dump it with scripts/esp_dump.py --raw and read the uint16 at CTDA offset 8).
-FUNCS = {"GetInFaction": 71, "GetFactionRank": 73}
+# Condition function indices verified against CK output (specimens: CK test plugin, Skyrim.esm INFO conditions).
+# Add others only after checking a specimen (scripts/esp_dump.py --raw, uint16 at CTDA offset 8).
+FUNCS = {"GetInFaction": 71, "GetFactionRank": 73, "GetGlobalValue": 74, "GetRandomPercent": 77}
+INFO_FLAGS = {"goodbye": 0x1, "random": 0x2, "sayOnce": 0x4, "randomEnd": 0x20, "invisibleContinue": 0x40}
+# DIAL DATA: flags(1) category(1) subtype(2). Values written by the SE Creation Kit (vanilla records use older codes).
+TOPIC_KINDS = {"custom": (0, 0, b"CUST"), "hello": (7, 0x4F, b"HELO"), "goodbye": (7, 0x4E, b"GBYE"), "idle": (7, 0x5E, b"IDLE")}
+GLOBAL_TYPES = {"short": b"s", "long": b"l", "float": b"f"}
 OPS = {"==": 0, "!=": 1, ">": 2, ">=": 3, "<": 4, "<=": 5}
 
 
@@ -88,12 +93,15 @@ class Spec:
         self.own_index = len(self.masters)
         self.light = spec.get("light", True)
         self.ids = {}
-        for coll in ("factions", "quests"):
+        for coll in ("globals", "factions", "books", "quests"):
             for x in spec.get(coll, []):
                 self.register(x)
         for t in spec.get("topics", []):
             self.register(t)
-            self.register(t["branch"])
+            if t.get("kind", "custom") == "custom":
+                if "branch" not in t:
+                    die(f"topic {t['edid']}: custom topics need a branch")
+                self.register(t["branch"])
             first = int(t.get("firstInfoId", "0"), 16)
             for i, r in enumerate(t["responses"]):
                 if "id" not in r:
@@ -133,7 +141,12 @@ def ctda(spec, cond):
     op = OPS[cond.get("op", "==")]
     run_on = {"subject": 0, "target": 1}.get(cond.get("runOn", "subject"), 0)
     flags = (op << 5) | (1 if cond.get("or") else 0)
-    return sub("CTDA", struct.pack("<B3xfHHIIIIi", flags, float(cond.get("value", 1)), func, 0, param, 0, run_on, 0, -1))
+    if "valueGlobal" in cond:   # compare against a global variable: flag 0x04, value field holds the GLOB form ID
+        flags |= 0x04
+        value = struct.pack("<I", spec.fid(cond["valueGlobal"]))
+    else:
+        value = struct.pack("<f", float(cond.get("value", 1)))
+    return sub("CTDA", struct.pack("<B3x4sHHIIIIi", flags, value, func, 0, param, 0, run_on, 0, -1))
 
 
 def build(raw_spec, lang):
@@ -150,6 +163,14 @@ def build(raw_spec, lang):
         return zstr(value)
 
     out = b""
+    globs = b""
+    for gv in s.get("globals", []):
+        gtype = GLOBAL_TYPES[gv.get("type", "short")]
+        body = sub("EDID", zstr(gv["edid"])) + sub("FNAM", gtype) + sub("FLTV", struct.pack("<f", float(gv.get("value", 0))))
+        globs += record("GLOB", spec.fid(gv["edid"]), body)
+        Counter.records += 1
+    if globs:
+        out += group("GLOB", 0, globs)
     facts = b""
     for f in s.get("factions", []):
         body = sub("EDID", zstr(f["edid"]))
@@ -169,6 +190,22 @@ def build(raw_spec, lang):
     if facts:
         out += group("FACT", 0, facts)
 
+    books = b""
+    for bk in s.get("books", []):
+        body = sub("EDID", zstr(bk["edid"])) + sub("OBND", bytes(12))
+        body += sub("FULL", text("strings", bk["name"]))
+        body += sub("MODL", zstr(bk.get("model", "Clutter\\Books\\BasicBook07.nif")))
+        body += sub("DESC", text("dlstrings", bk["text"]))
+        keywords = [spec.fid(k) for k in bk.get("keywords", ["Skyrim.esm|0x0937A2"])]   # VendorItemBook
+        if keywords:
+            body += sub("KSIZ", struct.pack("<I", len(keywords))) + sub("KWDA", b"".join(struct.pack("<I", k) for k in keywords))
+        body += sub("DATA", struct.pack("<B3xIIf", 0, 0xFFFFFFFF, int(bk.get("value", 25)), float(bk.get("weight", 1.0))))
+        body += sub("CNAM", struct.pack("<I", 0))
+        books += record("BOOK", spec.fid(bk["edid"]), body)
+        Counter.records += 1
+    if books:
+        out += group("BOOK", 0, books)
+
     dials, branches = b"", b""
     for t in s.get("topics", []):
         infos, previous = b"", 0
@@ -179,7 +216,10 @@ def build(raw_spec, lang):
             elif generic_seen and t.get("strictOrder", True):
                 die(f"topic {t['edid']}: response {r.get('key')} has conditions but follows an unconditioned response; put fallbacks last")
             info_id = (spec.own_index << 24) | int(r["id"], 16)
-            body = sub("ENAM", struct.pack("<I", 0))
+            info_flags = 0
+            for name in r.get("flags", []):
+                info_flags |= INFO_FLAGS[name]
+            body = sub("ENAM", struct.pack("<I", info_flags))
             body += sub("PNAM", struct.pack("<I", previous))   # chain = response order
             previous = info_id
             body += sub("CNAM", b"\0")
@@ -190,18 +230,26 @@ def build(raw_spec, lang):
                 body += ctda(spec, c)
             infos += record("INFO", info_id, body)
             Counter.records += 1
-        tid, bid, qid = spec.fid(t["edid"]), spec.fid(t["branch"]["edid"]), spec.fid(t["quest"])
-        body = sub("EDID", zstr(t["edid"])) + sub("FULL", text("strings", t["prompt"]))
+        kind = t.get("kind", "custom")
+        category, subtype, snam = TOPIC_KINDS[kind]
+        tid, qid = spec.fid(t["edid"]), spec.fid(t["quest"])
+        body = sub("EDID", zstr(t["edid"]))
+        if kind == "custom":
+            body += sub("FULL", text("strings", t["prompt"]))
         body += sub("PNAM", struct.pack("<f", float(t.get("priority", 50))))
-        body += sub("BNAM", struct.pack("<I", bid)) + sub("QNAM", struct.pack("<I", qid))
-        body += sub("DATA", struct.pack("<I", 0)) + sub("SNAM", b"CUST")
+        if kind == "custom":
+            body += sub("BNAM", struct.pack("<I", spec.fid(t["branch"]["edid"])))
+        body += sub("QNAM", struct.pack("<I", qid))
+        body += sub("DATA", struct.pack("<BBH", 0, category, subtype)) + sub("SNAM", snam)
         body += sub("TIFC", struct.pack("<I", len(t["responses"])))
         dials += record("DIAL", tid, body) + group(tid, 7, infos)
         Counter.records += 1
-        bbody = sub("EDID", zstr(t["branch"]["edid"])) + sub("QNAM", struct.pack("<I", qid))
-        bbody += sub("TNAM", struct.pack("<I", 0)) + sub("DNAM", struct.pack("<I", 1)) + sub("SNAM", struct.pack("<I", tid))
-        branches += record("DLBR", bid, bbody)
-        Counter.records += 1
+        if kind == "custom":
+            bid = spec.fid(t["branch"]["edid"])
+            bbody = sub("EDID", zstr(t["branch"]["edid"])) + sub("QNAM", struct.pack("<I", qid))
+            bbody += sub("TNAM", struct.pack("<I", 0)) + sub("DNAM", struct.pack("<I", 1)) + sub("SNAM", struct.pack("<I", tid))
+            branches += record("DLBR", bid, bbody)
+            Counter.records += 1
     if dials:
         out += group("DIAL", 0, dials)
 

@@ -244,4 +244,61 @@ namespace SW::Spikes
     }
 
     std::optional<CrosshairTarget> CurrentPickTarget() { return LastPickQuery(); }
+
+    namespace
+    {
+        std::string s13Status = "S-13: no action yet";
+        constexpr std::string_view kS13Plugin = "SW_SpikeS13.esp";
+
+        RE::TESGlobal* S13Global(int a_index)
+        {
+            auto* data = RE::TESDataHandler::GetSingleton();
+            return data ? data->LookupForm<RE::TESGlobal>(a_index == 0 ? 0x800 : 0x801, kS13Plugin) : nullptr;
+        }
+    }
+
+    void GiveS13Book()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            auto* data = RE::TESDataHandler::GetSingleton();
+            auto* book = data ? data->LookupForm<RE::TESObjectBOOK>(0x802, kS13Plugin) : nullptr;
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            std::string text;
+            if (!book || !player) {
+                text = "S-13: book not found (is SW_SpikeS13.esp enabled?)";
+            } else {
+                player->AddObjectToContainer(book, nullptr, 1, nullptr);
+                text = std::format("S-13: added book '{}' to the inventory", book->GetName());
+            }
+            logger::info("{}", text);
+            const std::scoped_lock l(lock);
+            s13Status = text;
+        });
+    }
+
+    void SetS13Global(int a_index, float a_value)
+    {
+        SKSE::GetTaskInterface()->AddTask([a_index, a_value]() {
+            std::string text;
+            if (auto* g = S13Global(a_index)) {
+                g->value = a_value;
+                text = std::format("S-13: {} = {}", a_index == 0 ? "SWS_HelloChance" : "SWS_Flag", a_value);
+            } else {
+                text = "S-13: global not found (is SW_SpikeS13.esp enabled?)";
+            }
+            logger::info("{}", text);
+            const std::scoped_lock l(lock);
+            s13Status = text;
+        });
+    }
+
+    std::string S13Status()
+    {
+        std::string values;
+        if (auto* a = S13Global(0)) {
+            values = std::format("  [SWS_HelloChance = {:g}, SWS_Flag = {:g}]", a->value, S13Global(1) ? S13Global(1)->value : -1.0f);
+        }
+        const std::scoped_lock l(lock);
+        return s13Status + values;
+    }
 }
