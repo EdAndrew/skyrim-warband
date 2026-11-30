@@ -44,7 +44,7 @@ CTDA (32 bytes): uint8 (operator<<5 | flags), 3 unused, float comparison value, 
 
 GLOB: EDID, FNAM 1 byte type ('s' short, 'l' long, 'f' float), FLTV float value (stored as float for every type). Record flag 0x40 = constant.
 
-BOOK: EDID, OBND 12 zero bytes, FULL (STRINGS), MODL model path (e.g. Clutter\Books\BasicBook07.nif), optional MODT texture hashes, DESC book text (DLSTRINGS when localized, HTML-like markup), KSIZ/KWDA keywords (VendorItemBook Skyrim.esm 0x0937A2), DATA 16 bytes (uint8 flags: 0x01 teaches skill, 0x04 teaches spell, 0x10 cannot be taken; 3 unused; uint32 skill/spell (0xFFFFFFFF none); uint32 value; float weight), optional INAM inventory art, CNAM item-card description (0 = none).
+BOOK: EDID, OBND 12 zero bytes, FULL (STRINGS), MODL model path (e.g. Clutter\Books\BasicBook07.nif), optional MODT texture hashes, DESC book text (DLSTRINGS when localized, HTML-like markup), KSIZ/KWDA keywords (VendorItemBook Skyrim.esm 0x0937A2), DATA 16 bytes (uint8 flags: 0x01 teaches skill, 0x04 teaches spell, 0x10 cannot be taken; 3 unused; uint32 skill/spell (0xFFFFFFFF none); uint32 value; float weight), **INAM inventory art (required)**, CNAM item-card description (0 = none). INAM points to the high-poly STAT shown when the book is opened (BasicBook07.nif -> Skyrim.esm 0x015417 HighPolyBasicBook07, Note02.nif -> 0x01541B). A book without INAM can be picked up but **crashes the game in BookMenu (null pointer) when read** - found in spike S-13. Copy MODL + MODT + INAM as a set from a vanilla book.
 
 Hello / Goodbye / Idle topics: DIAL without FULL and without BNAM (no branch), DATA = 00 07 4F 00 for Hello (category 7 = misc, subtype 0x4F as written by the SE CK; vanilla Skyrim.esm uses 0x49), SNAM 'HELO' / 'GBYE' (0x4E) / 'IDLE' (0x5E). The engine picks Hello lines when an NPC greets the player; gate them with GetRandomPercent < global and set INFO flag random (ENAM 0x02). INFO ENAM flags: 0x01 goodbye, 0x02 random, 0x04 say once, 0x20 random end, 0x40 invisible continue.
 
@@ -68,6 +68,8 @@ SEQ file (Data/SEQ/<Plugin>.seq): array of uint32 formIDs of start-game-enabled 
 | FormIDs differ from expectations | CK allocates from its own counter (0xD62 seen) | Fix IDs in JSON; resolve at runtime through an exported forms map (EditorID -> local ID) |
 | Same-name test plugin still active | Dev mod not disabled | Disable dev mods before testing generated output |
 | Unvoiced lines flash by | No audio | Require Fuz Ro D-oh (version matching runtime) |
+| Crash when reading a generated book (BookMenu, read of 0x0) | BOOK without INAM inventory art | Always write MODL + MODT + INAM copied from a vanilla book |
+| Unvoiced Hello lines feel out of place | Greetings play as silent subtitles | Ship Hello topics disabled (chance global = 0) until voiced lines exist |
 
 ## 6. When CK is still needed
 

@@ -11,7 +11,7 @@ Keep a written acceptance checklist with numbered items (expected result per ite
 |---|---|---|
 | Plugin log | Documents/My Games/Skyrim Special Edition/SKSE/<Plugin>.log | Phase results, counts, validation issues |
 | skse64.log | same folder | "loaded correctly" or reason for rejection (version, missing address library) |
-| Crash logs | same folder, crash-*.log (CrashLogger) | Probable call stack; no log after a hang means a freeze, not a crash |
+| Crash logs | same folder, crash-*.log (CrashLogger) | Probable call stack and "POSSIBLE RELEVANT OBJECTS" (e.g. BookMenu* points at a book record problem); no log after a hang means a freeze, not a crash |
 | SMF log | SKSEMenuFramework.log | UI framework init |
 | Steam logs | steam/logs/content_log.txt, gameprocess_log.txt, console_log.txt | Update history, which exe ran, install scripts executed |
 | MO2 | profiles/<name>/modlist.txt, plugins.txt, loadorder.txt; logs/usvfs-*.log | Enabled state, priority, virtualized processes |

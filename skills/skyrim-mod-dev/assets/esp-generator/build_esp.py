@@ -30,6 +30,13 @@ INFO_FLAGS = {"goodbye": 0x1, "random": 0x2, "sayOnce": 0x4, "randomEnd": 0x20, 
 # DIAL DATA: flags(1) category(1) subtype(2). Values written by the SE Creation Kit (vanilla records use older codes).
 TOPIC_KINDS = {"custom": (0, 0, b"CUST"), "hello": (7, 0x4F, b"HELO"), "goodbye": (7, 0x4E, b"GBYE"), "idle": (7, 0x5E, b"IDLE")}
 GLOBAL_TYPES = {"short": b"s", "long": b"l", "float": b"f"}
+# Book models copied from Skyrim.esm: (MODL, INAM = STAT inventory art in Skyrim.esm, MODT texture hashes).
+BOOK_MODELS = {
+    "basicBook07": ("Clutter\\Books\\BasicBook07.nif", 0x00015417,
+                    "020000000400000000000000a51e621e64647300b5139f09696656be64647300b5139f09cd6472c964647300b5139f09f4c8a2a364647300b5139f09"),
+    "note02": ("Clutter\\Books\\Note02.nif", 0x0001541B,
+               "020000000200000000000000c5d74c9464647300b5139f09ad43553b64647300b5139f09"),
+}
 OPS = {"==": 0, "!=": 1, ">": 2, ">=": 3, "<": 4, "<=": 5}
 
 
@@ -194,12 +201,22 @@ def build(raw_spec, lang):
     for bk in s.get("books", []):
         body = sub("EDID", zstr(bk["edid"])) + sub("OBND", bytes(12))
         body += sub("FULL", text("strings", bk["name"]))
-        body += sub("MODL", zstr(bk.get("model", "Clutter\\Books\\BasicBook07.nif")))
+        model = bk.get("model", "basicBook07")
+        preset = BOOK_MODELS.get(model)
+        if preset is None and "inventoryArt" not in bk:
+            die(f"book {bk['edid']}: unknown model '{model}'; use one of {sorted(BOOK_MODELS)} or give model + inventoryArt (+ modt)")
+        modl, inam, modt = preset if preset else (model, bk["inventoryArt"], bk.get("modt", ""))
+        body += sub("MODL", zstr(modl))
+        if modt:
+            body += sub("MODT", bytes.fromhex(modt))
         body += sub("DESC", text("dlstrings", bk["text"]))
         keywords = [spec.fid(k) for k in bk.get("keywords", ["Skyrim.esm|0x0937A2"])]   # VendorItemBook
         if keywords:
             body += sub("KSIZ", struct.pack("<I", len(keywords))) + sub("KWDA", b"".join(struct.pack("<I", k) for k in keywords))
         body += sub("DATA", struct.pack("<B3xIIf", 0, 0xFFFFFFFF, int(bk.get("value", 25)), float(bk.get("weight", 1.0))))
+        # INAM (inventory art, the high-poly model shown when the book is opened) is required:
+        # without it the engine crashes in BookMenu (null pointer) when the book is read.
+        body += sub("INAM", struct.pack("<I", spec.fid(inam) if isinstance(inam, str) else inam))
         body += sub("CNAM", struct.pack("<I", 0))
         books += record("BOOK", spec.fid(bk["edid"]), body)
         Counter.records += 1
