@@ -4,7 +4,7 @@ Each folder here is a separate **translation mod**. It only contains resources a
 
 | Folder | Mod name | Contents |
 |---|---|---|
-| `zh-CN/` | Skyrim Warband - Simplified Chinese | `SKSE/Plugins/SkyrimWarband/lang/zh-CN/` (ui.json, data.json, manifest.json); `Strings/SkyrimWarband_chinese.*` will be added once the plugin is localized |
+| `zh-CN/` | Skyrim Warband - Simplified Chinese | `SKSE/Plugins/SkyrimWarband/lang/zh-CN/` (ui.json, data.json, manifest.json) and `Strings/SkyrimWarband_chinese.*` (generated from `esp/src/plugin.json` at build time) |
 
 Rules:
 
