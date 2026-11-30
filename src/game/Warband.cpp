@@ -303,6 +303,15 @@ namespace SW::Game
         if (!FileExists(std::filesystem::path("Data") / "SKSE" / "Plugins" / "Fuz Ro D'oh.dll")) {
             _staticHealth.push_back({ HealthLevel::Warning, "health.fuzMissing", {} });
         }
+        if (const auto& l10n = L10n::CurrentCompleteness(); !l10n.isBase) {
+            // L10N-07: the active translation lacks interface strings or was made for an older version
+            if (l10n.MissingUi() > 0) {
+                _staticHealth.push_back({ HealthLevel::Warning, "health.translationIncomplete", std::to_string(l10n.MissingUi()) });
+            }
+            if (l10n.outdated) {
+                _staticHealth.push_back({ HealthLevel::Warning, "health.translationOutdated", l10n.targetVersion.empty() ? "?"s : l10n.targetVersion });
+            }
+        }
         if (Settings::Get().language != "en" && !SmfChineseEnabled()) {
             // checked again by the UI against the active language; recorded here for the log
             logger::info("SKSEMenuFramework.ini: EnableChinese is off");

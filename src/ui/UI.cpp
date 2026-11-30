@@ -142,6 +142,34 @@ namespace SW::UI
             }
         }
 
+        // L10N-07: completeness of the active translation (computed by L10n::Apply)
+        void RenderTranslationStatus()
+        {
+            ImGuiMCP::SeparatorText(L10n::T("dev.l10n.title"));
+            const auto& l10n = L10n::CurrentCompleteness();
+            if (l10n.isBase) {
+                ImGuiMCP::TextWrapped("%s", L10n::T("dev.l10n.base"));
+                return;
+            }
+            const auto lines = {
+                L10n::Format("dev.l10n.language", { { "name", L10n::LanguageName(l10n.code) }, { "code", l10n.code } }),
+                L10n::Format("dev.l10n.ui", { { "missing", std::to_string(l10n.MissingUi()) }, { "extra", std::to_string(l10n.ExtraUi()) } }),
+                L10n::Format("dev.l10n.data", { { "missing", std::to_string(l10n.MissingData()) }, { "extra", std::to_string(l10n.ExtraData()) } }),
+                L10n::Format("dev.l10n.version", { { "target", l10n.targetVersion.empty() ? "?"s : l10n.targetVersion }, { "plugin", l10n.pluginVersion },
+                                                     { "state", L10n::T(l10n.outdated ? "dev.l10n.outdated" : "dev.l10n.upToDate") } }),
+            };
+            for (const auto& line : lines) {
+                ImGuiMCP::TextWrapped("%s", line.c_str());
+            }
+            if (!l10n.ui.missing.empty()) {
+                std::string keys;
+                for (std::size_t i = 0; i < l10n.ui.missing.size() && i < 20; ++i) {
+                    keys += (i > 0 ? ", " : "") + l10n.ui.missing[i];
+                }
+                ImGuiMCP::TextWrapped("%s", L10n::Format("dev.l10n.missingKeys", { { "keys", keys } }).c_str());
+            }
+        }
+
         void __stdcall RenderDevTools()
         {
             ImGuiMCP::SeparatorText(L10n::T("dev.title"));
@@ -181,6 +209,9 @@ namespace SW::UI
 
             ImGuiMCP::Spacing();
             RenderSpikeResults();
+
+            ImGuiMCP::Spacing();
+            RenderTranslationStatus();
         }
         // ------------------------------------------------------------ v0.2 spikes (S-11, S-12, S-14, S-16)
         char s12Npc[96] = "SofiaFollower.esp|0x0012C4";

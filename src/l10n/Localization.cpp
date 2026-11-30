@@ -20,6 +20,7 @@ namespace SW::L10n
             Table                 ui;
             Table                 data;
             Table                 missing;
+            Completeness          completeness;
             std::vector<Language> languages;
             std::string           current{ kBaseLanguage };
             std::string           gameLanguage;
@@ -99,6 +100,57 @@ namespace SW::L10n
             return std::string(kBaseLanguage);
         }
 
+        void LogKeys(std::string_view a_what, const std::vector<std::string>& a_keys)
+        {
+            constexpr std::size_t kMaxListed = 20;
+            if (a_keys.empty()) {
+                return;
+            }
+            std::string list;
+            for (std::size_t i = 0; i < a_keys.size() && i < kMaxListed; ++i) {
+                list += (i > 0 ? ", " : "") + a_keys[i];
+            }
+            if (a_keys.size() > kMaxListed) {
+                list += std::format(", ... (+{})", a_keys.size() - kMaxListed);
+            }
+            logger::info("  {} ({}): {}", a_what, a_keys.size(), list);
+        }
+
+        // L10N-07: compare the active translation with the English base and its manifest with the plugin version.
+        Completeness CheckCompleteness(const std::string& a_code, const State& a_state)
+        {
+            Completeness result;
+            result.code = a_code;
+            result.pluginVersion = SW_VERSION;
+            result.isBase = a_code == kBaseLanguage;
+            if (result.isBase) {
+                return result;
+            }
+            result.ui = DiffKeys(a_state.baseUi, a_state.ui);
+            result.data = DiffKeys(a_state.baseData, a_state.data);
+            if (auto manifest = Json::Read(Paths::DataDir() / "lang" / a_code / "manifest.json"); manifest && manifest->is_object()) {
+                if (const auto it = manifest->find("targetVersion"); it != manifest->end() && it->is_string()) {
+                    result.targetVersion = it->get<std::string>();
+                }
+            }
+            result.outdated = IsOutdated(result.targetVersion, result.pluginVersion);
+
+            const bool complete = result.ui.missing.empty() && result.data.missing.empty() && !result.outdated;
+            const auto summary = std::format("Translation {}: {} missing / {} extra interface strings, {} missing / {} extra data texts; targets version {} (plugin {})",
+                a_code, result.MissingUi(), result.ExtraUi(), result.MissingData(), result.ExtraData(),
+                result.targetVersion.empty() ? "unknown"s : result.targetVersion, result.pluginVersion);
+            if (complete) {
+                logger::info("{}", summary);
+            } else {
+                logger::warn("{}{}", summary, result.outdated ? " - outdated" : "");
+            }
+            LogKeys("missing interface strings", result.ui.missing);
+            LogKeys("extra interface strings", result.ui.extra);
+            LogKeys("missing data texts", result.data.missing);
+            LogKeys("extra data texts (preset names are expected here)", result.data.extra);
+            return result;
+        }
+
         void DiscoverLanguages()
         {
             auto& state = GetState();
@@ -153,6 +205,7 @@ namespace SW::L10n
         state.ui = code == kBaseLanguage ? Table{} : LoadTable(code, "ui.json");
         state.data = code == kBaseLanguage ? Table{} : LoadTable(code, "data.json");
         logger::info("Interface language: {} ({} translated strings)", code, state.ui.size());
+        state.completeness = CheckCompleteness(code, state);
     }
 
     const std::string& CurrentCode() { return GetState().current; }
@@ -160,6 +213,8 @@ namespace SW::L10n
     const std::string& GameLanguage() { return GetState().gameLanguage; }
 
     const std::vector<Language>& Available() { return GetState().languages; }
+
+    const Completeness& CurrentCompleteness() { return GetState().completeness; }
 
     std::string LanguageName(const std::string& a_code)
     {
