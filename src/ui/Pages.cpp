@@ -325,6 +325,13 @@ namespace SW::UI::Pages
         }
     }
 
+    void RenderHealthBanner()
+    {
+        G::Warband::Get().RequestRefresh();
+        const auto runtime = G::Warband::Get().GetRuntime();
+        RenderHealth(runtime.get());
+    }
+
     void __stdcall OrgTree()
     {
         std::shared_ptr<const G::Model>           model;

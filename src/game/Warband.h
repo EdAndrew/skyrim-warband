@@ -96,6 +96,7 @@ namespace SW::Game
         bool                                    _stateLoaded{ false };  // a record was read from the co-save
         bool                                    _needsInit{ true };     // reset by revert, cleared after init / load
         std::vector<HealthItem>                 _stateHealth;
+        std::string                             _lastHealthLog;
         std::shared_ptr<const RuntimeSnapshot> _runtime{ std::make_shared<RuntimeSnapshot>() };
 
         std::unordered_map<std::string, std::vector<RE::TESNPC*>> _npcs;  // member id -> resolved base forms

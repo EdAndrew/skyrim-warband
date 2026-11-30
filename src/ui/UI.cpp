@@ -175,6 +175,7 @@ namespace SW::UI
         void __stdcall RenderSpikes()
         {
             // 4.1 co-save state (replaces the S-11 probe)
+            Pages::RenderHealthBanner();
             ImGuiMCP::SeparatorText("Co-save state (work package 4.1)");
             if (const auto model = Game::Warband::Get().GetModel(); model && model->hasState) {
                 const auto& st = model->state;

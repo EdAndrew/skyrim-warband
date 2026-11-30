@@ -363,6 +363,16 @@ namespace SW::Game
         auto snapshot = std::make_shared<RuntimeSnapshot>();
         snapshot->health = _staticHealth;
         snapshot->health.insert(snapshot->health.end(), _stateHealth.begin(), _stateHealth.end());
+        {
+            std::string keys;
+            for (const auto& h : snapshot->health) {
+                keys += std::format("{}{}({})", keys.empty() ? "" : ", ", h.key, h.arg);
+            }
+            if (keys != _lastHealthLog) {
+                logger::info("Health banner: {}", keys.empty() ? "(none)" : keys);
+                _lastHealthLog = keys;
+            }
+        }
 
         auto* player = RE::PlayerCharacter::GetSingleton();
         snapshot->inGame = player && player->GetParentCell();
