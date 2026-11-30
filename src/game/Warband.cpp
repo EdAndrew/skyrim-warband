@@ -490,9 +490,29 @@ namespace SW::Game
         std::unordered_map<const RE::TESNPC*, RE::Actor*> loaded;
         if (snapshot->inGame) {
             if (auto* lists = RE::ProcessLists::GetSingleton()) {
+                // Index every loaded actor by its base, the reference's base object and the template chain:
+                // followers with leveled or templated bases spawn with a generated (FF...) actor base.
                 lists->ForEachHighActor([&](RE::Actor* a_actor) {
-                    if (a_actor) {
-                        loaded.try_emplace(a_actor->GetActorBase(), a_actor);
+                    if (!a_actor) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    auto add = [&](const RE::TESForm* a_form) {
+                        if (const auto* npc = a_form ? a_form->As<RE::TESNPC>() : nullptr) {
+                            loaded.try_emplace(npc, a_actor);
+                        }
+                    };
+                    auto* base = a_actor->GetActorBase();
+                    add(base);
+                    add(a_actor->GetBaseObject());
+                    if (base) {
+                        add(base->faceNPC);
+                        add(base->GetRootFaceNPC());
+                        const RE::TESForm* t = base->baseTemplateForm;
+                        for (int depth = 0; t && depth < 8; ++depth) {
+                            add(t);
+                            const auto* npc = t->As<RE::TESNPC>();
+                            t = npc ? npc->baseTemplateForm : nullptr;
+                        }
                     }
                     return RE::BSContainer::ForEachResult::kContinue;
                 });

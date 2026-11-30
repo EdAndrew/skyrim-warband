@@ -447,6 +447,9 @@ namespace SW::UI::Pages
                         ImGuiMCP::SameLine();
                         const auto overlay = std::format("{:.0f} %", live.health * 100.0f);
                         ImGuiMCP::ProgressBar(live.health, { 160.0f, 0.0f }, overlay.c_str());
+                    } else if (live.installed && live.presence != G::Presence::Dead && member->status == MemberStatus::Active) {
+                        ImGuiMCP::Bullet();
+                        ImGuiMCP::TextDisabled("%s", L10n::T("profile.healthNotNearby"));
                     }
                     if (!live.location.empty()) {
                         ImGuiMCP::BulletText("%s: %s", L10n::T("profile.location"), live.location.c_str());

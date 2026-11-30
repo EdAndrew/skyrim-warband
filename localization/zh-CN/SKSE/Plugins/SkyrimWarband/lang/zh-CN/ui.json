@@ -262,5 +262,6 @@
   "settings.helloChance": "问候（无语音）",
   "settings.helloChance.help": "战团成员按军衔向你简短问候的概率。问候没有配音（仅字幕）。0% = 关闭。",
   "profile.inCombat": "战斗中",
-  "profile.health": "生命值"
+  "profile.health": "生命值",
+  "profile.healthNotNearby": "生命值：她在附近时显示"
 }
