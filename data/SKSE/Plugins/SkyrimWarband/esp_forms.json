@@ -1,6 +1,7 @@
 {
   "plugin": "SkyrimWarband.esp",
   "forms": {
+    "SW_HelloChance": "0x0008B0",
     "SW_Warband": "0x000800",
     "SW_Rank": "0x000801",
     "SW_PostGrade": "0x000802",
@@ -16,6 +17,7 @@
     "SW_ID_Auri": "0x000818",
     "SW_ID_Altair": "0x000819",
     "SW_ID_Yuki": "0x00081A",
+    "SW_ID_Serana": "0x00081B",
     "SW_DialogueQuest": "0x000830",
     "SW_ReportTopic": "0x000832",
     "SW_ReportBranch": "0x000831",
@@ -63,6 +65,13 @@
     "INFO:SW_ReportPersona:persona.auri": "0x000888",
     "INFO:SW_ReportPersona:persona.altair": "0x000889",
     "INFO:SW_ReportPersona:persona.yuki": "0x00088A",
-    "INFO:SW_ReportPersona:persona.generic": "0x00088B"
+    "INFO:SW_ReportPersona:persona.generic": "0x00088B",
+    "SW_HelloTopic": "0x0008B1",
+    "INFO:SW_HelloTopic:hello.senior": "0x0008B2",
+    "INFO:SW_HelloTopic:hello.officer": "0x0008B3",
+    "INFO:SW_HelloTopic:hello.soldier": "0x0008B4",
+    "SW_NotJoinedTopic": "0x0008B5",
+    "SW_NotJoinedBranch": "0x0008B6",
+    "INFO:SW_NotJoinedTopic:notJoined.serana": "0x0008B7"
   }
 }

@@ -26,6 +26,9 @@ namespace SW::Game
         std::string formText;   // "Plugin.esp|0x000800" of the resolved form
         Presence    presence{ Presence::NotInstalled };
         std::string location;   // current location name when loaded
+        bool        loaded{ false };   // a loaded actor was found (live values below are valid)
+        bool        inCombat{ false };
+        float       health{ 1.0f };    // current / permanent health, 0..1
     };
 
     enum class HealthLevel { Info, Warning, Error };
@@ -83,6 +86,8 @@ namespace SW::Game
         [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
+        void SetHelloChance(int a_percent);   // UI thread: write GLOB SW_HelloChance on the main thread
+        void ApplyHelloChance();        // main thread: Settings::helloChance -> SW_HelloChance (globals reset on load)
 
         [[nodiscard]] std::shared_ptr<const Model>           GetModel() const { return std::atomic_load(&_model); }
         [[nodiscard]] std::shared_ptr<const RuntimeSnapshot> GetRuntime() const { return std::atomic_load(&_runtime); }
@@ -107,6 +112,7 @@ namespace SW::Game
 
         std::unordered_map<std::string, std::vector<RE::TESNPC*>> _npcs;  // member id -> resolved base forms
         std::unordered_map<std::string, RE::TESFaction*>         _factions;  // EditorID -> faction
+        RE::TESGlobal*                                            _helloChance{ nullptr };  // SW_HelloChance
         std::vector<HealthItem>                                   _staticHealth;
         std::atomic<bool>                                         _refreshQueued{ false };
         std::atomic<long long>                                    _lastRefreshMs{ 0 };

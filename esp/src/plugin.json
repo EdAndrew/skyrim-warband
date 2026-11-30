@@ -6,6 +6,14 @@
   ],
   "light": true,
   "localized": true,
+  "globals": [
+    {
+      "edid": "SW_HelloChance",
+      "id": "0x8B0",
+      "type": "short",
+      "value": 0
+    }
+  ],
   "factions": [
     {
       "edid": "SW_Warband",
@@ -70,6 +78,10 @@
     {
       "edid": "SW_ID_Yuki",
       "id": "0x81A"
+    },
+    {
+      "edid": "SW_ID_Serana",
+      "id": "0x81B"
     }
   ],
   "quests": [
@@ -1094,6 +1106,141 @@
               "func": "GetInFaction",
               "form": "SW_Warband",
               "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_HelloTopic",
+      "id": "0x8B1",
+      "kind": "hello",
+      "quest": "SW_DialogueQuest",
+      "firstInfoId": "0x8B2",
+      "_comment": "Greetings by rank tier (SW_Rank = rank level - 1). Off by default: SW_HelloChance = 0, set from the Settings page.",
+      "responses": [
+        {
+          "key": "hello.senior",
+          "flags": [
+            "random"
+          ],
+          "text": {
+            "en": "Commander. All in order.",
+            "zh": "统帅。一切就绪。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Rank",
+              "op": ">=",
+              "value": 8
+            },
+            {
+              "func": "GetRandomPercent",
+              "op": "<",
+              "valueGlobal": "SW_HelloChance"
+            }
+          ]
+        },
+        {
+          "key": "hello.officer",
+          "flags": [
+            "random"
+          ],
+          "text": {
+            "en": "Good day, Commander.",
+            "zh": "统帅好。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Rank",
+              "op": ">=",
+              "value": 5
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Rank",
+              "op": "<=",
+              "value": 7
+            },
+            {
+              "func": "GetRandomPercent",
+              "op": "<",
+              "valueGlobal": "SW_HelloChance"
+            }
+          ]
+        },
+        {
+          "key": "hello.soldier",
+          "flags": [
+            "random"
+          ],
+          "text": {
+            "en": "Commander!",
+            "zh": "统帅！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Rank",
+              "op": "<=",
+              "value": 4
+            },
+            {
+              "func": "GetRandomPercent",
+              "op": "<",
+              "valueGlobal": "SW_HelloChance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_NotJoinedTopic",
+      "id": "0x8B5",
+      "quest": "SW_DialogueQuest",
+      "branch": {
+        "edid": "SW_NotJoinedBranch",
+        "id": "0x8B6"
+      },
+      "prompt": {
+        "en": "[Warband] Have you heard of the Prussia?",
+        "zh": "【战团】听说过普鲁士战团吗？"
+      },
+      "firstInfoId": "0x8B7",
+      "responses": [
+        {
+          "key": "notJoined.serana",
+          "text": {
+            "en": "The Prussia? Hard not to, with your lot drilling outside every inn in Skyrim. And yes, I know about the Chief of Staff's chair you keep dusting for me. Keep it for now - I've had a few thousand years of practice at making people wait.",
+            "zh": "普鲁士战团？想没听说过都难——你的人在天际每家旅店门口操练。还有，我知道你一直给我留着总参谋长的位子，天天擦得锃亮。先替我留着吧，让人等这件事，我练了好几千年了。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_ID_Serana",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 0
             }
           ]
         }

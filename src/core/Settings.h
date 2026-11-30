@@ -10,6 +10,7 @@ namespace SW
         std::string rankScheme{ "A" };   // A = modern, B = Imperial Legion, C = Prussian
         bool        debugLog{ false };
         bool        devTools{ false };   // registers the Developer Tools page and runs spike helpers
+        int         helloChance{ 0 };    // unvoiced greetings: chance in percent (0 = off), written to GLOB SW_HelloChance
 
         [[nodiscard]] static Settings& Get();
 

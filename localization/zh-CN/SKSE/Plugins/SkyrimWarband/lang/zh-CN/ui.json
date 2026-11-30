@@ -242,5 +242,9 @@
   "cand.tag.nearby": "在附近",
   "cand.inWarband": "已在团中",
   "cand.count": "显示 {n} / 共 {total} 人。",
-  "cand.bio": "游戏中入团。来源：{plugin}。"
+  "cand.bio": "游戏中入团。来源：{plugin}。",
+  "settings.helloChance": "问候（无语音）",
+  "settings.helloChance.help": "战团成员按军衔向你简短问候的概率。问候没有配音（仅字幕）。0% = 关闭。",
+  "profile.inCombat": "战斗中",
+  "profile.health": "生命值"
 }

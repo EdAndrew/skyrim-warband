@@ -242,5 +242,9 @@
   "cand.tag.nearby": "nearby",
   "cand.inWarband": "in the warband",
   "cand.count": "{n} shown of {total}.",
-  "cand.bio": "Enlisted in game. Source: {plugin}."
+  "cand.bio": "Enlisted in game. Source: {plugin}.",
+  "settings.helloChance": "Greetings (unvoiced)",
+  "settings.helloChance.help": "Chance that a warband member greets you with a short line by rank. The greetings are unvoiced (subtitle only). 0 % = off.",
+  "profile.inCombat": "In combat",
+  "profile.health": "Health"
 }
