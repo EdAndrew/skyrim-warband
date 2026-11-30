@@ -1,0 +1,116 @@
+{
+  "_comment": "Content of the '[Warband] Report your post.' dialogue. A reply has two parts: (1) a post introduction chosen by the speaker's current post (SW_Post rank = posts.json num), generated from post and unit names; (2) a personal line chosen by the speaker's identity faction. Edit the texts here, then run tools/esp/gen_report_dialogue.py.",
+  "introTemplate": {
+    "en": "{title}, reporting, Commander.",
+    "zh": "{title}，向统帅报到！"
+  },
+  "introOverrides": {
+    "admin.president": {
+      "en": "President of the Council",
+      "zh": "行政院长"
+    },
+    "staff.chief": {
+      "en": "Chief of Staff",
+      "zh": "总参谋长"
+    },
+    "staff.seniorOfficer": {
+      "en": "Senior Staff Officer",
+      "zh": "总参谋部高级参谋"
+    },
+    "chancery.secretary": {
+      "en": "Confidential Secretary of the Chancery",
+      "zh": "行政办公厅机要秘书"
+    },
+    "regiment.commander": {
+      "en": "Commander of the 1st Regiment",
+      "zh": "第一军团长"
+    },
+    "regiment.surgeon": {
+      "en": "Chief Field Surgeon of the 1st Regiment",
+      "zh": "第一军团首席战地军医"
+    },
+    "dragonguard.leader": {
+      "en": "Leader of the Dragonblood Guard",
+      "zh": "龙血重装卫队长"
+    },
+    "detachment.attache": {
+      "en": "Attaché to Jorrvaskr",
+      "zh": "驻月瓦斯卡武官"
+    },
+    "reserve.reservist": {
+      "en": "Reservist",
+      "zh": "预备役队员"
+    }
+  },
+  "roleSuffixZh": {
+    "melee": "近战位",
+    "healer": "治疗位",
+    "mage": "战斗法师",
+    "ranged": "远程弓手"
+  },
+  "unassigned": {
+    "en": "No post at the moment - awaiting orders from Personnel.",
+    "zh": "暂无岗位，听候人事部分配。"
+  },
+  "persona": [
+    {
+      "identity": "SW_ID_Recorder",
+      "en": "Recorder here. Your name is on the first page of the roster, Commander - and that page will never change. Give me the next order; I will record every word.",
+      "zh": "记录者在此。名册第一页写的是您，团长——这一页我永远不会改。新的调令请交给我，我会一字不差地记下来。"
+    },
+    {
+      "identity": "SW_ID_Aniya",
+      "en": "Aniya, at your service. Today's minutes are copied out and waiting at your right hand - the usual place.",
+      "zh": "安妮亚向团长问好。今天的会议纪要已经誊好了，放在您右手边——还是老位置。"
+    },
+    {
+      "identity": "SW_ID_Sofia",
+      "en": "Sofia here! I've collected every rumour in the Bannered Mare... they may smell a little of mead, though.",
+      "zh": "索菲亚到！母马横幅最新的风声我都记着呢，就是……可能掺了点蜜酒味儿。"
+    },
+    {
+      "identity": "SW_ID_Ashe",
+      "en": "Ashe. Ready at any moment - I only need your word.",
+      "zh": "艾希在此。随时待命——只差您一句命令。"
+    },
+    {
+      "identity": "SW_ID_Lydia",
+      "en": "Lydia. I used to carry your burdens; now I carry your shield. The oath hasn't changed - only the weight.",
+      "zh": "莱迪亚。以前我替您扛行李，现在我替您扛盾——誓言没变，只是担子换了个名字。"
+    },
+    {
+      "identity": "SW_ID_Neisa",
+      "en": "Neisa! Call me when it's time to charge - one of me is enough.",
+      "zh": "奈莎！冲锋的时候叫上我——一个人也够了。"
+    },
+    {
+      "identity": "SW_ID_Aphrodelyn",
+      "en": "Aphrodelyn. Leave the flank to me - my scales are harder than any shield.",
+      "zh": "阿芙。侧翼交给我，我的鳞甲比任何盾牌都硬。"
+    },
+    {
+      "identity": "SW_ID_Onean",
+      "en": "Onean. That wound healed nicely, Commander - but please stop drinking healing potions like mead.",
+      "zh": "奥妮安。团长，上次那道伤口愈合得不错——但请别再把治疗药水当蜜酒喝。"
+    },
+    {
+      "identity": "SW_ID_Auri",
+      "en": "Auri, at your service. By the Green Pact, my arrows only find those who deserve them.",
+      "zh": "奥璃，向团长致意。绿色契约在上，我的箭只射该射的人。"
+    },
+    {
+      "identity": "SW_ID_Altair",
+      "en": "Altair. All is well with the Companions... and about the mead ration, I'd like to request one more cup.",
+      "zh": "阿泰尔。战友团那边一切安好……另外，关于蜜酒配额，我想再申请一杯。"
+    },
+    {
+      "identity": "SW_ID_Yuki",
+      "en": "Yuki's back, nya! Nothing suspicious tonight - can I have my tin of fish now?",
+      "zh": "由希回来了喵！今晚没有可疑的人——罐头可以发了吗？"
+    }
+  ],
+  "personaFallback": {
+    "en": "Awaiting your orders, Commander.",
+    "zh": "随时听候吩咐，统帅。"
+  }
+}

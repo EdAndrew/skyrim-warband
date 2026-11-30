@@ -48,6 +48,8 @@ BOOK: EDID, OBND 12 zero bytes, FULL (STRINGS), MODL model path (e.g. Clutter\Bo
 
 Hello / Goodbye / Idle topics: DIAL without FULL and without BNAM (no branch), DATA = 00 07 4F 00 for Hello (category 7 = misc, subtype 0x4F as written by the SE CK; vanilla Skyrim.esm uses 0x49), SNAM 'HELO' / 'GBYE' (0x4E) / 'IDLE' (0x5E). The engine picks Hello lines when an NPC greets the player; gate them with GetRandomPercent < global and set INFO flag random (ENAM 0x02). INFO ENAM flags: 0x01 goodbye, 0x02 random, 0x04 say once, 0x20 random end, 0x40 invisible continue.
 
+Two-part replies (e.g. part 1 chosen by one condition set, part 2 by another): give the part-1 INFOs flag invisibleContinue and a TCLT (linked topic) subrecord right after CNAM, pointing to a second custom topic in the same branch (BNAM = same DLBR, no DLBR of its own). The engine plays the linked topic's first matching INFO without showing a menu. Layout verified against Aniya Follower.esp (SE CK). Generator: response field linkTo + flags ["invisibleContinue"], topic field branchRef.
+
 These layouts were taken from CK-made records already on disk (Skyrim.esm, CK-made follower mods such as Follower Neisa.esp) instead of a new CK specimen - any CK-made plugin is a valid specimen.
 
 SEQ file (Data/SEQ/<Plugin>.seq): array of uint32 formIDs of start-game-enabled quests that contain dialogue. Generate it whenever such a quest is added or removed.

@@ -454,6 +454,37 @@ namespace SW::UI::Pages
             ImGuiMCP::TreePop();
         }
 
+        // Members in the warband without a post: listed under the tree so they can be selected and reassigned.
+        void RenderUnassigned(const G::Model& a_model)
+        {
+            std::vector<const Member*> list;
+            for (const auto& m : a_model.roster.members) {
+                if (m.status == MemberStatus::Active && !m.isPlayer && !a_model.posts.PostOf(m.id)) {
+                    list.push_back(&m);
+                }
+            }
+            std::ranges::stable_sort(list, [&](const Member* a, const Member* b) { return a_model.ranks.EtiquetteLess(*a, *b); });
+            const auto label = L10n::Format("org.unassignedList", { { "n", std::to_string(list.size()) } });
+            if (!ImGuiMCP::TreeNodeEx((label + "##unassigned").c_str(), ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen | ImGuiMCP::ImGuiTreeNodeFlags_SpanAvailWidth)) {
+                return;
+            }
+            if (list.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("org.unassignedNone"));
+            }
+            for (const auto* m : list) {
+                ImGuiMCP::ImGuiTreeNodeFlags flags = ImGuiMCP::ImGuiTreeNodeFlags_Leaf | ImGuiMCP::ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiMCP::ImGuiTreeNodeFlags_SpanAvailWidth;
+                if (m->id == selectedMember) {
+                    flags |= ImGuiMCP::ImGuiTreeNodeFlags_Selected;
+                }
+                const auto text = MemberName(*m) + "  " + RankText(a_model, *m);
+                ImGuiMCP::TreeNodeEx((text + "##un." + m->id).c_str(), flags);
+                if (ImGuiMCP::IsItemClicked()) {
+                    Select(m->id);
+                }
+            }
+            ImGuiMCP::TreePop();
+        }
+
         bool Prepare(std::shared_ptr<const G::Model>& a_model, std::shared_ptr<const G::RuntimeSnapshot>& a_runtime)
         {
             G::Warband::Get().RequestRefresh();
@@ -490,6 +521,7 @@ namespace SW::UI::Pages
             if (const auto* root = model->posts.Root()) {
                 RenderUnit(*model, *root, 0);
             }
+            RenderUnassigned(*model);
             ImGuiMCP::TableNextColumn();
             RenderProfile(*model, runtime.get());
             ImGuiMCP::EndTable();

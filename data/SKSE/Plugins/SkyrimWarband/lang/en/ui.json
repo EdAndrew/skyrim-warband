@@ -224,5 +224,7 @@
   "cmd.info.displaces": "{member} leaves the post and becomes unassigned.",
   "cmd.info.notArrived": "{member} has not joined yet: shown as not arrived until she joins.",
   "cmd.info.takesUpPost": "She takes up her post {post}.",
-  "cmd.info.postVacated": "Her post becomes vacant."
+  "cmd.info.postVacated": "Her post becomes vacant.",
+  "org.unassignedList": "Unassigned ({n})",
+  "org.unassignedNone": "Nobody is waiting for a post."
 }

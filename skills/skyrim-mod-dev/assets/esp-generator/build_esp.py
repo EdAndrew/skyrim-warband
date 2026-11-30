@@ -2,7 +2,8 @@
 """Generate a Skyrim SE plugin (ESP/ESL), its SEQ file and STRINGS files from a JSON spec - no Creation Kit.
 
 Supported records: GLOB, FACT, BOOK, QUST (start-game-enabled dialogue quest), DLBR (top-level branch),
-DIAL (custom topic, hello / goodbye / idle), INFO (responses with CTDA conditions, chained through PNAM; flags).
+DIAL (custom topic, hello / goodbye / idle; topics can share a branch via branchRef), INFO (responses with CTDA
+conditions, chained through PNAM; flags; linkTo -> TCLT, e.g. with invisibleContinue for a two-part reply).
 Conditions: GetInFaction, GetFactionRank, GetGlobalValue, GetRandomPercent; compare to a value or to a global. Layout verified field by field against
 Creation Kit 1.6.1378.1 output. Extend with new record types using the specimen method
 (see references/esp-generation.md).
@@ -106,9 +107,10 @@ class Spec:
         for t in spec.get("topics", []):
             self.register(t)
             if t.get("kind", "custom") == "custom":
-                if "branch" not in t:
-                    die(f"topic {t['edid']}: custom topics need a branch")
-                self.register(t["branch"])
+                if "branch" not in t and "branchRef" not in t:
+                    die(f"topic {t['edid']}: custom topics need a branch (or branchRef to another topic's branch)")
+                if "branch" in t:
+                    self.register(t["branch"])
             first = int(t.get("firstInfoId", "0"), 16)
             for i, r in enumerate(t["responses"]):
                 if "id" not in r:
@@ -240,6 +242,8 @@ def build(raw_spec, lang):
             body += sub("PNAM", struct.pack("<I", previous))   # chain = response order
             previous = info_id
             body += sub("CNAM", b"\0")
+            if "linkTo" in r:   # TCLT: topic that follows this response (with invisibleContinue it plays without player input)
+                body += sub("TCLT", struct.pack("<I", spec.fid(r["linkTo"])))
             body += sub("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, bytes(4), 1, bytes(3), 0, 1, bytes(3)))
             body += sub("NAM1", text("ilstrings", r["text"]))
             body += sub("NAM2", b"\0") + sub("NAM3", b"\0")
@@ -255,13 +259,13 @@ def build(raw_spec, lang):
             body += sub("FULL", text("strings", t["prompt"]))
         body += sub("PNAM", struct.pack("<f", float(t.get("priority", 50))))
         if kind == "custom":
-            body += sub("BNAM", struct.pack("<I", spec.fid(t["branch"]["edid"])))
+            body += sub("BNAM", struct.pack("<I", spec.fid(t["branch"]["edid"] if "branch" in t else t["branchRef"])))
         body += sub("QNAM", struct.pack("<I", qid))
         body += sub("DATA", struct.pack("<BBH", 0, category, subtype)) + sub("SNAM", snam)
         body += sub("TIFC", struct.pack("<I", len(t["responses"])))
         dials += record("DIAL", tid, body) + group(tid, 7, infos)
         Counter.records += 1
-        if kind == "custom":
+        if kind == "custom" and "branch" in t:
             bid = spec.fid(t["branch"]["edid"])
             bbody = sub("EDID", zstr(t["branch"]["edid"])) + sub("QNAM", struct.pack("<I", qid))
             bbody += sub("TNAM", struct.pack("<I", 0)) + sub("DNAM", struct.pack("<I", 1)) + sub("SNAM", struct.pack("<I", tid))

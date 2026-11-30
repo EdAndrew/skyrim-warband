@@ -224,5 +224,7 @@
   "cmd.info.displaces": "{member}将离岗，转为待分配。",
   "cmd.info.notArrived": "{member}尚未入团：入团前显示为未到岗。",
   "cmd.info.takesUpPost": "入团后到岗：{post}。",
-  "cmd.info.postVacated": "她的岗位将空出。"
+  "cmd.info.postVacated": "她的岗位将空出。",
+  "org.unassignedList": "待分配（{n}）",
+  "org.unassignedNone": "目前没有待分配的成员。"
 }

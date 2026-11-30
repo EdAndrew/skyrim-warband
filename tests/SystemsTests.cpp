@@ -92,7 +92,7 @@ TEST_CASE("The default preset loads without errors", "[preset]")
         CHECK(std::ranges::count(roster.assignments, m.id, &Assignment::member) <= 1);
     }
 }
-TEST_CASE("Post numbers are unique and personal dialogue lines match them", "[preset][dialogue]")
+TEST_CASE("Report dialogue: one introduction per post, personal lines by identity", "[preset][dialogue]")
 {
     ValidationReport report;
     const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
@@ -104,33 +104,40 @@ TEST_CASE("Post numbers are unique and personal dialogue lines match them", "[pr
         CHECK(nums.insert(p.num).second);
     }
 
-    std::ifstream  file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
-    const auto     spec = nlohmann::json::parse(file);
-    int            personal = 0;
-    for (const auto& r : spec["topics"][0]["responses"]) {
-        if (!r.contains("post")) {
-            continue;
-        }
-        ++personal;
-        const auto* post = roster.FindPost(r["post"].get<std::string>());
-        REQUIRE(post);
-        bool found = false;
+    std::ifstream file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
+    const auto    spec = nlohmann::json::parse(file);
+    const auto&   intro = spec["topics"][0];
+    const auto&   persona = spec["topics"][1];
+    REQUIRE(intro["edid"] == "SW_ReportTopic");
+    REQUIRE(persona["edid"] == "SW_ReportPersona");
+
+    // every post except the Commander's has an introduction checking its number; plus the unassigned fallback last
+    std::set<int> covered;
+    for (const auto& r : intro["responses"]) {
+        CHECK(r["linkTo"] == "SW_ReportPersona");
         for (const auto& c : r["conditions"]) {
-            if (c["func"] == "GetFactionRank" && c["form"] == "SW_Post") {
+            if (c["form"] == "SW_Post") {
+                const auto* post = roster.FindPost(r["post"].get<std::string>());
+                REQUIRE(post);
                 CHECK(c["value"].get<int>() == post->num);
-                found = true;
+                covered.insert(post->num);
             }
         }
-        CHECK(found);
-        // the member whose identity faction is used holds that post in the preset
-        const auto identity = r["conditions"][1]["form"].get<std::string>();
-        const auto holder = std::ranges::find_if(roster.members, [&](const Member& m) { return m.identityFaction == identity; });
-        REQUIRE(holder != roster.members.end());
-        const auto a = std::ranges::find(roster.assignments, holder->id, &Assignment::member);
-        REQUIRE(a != roster.assignments.end());
-        CHECK(a->post == post->id);
     }
-    CHECK(personal == 11);
+    for (const auto& p : roster.posts) {
+        if (p.grade != PostGrade::Supreme) {
+            CHECK(covered.contains(p.num));
+        }
+    }
+    CHECK(intro["responses"].back()["key"] == "intro.unassigned");
+
+    // personal lines: one per identity faction of the preset, generic last
+    int identities = 0;
+    for (const auto& m : roster.members) {
+        identities += m.identityFaction.empty() ? 0 : 1;
+    }
+    CHECK(static_cast<int>(persona["responses"].size()) == identities + 1);
+    CHECK(persona["responses"].back()["key"] == "persona.generic");
 }
 
 TEST_CASE("V13 duplicate post numbers are rejected", "[validation]")
