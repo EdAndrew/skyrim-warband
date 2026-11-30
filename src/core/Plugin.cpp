@@ -1,5 +1,6 @@
 #include "core/Settings.h"
 #include "game/BaseFormFactions.h"
+#include "game/Spikes.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
 #include "ui/UI.h"
@@ -12,6 +13,9 @@ namespace
         case SKSE::MessagingInterface::kDataLoaded:
             logger::info("Game data loaded");
             SW::Game::Warband::Get().OnDataLoaded();
+            if (SW::Settings::Get().devTools) {
+                SW::Spikes::InstallCrosshairWatcher();
+            }
             if (SW::Settings::Get().devTools) {
                 SW::Game::BaseFormFactions::RunSpikeInjection("data loaded");
             }
@@ -48,6 +52,9 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
     SW::L10n::Apply(settings.language);
 
     SW::Game::Warband::Get().Load();
+    if (settings.devTools) {
+        SW::Spikes::InstallCoSave();
+    }
 
     SKSE::GetMessagingInterface()->RegisterListener(OnMessage);
     SW::UI::Register();
