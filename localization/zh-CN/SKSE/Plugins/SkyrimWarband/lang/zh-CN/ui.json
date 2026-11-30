@@ -231,8 +231,8 @@
   "cand.target": "最近准星对准的 NPC",
   "cand.targetAgo": "{s} 秒前。先用准星对准 NPC，再按 F1，可直接让她入团。",
   "cand.targetHint": "提示：先用准星对准一名 NPC 再按 F1，她会出现在这里，可直接入团。",
-  "cand.title": "可招募随从与 MOD 新增的唯一 NPC",
-  "cand.filter": "按名字或插件筛选",
+  "cand.title": "随从与 MOD 新增的 NPC",
+  "cand.filter": "筛选：名字（英文或游戏语言）、插件",
   "cand.followersOnly": "只看随从",
   "cand.femaleOnly": "只看女性",
   "cand.col.race": "种族",
@@ -242,5 +242,6 @@
   "cand.tag.nearby": "在附近",
   "cand.inWarband": "已在团中",
   "cand.count": "显示 {n} / 共 {total} 人。",
-  "cand.bio": "游戏中入团。来源：{plugin}。"
+  "cand.bio": "游戏中入团。来源：{plugin}。",
+  "cand.all": "所有具名 NPC"
 }

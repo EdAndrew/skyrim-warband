@@ -2,6 +2,9 @@
 
 #include <unordered_set>
 
+#include "core/Json.h"
+#include "core/Paths.h"
+
 namespace SW::Game::Candidates
 {
     namespace
@@ -25,6 +28,28 @@ namespace SW::Game::Candidates
             std::string lower(a_name);
             std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return std::ranges::find(kBase, lower) != std::end(kBase) || lower.starts_with("cc");
+        }
+
+        // ------------------------------------------------------------ English names of base-game NPCs
+        // Non-English installs usually overwrite *_english.STRINGS with translated copies, so the names come from
+        // names/base_en.json (generated from the vanilla BSA by tools/l10n/build_base_names.py).
+        const std::unordered_map<std::string, std::string>& EnglishIndex()
+        {
+            static const auto index = [] {
+                std::unordered_map<std::string, std::string> out;
+                if (auto doc = Json::Read(Paths::DataDir() / "names" / "base_en.json"); doc && doc->contains("names")) {
+                    for (const auto& [form, name] : (*doc)["names"].items()) {
+                        if (name.is_string()) {
+                            std::string key = form;
+                            std::ranges::transform(key, key.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                            out.emplace(std::move(key), name.get<std::string>());
+                        }
+                    }
+                }
+                logger::info("Candidates: {} English base-game names loaded", out.size());
+                return out;
+            }();
+            return index;
         }
 
         bool InFollowerFaction(RE::TESNPC* a_npc, RE::TESFaction* a_potential, RE::TESFaction* a_current)
@@ -52,6 +77,13 @@ namespace SW::Game::Candidates
             c.localId = a_npc->GetLocalFormID();
             c.form = std::format("{}|0x{:06X}", c.plugin, c.localId);
             c.name = name;
+            {
+                std::string key = c.form;
+                std::ranges::transform(key, key.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                if (const auto it = EnglishIndex().find(key); it != EnglishIndex().end()) {
+                    c.englishName = it->second;
+                }
+            }
             c.race = a_npc->race && a_npc->race->GetName() ? a_npc->race->GetName() : "";
             c.female = a_npc->IsFemale();
             c.unique = a_npc->IsUnique();
@@ -109,7 +141,7 @@ namespace SW::Game::Candidates
                     continue;
                 }
                 auto c = Describe(npc, potential, currentF);
-                if (!c || !(c->follower || c->modDefined)) {
+                if (!c) {
                     continue;
                 }
                 c->nearby = loaded.contains(npc);
@@ -122,8 +154,9 @@ namespace SW::Game::Candidates
                 return a.name < b.name;
             });
             list->scannedAtMs = NowMs();
-            logger::info("Candidates: {} unique NPCs ({} in follower factions)", list->items.size(),
-                std::ranges::count_if(list->items, [](const Candidate& c) { return c.follower; }));
+            logger::info("Candidates: {} unique named NPCs ({} in follower factions, {} from mods)", list->items.size(),
+                std::ranges::count_if(list->items, [](const Candidate& c) { return c.follower; }),
+                std::ranges::count_if(list->items, [](const Candidate& c) { return c.modDefined; }));
             std::atomic_store(&current, std::shared_ptr<const List>(std::move(list)));
         }
     }

@@ -231,8 +231,8 @@
   "cand.target": "Last NPC under the crosshair",
   "cand.targetAgo": "{s} s ago. Look at an NPC, then press F1 to enlist her directly.",
   "cand.targetHint": "Tip: look at an NPC, then press F1 - she appears here and can be enlisted directly.",
-  "cand.title": "Unique NPCs from follower factions and mods",
-  "cand.filter": "Filter by name or plugin",
+  "cand.title": "Followers and NPCs added by mods",
+  "cand.filter": "Filter: name (English or game language), plugin",
   "cand.followersOnly": "Followers only",
   "cand.femaleOnly": "Women only",
   "cand.col.race": "Race",
@@ -242,5 +242,6 @@
   "cand.tag.nearby": "nearby",
   "cand.inWarband": "in the warband",
   "cand.count": "{n} shown of {total}.",
-  "cand.bio": "Enlisted in game. Source: {plugin}."
+  "cand.bio": "Enlisted in game. Source: {plugin}.",
+  "cand.all": "All named NPCs"
 }

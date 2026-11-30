@@ -10,6 +10,7 @@ namespace SW::Game::Candidates
         std::string   plugin;
         std::uint32_t localId{ 0 };
         std::string   name;      // display name in the current game language
+        std::string   englishName;  // English name (from the base game's English strings) when the game is not in English
         std::string   race;
         bool          female{ false };
         bool          unique{ false };
@@ -24,7 +25,7 @@ namespace SW::Game::Candidates
         long long              scannedAtMs{ 0 };
     };
 
-    // Unique named NPCs of playable races that are followers or come from mods. Excludes the player.
+    // All unique named NPCs of playable races (flags tell followers / mod-defined apart). Excludes the player.
     void                                      RequestScan();  // UI thread, throttled; runs on the main thread
     [[nodiscard]] std::shared_ptr<const List> Get();
 

@@ -663,12 +663,13 @@ namespace SW::UI::Pages
         char candidateFilter[64] = "";
         bool candidatesFollowersOnly = false;
         bool candidatesFemaleOnly = true;
+        bool candidatesAll = false;   // all named NPCs, not only followers and mod NPCs
 
         // Member id from a display name: ASCII letters/digits only, lower case; falls back to the form id.
         std::string MakeId(const G::Model& a_model, const G::Candidates::Candidate& a_c)
         {
             std::string id;
-            for (const char ch : a_c.name) {
+            for (const char ch : a_c.englishName.empty() ? a_c.name : a_c.englishName) {
                 if (std::isalnum(static_cast<unsigned char>(ch)) && static_cast<unsigned char>(ch) < 128) {
                     id += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
                 }
@@ -705,6 +706,10 @@ namespace SW::UI::Pages
             ImGuiMCP::TableNextRow();
             ImGuiMCP::TableNextColumn();
             ImGuiMCP::Text("%s", a_c.name.c_str());
+            if (!a_c.englishName.empty() && a_c.englishName != a_c.name) {
+                ImGuiMCP::SameLine();
+                ImGuiMCP::TextDisabled("%s", a_c.englishName.c_str());
+            }
             ImGuiMCP::TableNextColumn();
             ImGuiMCP::Text("%s", a_c.race.c_str());
             ImGuiMCP::TableNextColumn();
@@ -770,6 +775,8 @@ namespace SW::UI::Pages
         ImGuiMCP::Checkbox(L10n::Label("cand.followersOnly", "candF").c_str(), &candidatesFollowersOnly);
         ImGuiMCP::SameLine();
         ImGuiMCP::Checkbox(L10n::Label("cand.femaleOnly", "candW").c_str(), &candidatesFemaleOnly);
+        ImGuiMCP::SameLine();
+        ImGuiMCP::Checkbox(L10n::Label("cand.all", "candA").c_str(), &candidatesAll);
 
         std::string filter = candidateFilter;
         std::ranges::transform(filter, filter.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -784,10 +791,11 @@ namespace SW::UI::Pages
             ImGuiMCP::TableSetupColumn("");
             ImGuiMCP::TableHeadersRow();
             for (const auto& c : list->items) {
+                if (!candidatesAll && !c.follower && !c.modDefined) continue;
                 if (candidatesFollowersOnly && !c.follower) continue;
                 if (candidatesFemaleOnly && !c.female) continue;
                 if (!filter.empty()) {
-                    auto hay = c.name + " " + c.plugin;
+                    auto hay = c.name + " " + c.englishName + " " + c.plugin + " " + c.form;
                     std::ranges::transform(hay, hay.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
                     if (hay.find(filter) == std::string::npos) continue;
                 }
