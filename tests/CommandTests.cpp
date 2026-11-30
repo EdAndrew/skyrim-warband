@@ -14,131 +14,134 @@ namespace
 
     struct World
     {
-        Roster         preset;
-        PromotionRules rules;
-        WarbandState   state;
+        Roster       preset;
+        WarbandState state;
 
         World()
         {
             ValidationReport report;
             preset = Data::LoadPreset(Tests::DataDir(), "default", report);
-            rules = Data::LoadPromotionRules(Tests::DataDir(), report);
             REQUIRE(report.Count(Severity::Error) == 0);
-            state = InitialState(preset, GameDate{ 10.0f, 201, 7, 1 }, "default", "0.1.0");
+            state = InitialState(preset, GameDate{ 10.0f, 201, 7, 1 }, "default", "0.2.0");
         }
 
-        CommandResult Run(const Command& a_cmd, GameDate a_day = kDay) { return Execute(state, preset, rules, a_cmd, a_day); }
+        CommandResult Run(const Command& a_cmd) { return Execute(state, preset, a_cmd, kDay); }
 
         Roster View()
         {
             ValidationReport report;
             return Compose(preset, state, report);
         }
+
+        std::string PostOf(std::string_view m) const
+        {
+            const auto it = std::ranges::find(state.assignments, m, &Assignment::member);
+            return it == state.assignments.end() ? std::string{} : it->post;
+        }
+
+        std::string RankOf(std::string_view m) const
+        {
+            const auto it = std::ranges::find(state.grants, m, &RankGrant::member);
+            return it == state.grants.end() ? std::string{} : it->rank;
+        }
     };
-
-    const Assignment* Find(const WarbandState& s, std::string_view m, std::string_view p)
-    {
-        const auto it = std::ranges::find_if(s.assignments, [&](const Assignment& a) { return a.member == m && a.post == p; });
-        return it == s.assignments.end() ? nullptr : &*it;
-    }
 }
 
-TEST_CASE("Rules load from rank/promotion.json", "[commands]")
-{
-    World w;
-    CHECK(w.rules.minDaysInRank.at("R4") == 30);
-    CHECK(w.rules.maxByCommand == "R12");
-}
-
-TEST_CASE("SetMode: Sofia acting -> formal director, order No. 2", "[commands][hr]")
+TEST_CASE("Assign to a post held by a designate: transfer, order No. 2", "[commands]")
 {
     World      w;
-    const auto r = w.Run(SetModeCmd{ "sofia", "intel.head", AssignmentMode::Formal });
+    const auto r = w.Run(AssignCmd{ "ashe", "squad2.melee" });
     REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.warn.underRanked"));  // R8 in an R9-R11 post: warned, not blocked
     CHECK(r.orderNumber == 2);
-    CHECK(Find(w.state, "sofia", "intel.head")->mode == AssignmentMode::Formal);
-    CHECK(w.state.postHistory.back().change == ChangeKind::ModeChanged);
-    CHECK(w.state.orders.back().kind == OrderKind::SetMode);
-}
-
-TEST_CASE("Appoint into a primary post transfers the member", "[commands][hr]")
-{
-    World w;
-    // Ashe from First Squad leader to Second Squad melee (Lydia keeps leading the Second Squad)
-    const auto r = w.Run(AppointCmd{ "ashe", "squad2.melee", AssignmentMode::Formal });
-    REQUIRE(r.Ok());
     CHECK(r.kind == OrderKind::Transfer);
-    CHECK(r.Has("cmd.warn.overRanked"));  // major in a soldier post
-    CHECK(Find(w.state, "ashe", "squad1.leader") == nullptr);
-    CHECK(Find(w.state, "ashe", "squad2.melee")->primary);
-    const auto& h = w.state.postHistory;
-    REQUIRE(h.size() >= 2);
-    CHECK(h[h.size() - 2].change == ChangeKind::Dismissed);
-    CHECK(h.back().change == ChangeKind::Transferred);
+    CHECK(w.PostOf("ashe") == "squad2.melee");
+    CHECK(w.PostOf("reverie").empty());
+    CHECK(r.Has("cmd.info.displaces"));
+    CHECK(w.RankOf("ashe") == "R9");
 
     const auto view = w.View();
-    RankSystem ranks(view);
-    PostSystem posts(view, ranks);
+    PostSystem posts(view);
     CHECK(posts.GradeOf("ashe") == PostGrade::Soldier);
-    CHECK(ranks.RankOf("ashe")->code == "R9");  // rank untouched by a personnel command
+    CHECK(posts.HoldersOf("squad1.leader").empty());
 }
 
-TEST_CASE("Appoint validation errors", "[commands][hr]")
+TEST_CASE("Assign to an occupied post moves the holder to unassigned", "[commands]")
+{
+    World      w;
+    const auto r = w.Run(AssignCmd{ "yuki", "intel.head" });
+    REQUIRE(r.Ok());
+    CHECK(r.Has("cmd.info.displaces"));
+    CHECK(w.PostOf("yuki") == "intel.head");
+    CHECK(w.PostOf("sofia").empty());
+}
+
+TEST_CASE("Assign: errors and the Commander's seat", "[commands]")
 {
     World w;
-    CHECK(w.Run(AppointCmd{ "nobody", "intel.head" }).Has("cmd.err.unknownMember"));
-    CHECK(w.Run(AppointCmd{ "sofia", "nowhere" }).Has("cmd.err.unknownPost"));
-    CHECK(w.Run(AppointCmd{ "yuki", "intel.head" }).Has("cmd.err.postFull"));
-    CHECK(w.Run(AppointCmd{ "sofia", "intel.head", AssignmentMode::Acting }).Has("cmd.err.alreadyHolds"));
-    CHECK(w.Run(AppointCmd{ "valerica", "squad3.ranged" }).Has("cmd.err.notActive"));  // designate member cannot be appointed in post
-    CHECK(w.Run(AppointCmd{ "valerica", "squad3.ranged", AssignmentMode::Designate }).Ok());
-    CHECK(w.state.orders.size() == 2);  // only the successful one issued an order
+    CHECK(w.Run(AssignCmd{ "nobody", "intel.head" }).Has("cmd.err.unknownMember"));
+    CHECK(w.Run(AssignCmd{ "sofia", "nowhere" }).Has("cmd.err.unknownPost"));
+    CHECK(w.Run(AssignCmd{ "sofia", "intel.head" }).Has("cmd.err.alreadyHolds"));
+    CHECK(w.Run(AssignCmd{ "sofia", "hq.commander" }).Has("cmd.err.commanderSeat"));
+    CHECK(w.state.orders.size() == 1);
 }
 
-TEST_CASE("Concurrent post on a full post is only a warning", "[commands][hr]")
+TEST_CASE("Assigning a member who has not joined is allowed (not arrived)", "[commands]")
 {
     World      w;
-    const auto r = w.Run(AppointCmd{ "lydia", "intel.scout", AssignmentMode::Concurrent });
+    const auto r = w.Run(AssignCmd{ "valerica", "admin.president" });
     REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.warn.postFull"));
-    CHECK_FALSE(Find(w.state, "lydia", "intel.scout")->primary);
-    CHECK(Find(w.state, "lydia", "squad2.leader")->primary);  // primary untouched
-}
-
-TEST_CASE("Dismiss the only post leaves the member unassigned", "[commands][hr]")
-{
-    World      w;
-    const auto r = w.Run(DismissCmd{ "auri", "squad1.ranged" });
-    REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.info.becomesUnassigned"));
+    CHECK(r.Has("cmd.info.notArrived"));
     const auto view = w.View();
-    RankSystem ranks(view);
-    PostSystem posts(view, ranks);
-    CHECK(posts.GradeOf("auri") == PostGrade::Unassigned);
-    CHECK(w.Run(DismissCmd{ "auri", "squad1.ranged" }).Has("cmd.err.notHolding"));
+    PostSystem posts(view);
+    CHECK_FALSE(posts.InPost(*posts.PostOf("valerica")));
 }
 
-TEST_CASE("SetMode rules for primary and secondary posts", "[commands][hr]")
+TEST_CASE("Unassign leaves the member unassigned", "[commands]")
 {
     World w;
-    CHECK(w.Run(SetModeCmd{ "sofia", "intel.head", AssignmentMode::Concurrent }).Has("cmd.err.primaryNotConcurrent"));
-    CHECK(w.Run(SetModeCmd{ "sofia", "logistics.chestKeeper", AssignmentMode::Formal }).Has("cmd.err.secondaryMustBeConcurrent"));
-    CHECK(w.Run(SetModeCmd{ "sofia", "intel.head", AssignmentMode::Acting }).Has("cmd.err.sameMode"));
+    REQUIRE(w.Run(UnassignCmd{ "auri" }).Ok());
+    CHECK(w.PostOf("auri").empty());
+    CHECK(w.Run(UnassignCmd{ "auri" }).Has("cmd.err.noPost"));
+    CHECK(w.Run(UnassignCmd{ "commander" }).Has("cmd.err.commander"));
 }
 
-TEST_CASE("Enlist a designated member confirms her designated posts", "[commands][hr]")
+TEST_CASE("Set rank: any rank up or down, remove, R13 reserved", "[commands]")
+{
+    World w;
+    auto  up = w.Run(SetRankCmd{ "auri", "R10" });
+    REQUIRE(up.Ok());
+    CHECK(up.kind == OrderKind::Promote);
+    auto down = w.Run(SetRankCmd{ "auri", "R2" });
+    REQUIRE(down.Ok());
+    CHECK(down.kind == OrderKind::Demote);
+    CHECK(w.RankOf("auri") == "R2");
+    CHECK(w.Run(SetRankCmd{ "auri", "R2" }).Has("cmd.err.sameRank"));
+    CHECK(w.Run(SetRankCmd{ "auri", "R13" }).Has("cmd.err.supremeOnly"));
+    CHECK(w.Run(SetRankCmd{ "auri", "R99" }).Has("cmd.err.unknownRank"));
+    auto first = w.Run(SetRankCmd{ "toccata", "R1" });
+    REQUIRE(first.Ok());
+    CHECK(first.kind == OrderKind::GrantRank);
+    auto revoke = w.Run(SetRankCmd{ "toccata", "" });
+    REQUIRE(revoke.Ok());
+    CHECK(revoke.kind == OrderKind::RevokeRank);
+    CHECK(w.RankOf("toccata").empty());
+    CHECK(w.state.rankHistory.back().change == ChangeKind::Revoked);
+}
+
+TEST_CASE("Enlist: designated member takes up her post", "[commands]")
 {
     World      w;
     const auto r = w.Run(EnlistCmd{ "serana" });
     REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.info.designatedConfirmed"));
+    CHECK(r.Has("cmd.info.takesUpPost"));
     CHECK(w.state.FindMember("serana")->status == MemberStatus::Active);
-    CHECK(Find(w.state, "serana", "staff.chief")->mode == AssignmentMode::Formal);
+    const auto view = w.View();
+    PostSystem posts(view);
+    CHECK(posts.InPost(*posts.PostOf("serana")));
     CHECK(w.Run(EnlistCmd{ "serana" }).Has("cmd.err.alreadyActive"));
 }
 
-TEST_CASE("Enlist a new member from outside the preset", "[commands][hr]")
+TEST_CASE("Enlist a new member from outside the preset", "[commands]")
 {
     World  w;
     Member lucia;
@@ -146,114 +149,39 @@ TEST_CASE("Enlist a new member from outside the preset", "[commands][hr]")
     lucia.name = "Lucia";
     lucia.forms.push_back({ "Skyrim.esm", 0x0001A6A5 });
     REQUIRE(w.Run(EnlistCmd{ "", lucia }).Ok());
-    CHECK(w.state.extraMembers.size() == 1);
-    CHECK(w.Run(AppointCmd{ "lucia", "squad3.healer" }).Ok());
-    CHECK(w.Run(GrantRankCmd{ "lucia", "R1" }).Ok());
+    CHECK(w.Run(AssignCmd{ "lucia", "squad3.healer" }).Ok());
+    CHECK(w.Run(SetRankCmd{ "lucia", "R1" }).Ok());
     lucia.id = "sofia";
     CHECK(w.Run(EnlistCmd{ "", lucia }).Has("cmd.err.idTaken"));
 }
 
-TEST_CASE("Discharge vacates posts, keeps rank and history", "[commands][hr]")
+TEST_CASE("Discharge vacates the post, keeps the rank; rejoin possible", "[commands]")
 {
-    World      w;
-    const auto r = w.Run(DischargeCmd{ "onean" });
-    REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.info.postsVacated"));
+    World w;
+    REQUIRE(w.Run(DischargeCmd{ "onean" }).Ok());
     CHECK(w.state.FindMember("onean")->status == MemberStatus::Left);
-    CHECK(std::ranges::none_of(w.state.assignments, [](const Assignment& a) { return a.member == "onean"; }));
-    CHECK(std::ranges::any_of(w.state.grants, [](const RankGrant& g) { return g.member == "onean"; }));
+    CHECK(w.PostOf("onean").empty());
+    CHECK_FALSE(w.RankOf("onean").empty());
     CHECK(w.Run(DischargeCmd{ "commander" }).Has("cmd.err.commander"));
-    CHECK(w.Run(AppointCmd{ "onean", "regiment.surgeon" }).Has("cmd.err.memberLeft"));
-    CHECK(w.Run(EnlistCmd{ "onean" }).Ok());  // can rejoin
+    CHECK(w.Run(AssignCmd{ "onean", "regiment.surgeon" }).Has("cmd.err.memberLeft"));
+    CHECK(w.Run(EnlistCmd{ "onean" }).Ok());
 }
 
-TEST_CASE("Grant rank: first grant, change, limits", "[commands][rnk]")
-{
-    World w;
-    CHECK(w.Run(GrantRankCmd{ "toccata", "R1" }).Ok());
-    CHECK(w.state.rankHistory.back().from.empty());
-    CHECK(w.Run(GrantRankCmd{ "toccata", "R1" }).Has("cmd.err.sameRank"));
-    CHECK(w.Run(GrantRankCmd{ "toccata", "R13" }).Has("cmd.err.aboveMax"));
-    CHECK(w.Run(GrantRankCmd{ "toccata", "R99" }).Has("cmd.err.unknownRank"));
-    const auto r = w.Run(GrantRankCmd{ "altair", "R10", RankType::Honorary });
-    REQUIRE(r.Ok());
-    CHECK(w.state.rankHistory.back().from == "R9");
-    // a regular rank cannot be changed by granting: promotion rules apply
-    CHECK(w.Run(GrantRankCmd{ "auri", "R6" }).Has("cmd.err.hasRankUsePromote"));
-    CHECK(w.Run(GrantRankCmd{ "auri", "R1" }).Has("cmd.err.hasRankUsePromote"));
-    CHECK(w.Run(GrantRankCmd{ "toccata", "R2", RankType::Honorary }).Has("cmd.err.hasRankUsePromote"));  // regular stays regular
-    CHECK(w.Run(GrantRankCmd{ "brelyna", "R2", RankType::Honorary }).Ok());   // unranked: honorary first ...
-    CHECK(w.Run(GrantRankCmd{ "brelyna", "R1" }).Ok());                        // ... then a regular rank is still possible
-}
-
-TEST_CASE("Skipping ranks by promotion needs special approval", "[commands][rnk]")
-{
-    World w;
-    CHECK(w.Run(PromoteCmd{ "auri", "R6" }, GameDate{ 500.0f, 202, 0, 1 }).Has("cmd.err.skipNeedsSpecial"));
-    CHECK(w.Run(PromoteCmd{ "auri", "R6", true }).Ok());
-}
-
-TEST_CASE("Promotion needs time in rank unless specially approved", "[commands][rnk]")
-{
-    World w;  // grants since day 10; Auri R4 needs 30 days
-    auto  early = w.Run(PromoteCmd{ "auri", "R5" }, GameDate{ 20.0f, 201, 7, 11 });
-    CHECK(early.Has("cmd.err.notEligible"));
-    CHECK(w.Run(PromoteCmd{ "auri", "R5" }, GameDate{ 40.0f, 201, 8, 1 }).Ok());
-    CHECK(w.state.rankHistory.back().change == ChangeKind::Promoted);
-    CHECK(w.Run(PromoteCmd{ "auri", "R7" }, GameDate{ 200.0f, 202, 0, 1 }).Has("cmd.err.skipNeedsSpecial"));
-    CHECK(w.Run(PromoteCmd{ "auri", "R7", true }, GameDate{ 41.0f, 201, 8, 2 }).Ok());  // special approval skips both
-    CHECK(w.Run(PromoteCmd{ "auri", "R6" }).Has("cmd.err.notHigher"));
-}
-
-TEST_CASE("Promotion limits: honorary, unranked, R13", "[commands][rnk]")
-{
-    World w;
-    CHECK(w.Run(PromoteCmd{ "altair", "R10", true }).Has("cmd.err.honorary"));
-    CHECK(w.Run(PromoteCmd{ "toccata", "R2", true }).Has("cmd.err.noRankYet"));
-    CHECK(w.Run(PromoteCmd{ "recorder", "R13", true }).Has("cmd.err.aboveMax"));
-}
-
-TEST_CASE("Promotion above the post range suggests a transfer", "[commands][rnk]")
-{
-    World      w;  // Lydia R7 leads a squad (R7-R8)
-    const auto r = w.Run(PromoteCmd{ "lydia", "R9", true });
-    REQUIRE(r.Ok());
-    CHECK(r.Has("cmd.warn.considerTransfer"));
-}
-
-TEST_CASE("Promotion list", "[commands][rnk]")
+TEST_CASE("Check previews without changing the state", "[commands]")
 {
     World      w;
-    const auto view = w.View();
-    const auto auri = Promotion(view, w.rules, "auri", GameDate{ 45.0f, 201, 8, 6 });
-    REQUIRE(auri);
-    CHECK(auri->current == "R4");
-    CHECK(auri->next == "R5");
-    CHECK(auri->days == 35);
-    CHECK(auri->eligible);
-    CHECK_FALSE(Promotion(view, w.rules, "auri", GameDate{ 15.0f, 201, 7, 6 })->eligible);
-    CHECK_FALSE(Promotion(view, w.rules, "altair", kDay));     // honorary
-    CHECK_FALSE(Promotion(view, w.rules, "commander", kDay));  // supreme
-    CHECK(Promotion(view, w.rules, "serana", kDay)->next.empty());  // already at R12
-}
-
-TEST_CASE("Squad template gaps", "[commands][hr]")
-{
-    World      w;
-    const auto view = w.View();
-    const auto gaps1 = SquadGaps(view, "squad1");
-    REQUIRE(gaps1.size() == 1);
-    CHECK(gaps1[0].role == Role::Mage);
-    CHECK(gaps1[0].designate == "khione");
-    CHECK(SquadGaps(view, "squad3").size() == 4);
-    CHECK(SquadGaps(view, "intel").empty());  // not a squad
+    const auto before = w.state;
+    const auto r = Check(w.state, w.preset, AssignCmd{ "ashe", "squad3.melee" }, kDay);
+    CHECK(r.Ok());
+    CHECK(r.orderNumber == 2);
+    CHECK(w.state == before);
 }
 
 TEST_CASE("Commands survive a co-save round trip", "[commands]")
 {
     World w;
-    REQUIRE(w.Run(SetModeCmd{ "sofia", "intel.head", AssignmentMode::Formal }).Ok());
-    REQUIRE(w.Run(PromoteCmd{ "auri", "R5", true }).Ok());
+    REQUIRE(w.Run(AssignCmd{ "ashe", "squad3.melee" }).Ok());
+    REQUIRE(w.Run(SetRankCmd{ "auri", "R5" }).Ok());
     WarbandState     back;
     ValidationReport report;
     REQUIRE(Data::Decode(Data::Encode(w.state), back, report) == Data::DecodeResult::Ok);

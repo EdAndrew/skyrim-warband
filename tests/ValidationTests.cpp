@@ -11,8 +11,7 @@ TEST_CASE("A valid fixture produces no errors", "[validation]")
     ValidationReport report;
     const auto       roster = fx.Build(report);
     CHECK(report.Count(Severity::Error) == 0);
-    CHECK(roster.members.size() == 3);
-    CHECK(roster.FindPost("dept.head")->range.min == 9);
+    CHECK(roster.members.size() == 4);
 }
 
 TEST_CASE("V01 missing document is reported", "[validation]")
@@ -22,7 +21,7 @@ TEST_CASE("V01 missing document is reported", "[validation]")
     const auto roster = Data::Build({ &fx.ladder, nullptr, &fx.units, &fx.posts, &fx.assignments, &fx.grants }, report);
     CHECK(report.Has("V01"));
     CHECK(roster.members.empty());
-    CHECK(roster.assignments.empty());  // V03: every assignment refers to an unknown member
+    CHECK(roster.assignments.empty());
 }
 
 TEST_CASE("V02 duplicate ids keep the first record", "[validation]")
@@ -45,7 +44,7 @@ TEST_CASE("V03 dangling references are dropped", "[validation]")
     ValidationReport report;
     const auto       roster = fx.Build(report);
     CHECK(report.Count(Severity::Error) == 4);
-    CHECK(roster.assignments.size() == 2);
+    CHECK(roster.assignments.size() == 3);
     CHECK(roster.grants.size() == 2);
     CHECK(roster.FindPost("orphan") == nullptr);
 }
@@ -60,7 +59,6 @@ TEST_CASE("V04 cycles and extra roots are repaired", "[validation]")
     const auto       roster = fx.Build(report);
     CHECK(report.Has("V04"));
     CHECK(roster.FindUnit("root2")->parent == "hq");
-    // after repair every unit reaches the root without looping
     for (const auto& unit : roster.units) {
         int         steps = 0;
         std::string current = unit.parent;
@@ -82,15 +80,14 @@ TEST_CASE("V05 invalid form references are reported", "[validation]")
     CHECK(roster.FindMember("a")->forms.size() == 1);
 }
 
-TEST_CASE("V06 a second primary post becomes concurrent", "[validation]")
+TEST_CASE("V06 one post per member: later posts are dropped", "[validation]")
 {
     Tests::Fixture fx;
     fx.assignments["assignments"].push_back({ { "member", "a" }, { "post", "dept.clerk" } });
     ValidationReport report;
     const auto       roster = fx.Build(report);
     CHECK(report.Has("V06"));
-    CHECK(roster.assignments.back().mode == AssignmentMode::Concurrent);
-    CHECK_FALSE(roster.assignments.back().primary);
+    CHECK(roster.assignments.size() == 3);
 }
 
 TEST_CASE("V07 too many holders is a warning", "[validation]")
@@ -101,18 +98,6 @@ TEST_CASE("V07 too many holders is a warning", "[validation]")
     (void)fx.Build(report);
     CHECK(report.Has("V07"));
     CHECK(report.Count(Severity::Error) == 0);
-}
-
-TEST_CASE("V08 invalid rank ranges disable the range check", "[validation]")
-{
-    Tests::Fixture fx;
-    fx.posts["posts"][0]["rankRange"] = { "R11", "R9" };
-    fx.posts["posts"][1]["rankRange"] = { "R1", "R42" };
-    ValidationReport report;
-    const auto       roster = fx.Build(report);
-    CHECK(report.Count(Severity::Error) == 2);
-    CHECK(roster.FindPost("dept.head")->range.Empty());
-    CHECK(roster.FindPost("dept.clerk")->range.Empty());
 }
 
 TEST_CASE("V09 the last rank grant wins", "[validation]")
@@ -137,9 +122,9 @@ TEST_CASE("V10 active member without a post is informational", "[validation]")
 TEST_CASE("V11 unknown enum values fall back to defaults", "[validation]")
 {
     Tests::Fixture fx;
-    fx.assignments["assignments"][0]["mode"] = "temporary";
+    fx.posts["posts"][0]["grade"] = "galactic";
     ValidationReport report;
     const auto       roster = fx.Build(report);
     CHECK(report.Has("V11"));
-    CHECK(roster.assignments.front().mode == AssignmentMode::Formal);
+    CHECK(roster.FindPost("dept.head")->grade == PostGrade::Soldier);
 }

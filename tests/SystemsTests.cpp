@@ -7,36 +7,33 @@
 using namespace SW;
 using namespace SW::Domain;
 
-TEST_CASE("Rank fit compares the member's rank with the post range", "[posts]")
+TEST_CASE("Posts: one post per member, grade, not arrived", "[posts]")
 {
     Tests::Fixture   fx;
     ValidationReport report;
     const auto       roster = fx.Build(report);
-    RankSystem       ranks(roster);
-    PostSystem       posts(roster, ranks);
+    PostSystem       posts(roster);
 
-    CHECK(posts.FitOf(*posts.PrimaryOf("a")) == RankFit::UnderRanked);  // R8 as director (R9-R11)
-    CHECK(posts.FitOf(*posts.PrimaryOf("b")) == RankFit::OverRanked);   // R8 as clerk (R1-R7)
-    CHECK(posts.PrimaryOf("c") == nullptr);
+    CHECK(posts.PostOf("a")->post == "dept.head");
+    CHECK(posts.PostOf("c") == nullptr);
     CHECK(posts.GradeOf("c") == PostGrade::Unassigned);
     CHECK(posts.GradeOf("a") == PostGrade::Department);
+    CHECK_FALSE(posts.InPost(*posts.PostOf("d")));  // designate member holds a post but has not arrived
 }
 
-TEST_CASE("Headcount counts establishment posts recursively", "[posts]")
+TEST_CASE("Headcount: filled and not arrived", "[posts]")
 {
     Tests::Fixture fx;
     fx.posts["posts"].push_back({ { "id", "dept.extra" }, { "unit", "dept" }, { "name", "Extra" } });
     fx.posts["posts"].push_back({ { "id", "dept.side" }, { "unit", "dept" }, { "name", "Side duty" }, { "auxiliary", true } });
-    fx.assignments["assignments"].push_back({ { "member", "c" }, { "post", "dept.extra" }, { "mode", "designate" } });
     ValidationReport report;
     const auto       roster = fx.Build(report);
-    RankSystem       ranks(roster);
-    PostSystem       posts(roster, ranks);
+    PostSystem       posts(roster);
 
     const auto count = posts.CountOf("hq");
-    CHECK(count.total == 3);
+    CHECK(count.total == 4);
     CHECK(count.filled == 2);
-    CHECK(count.designated == 1);
+    CHECK(count.notArrived == 1);
     CHECK(posts.ChiefOf("dept")->id == "a");
     CHECK(posts.Root()->id == "hq");
 }
@@ -57,9 +54,10 @@ TEST_CASE("Etiquette order: rank, time in rank, join date, id", "[ranks]")
         list.push_back(&m);
     }
     std::ranges::sort(list, [&](const Member* l, const Member* r) { return ranks.EtiquetteLess(*l, *r); });
-    CHECK(list[0]->id == "c");  // highest rank
-    CHECK(list[1]->id == "b");  // same rank, earlier in rank
+    CHECK(list[0]->id == "c");
+    CHECK(list[1]->id == "b");
     CHECK(list[2]->id == "a");
+    CHECK(list[3]->id == "d");  // unranked last
     CHECK(RankSystem::TitleKey("R8", "B") == "rank.B.R8");
 }
 
@@ -68,7 +66,7 @@ TEST_CASE("The default preset loads without errors", "[preset]")
     ValidationReport report;
     const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
     for (const auto& issue : report.issues) {
-        if (issue.severity == Severity::Error) {
+        if (issue.severity == Severity::Error || issue.severity == Severity::Warning) {
             FAIL_CHECK(issue.code << " " << issue.where << ": " << issue.message);
         }
     }
@@ -76,16 +74,18 @@ TEST_CASE("The default preset loads without errors", "[preset]")
     CHECK(roster.ladder.size() == 13);
 
     RankSystem ranks(roster);
-    PostSystem posts(roster, ranks);
-    // the two cases highlighted in the requirements (docs/01 2.2.4)
-    CHECK(posts.FitOf(*posts.PrimaryOf("sofia")) == RankFit::UnderRanked);
-    CHECK(posts.FitOf(*posts.PrimaryOf("ashe")) == RankFit::OverRanked);
-    CHECK(posts.FitOf(*posts.PrimaryOf("altair")) == RankFit::OverRanked);
-    CHECK(ranks.GrantOf("altair")->type == RankType::Honorary);
-    CHECK(posts.PrimaryOf("serana")->mode == AssignmentMode::Designate);
-    CHECK(posts.GradeOf("yuki") == PostGrade::Soldier);
-    CHECK(posts.ChiefOf("hq")->id == "commander");
+    PostSystem posts(roster);
+    CHECK(posts.PostOf("sofia")->post == "intel.head");
+    CHECK(ranks.RankOf("altair")->code == "R9");
     CHECK(ranks.RankOf("serana")->code == "R12");
-    CHECK(posts.OwnCountOf("squad2").designated == 3);
+    CHECK(posts.PostOf("serana")->post == "staff.chief");
+    CHECK_FALSE(posts.InPost(*posts.PostOf("serana")));
+    CHECK(posts.ChiefOf("hq")->id == "commander");
+    CHECK(posts.ChiefOf("admin") == nullptr);     // President of the Council: vacant, the Commander commands directly
+    CHECK(posts.ChiefOf("regiment") == nullptr);  // Regiment Commander: vacant
+    CHECK(posts.OwnCountOf("squad2").notArrived == 3);
     CHECK(posts.OwnCountOf("squad2").filled == 1);
+    for (const auto& m : roster.members) {
+        CHECK(std::ranges::count(roster.assignments, m.id, &Assignment::member) <= 1);
+    }
 }

@@ -2,68 +2,55 @@
   "grants": [
     {
       "member": "commander",
-      "rank": "R13",
-      "type": "regular"
+      "rank": "R13"
     },
     {
       "member": "recorder",
-      "rank": "R10",
-      "type": "regular"
+      "rank": "R10"
     },
     {
       "member": "sofia",
-      "rank": "R8",
-      "type": "regular"
+      "rank": "R8"
     },
     {
       "member": "aniya",
-      "rank": "R8",
-      "type": "regular"
+      "rank": "R8"
     },
     {
       "member": "ashe",
-      "rank": "R9",
-      "type": "regular"
+      "rank": "R9"
     },
     {
       "member": "lydia",
-      "rank": "R7",
-      "type": "regular"
+      "rank": "R7"
     },
     {
       "member": "neisa",
-      "rank": "R7",
-      "type": "regular"
+      "rank": "R7"
     },
     {
       "member": "aphrodelyn",
-      "rank": "R7",
-      "type": "regular"
+      "rank": "R7"
     },
     {
       "member": "onean",
-      "rank": "R8",
-      "type": "regular"
+      "rank": "R8"
     },
     {
       "member": "auri",
-      "rank": "R4",
-      "type": "regular"
+      "rank": "R4"
     },
     {
       "member": "altair",
-      "rank": "R9",
-      "type": "honorary"
+      "rank": "R9"
     },
     {
       "member": "yuki",
-      "rank": "R2",
-      "type": "regular"
+      "rank": "R2"
     },
     {
       "member": "serana",
-      "rank": "R12",
-      "type": "regular"
+      "rank": "R12"
     }
   ]
 }

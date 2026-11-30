@@ -1,5 +1,7 @@
 #include "data/StateCodec.h"
 
+#include <format>
+
 #include <nlohmann/json.hpp>
 
 #include "domain/Names.h"
@@ -82,12 +84,28 @@ namespace SW::Data
         // ------------------------------------------------------------ migrations: v(n) -> v(n+1) on the raw JSON
         bool Migrate(json& a_doc, ValidationReport& a_report)
         {
-            // Add one step per schema bump, e.g. if (version == 1) { ...upgrade to 2...; version = 2; }
-            const int version = a_doc.value("schema", 0);
+            int version = a_doc.value("schema", 0);
             if (version < 1) {
                 a_report.Add(Severity::Error, "C05", "co-save", "no migration from schema " + std::to_string(version));
                 return false;
             }
+            if (version == 1) {
+                // 1 -> 2: one post per member. Keep each member's primary post, drop concurrent posts;
+                // appointment modes and rank types are no longer stored (ignored on read).
+                if (a_doc.contains("assignments") && a_doc["assignments"].is_array()) {
+                    json kept = json::array();
+                    for (const auto& a : a_doc["assignments"]) {
+                        const bool primary = a.contains("primary") && a["primary"].is_boolean() ? a["primary"].get<bool>() : a.value("mode", "") != "concurrent";
+                        if (primary) {
+                            kept.push_back(a);
+                        }
+                    }
+                    a_report.Add(Severity::Info, "C06", "co-save", std::format("migrated from schema 1: {} concurrent post(s) dropped", a_doc["assignments"].size() - kept.size()));
+                    a_doc["assignments"] = std::move(kept);
+                }
+                version = 2;
+            }
+            a_doc["schema"] = version;
             return true;
         }
     }
@@ -114,7 +132,7 @@ namespace SW::Data
 
         json assignments = json::array();
         for (const auto& a : s.assignments) {
-            json o{ { "member", a.member }, { "post", a.post }, { "mode", Names::ToName(a.mode) }, { "primary", a.primary }, { "sinceDays", a.sinceDays } };
+            json o{ { "member", a.member }, { "post", a.post }, { "sinceDays", a.sinceDays } };
             if (!a.since.empty()) o["since"] = a.since;
             assignments.push_back(o);
         }
@@ -122,7 +140,7 @@ namespace SW::Data
 
         json grants = json::array();
         for (const auto& g : s.grants) {
-            json o{ { "member", g.member }, { "rank", g.rank }, { "type", Names::ToName(g.type) }, { "sinceDays", g.sinceDays } };
+            json o{ { "member", g.member }, { "rank", g.rank }, { "sinceDays", g.sinceDays } };
             if (!g.since.empty()) o["since"] = g.since;
             grants.push_back(o);
         }
@@ -136,13 +154,13 @@ namespace SW::Data
 
         json postHistory = json::array();
         for (const auto& p : s.postHistory) {
-            postHistory.push_back({ { "order", p.order }, { "date", Date(p.date) }, { "member", p.member }, { "post", p.post }, { "mode", Names::ToName(p.mode) }, { "change", Names::ToName(p.change) } });
+            postHistory.push_back({ { "order", p.order }, { "date", Date(p.date) }, { "member", p.member }, { "post", p.post }, { "change", Names::ToName(p.change) } });
         }
         doc["postHistory"] = postHistory;
 
         json rankHistory = json::array();
         for (const auto& r : s.rankHistory) {
-            rankHistory.push_back({ { "order", r.order }, { "date", Date(r.date) }, { "member", r.member }, { "from", r.from }, { "to", r.to }, { "type", Names::ToName(r.type) }, { "change", Names::ToName(r.change) } });
+            rankHistory.push_back({ { "order", r.order }, { "date", Date(r.date) }, { "member", r.member }, { "from", r.from }, { "to", r.to }, { "change", Names::ToName(r.change) } });
         }
         doc["rankHistory"] = rankHistory;
         return doc.dump();
@@ -203,8 +221,6 @@ namespace SW::Data
                 a.post = Str(o, "post");
                 a.since = Str(o, "since");
                 a.sinceDays = Num(o, "sinceDays", -1.0f);
-                a.mode = Enum(o, "mode", Names::kAssignmentMode, AssignmentMode::Formal, a_report);
-                a.primary = Bool(o, "primary", true);
                 s.assignments.push_back(std::move(a));
             }
             for (const auto& o : Array(doc, "grants")) {
@@ -213,7 +229,6 @@ namespace SW::Data
                 g.rank = Str(o, "rank");
                 g.since = Str(o, "since");
                 g.sinceDays = Num(o, "sinceDays", -1.0f);
-                g.type = Enum(o, "type", Names::kRankType, RankType::Regular, a_report);
                 s.grants.push_back(std::move(g));
             }
             for (const auto& o : Array(doc, "orders")) {
@@ -235,7 +250,6 @@ namespace SW::Data
                 p.date = ReadDate(o.value("date", json::array()));
                 p.member = Str(o, "member");
                 p.post = Str(o, "post");
-                p.mode = Enum(o, "mode", Names::kAssignmentMode, AssignmentMode::Formal, a_report);
                 p.change = Enum(o, "change", Names::kChangeKind, ChangeKind::Initial, a_report);
                 s.postHistory.push_back(std::move(p));
             }
@@ -246,7 +260,6 @@ namespace SW::Data
                 r.member = Str(o, "member");
                 r.from = Str(o, "from");
                 r.to = Str(o, "to");
-                r.type = Enum(o, "type", Names::kRankType, RankType::Regular, a_report);
                 r.change = Enum(o, "change", Names::kChangeKind, ChangeKind::Initial, a_report);
                 s.rankHistory.push_back(std::move(r));
             }

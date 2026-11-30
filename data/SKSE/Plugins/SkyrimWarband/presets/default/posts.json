@@ -6,27 +6,9 @@
       "name": "Supreme Commander",
       "grade": "supreme",
       "role": "command",
-      "rankRange": [
-        "R13",
-        "R13"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
-    },
-    {
-      "id": "hq.shieldGuard",
-      "unit": "hq",
-      "name": "Shield Guard Captain",
-      "grade": "squad",
-      "role": "melee",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
-      "slots": 1,
-      "chief": false,
-      "order": 1
     },
     {
       "id": "admin.president",
@@ -34,10 +16,6 @@
       "name": "President of the Council",
       "grade": "council",
       "role": "command",
-      "rankRange": [
-        "R11",
-        "R12"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -48,10 +26,6 @@
       "name": "Chief of Staff",
       "grade": "council",
       "role": "staff",
-      "rankRange": [
-        "R11",
-        "R12"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -62,10 +36,6 @@
       "name": "Director",
       "grade": "department",
       "role": "staff",
-      "rankRange": [
-        "R9",
-        "R11"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -76,10 +46,6 @@
       "name": "Confidential Secretary",
       "grade": "officer",
       "role": "staff",
-      "rankRange": [
-        "R6",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -90,10 +56,6 @@
       "name": "Director",
       "grade": "department",
       "role": "staff",
-      "rankRange": [
-        "R9",
-        "R11"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -104,10 +66,6 @@
       "name": "Clerk",
       "grade": "soldier",
       "role": "clerk",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -118,28 +76,9 @@
       "name": "Storekeeper",
       "grade": "soldier",
       "role": "storekeeper",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 2
-    },
-    {
-      "id": "logistics.chestKeeper",
-      "unit": "logistics",
-      "name": "Supply Chest Keeper",
-      "grade": "soldier",
-      "role": "storekeeper",
-      "rankRange": [
-        "R1",
-        "R8"
-      ],
-      "slots": 1,
-      "chief": false,
-      "order": 3,
-      "auxiliary": true
     },
     {
       "id": "intel.head",
@@ -147,10 +86,6 @@
       "name": "Director",
       "grade": "department",
       "role": "staff",
-      "rankRange": [
-        "R9",
-        "R11"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -161,10 +96,6 @@
       "name": "Night Scout",
       "grade": "soldier",
       "role": "scout",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -175,10 +106,6 @@
       "name": "Regiment Commander",
       "grade": "council",
       "role": "command",
-      "rankRange": [
-        "R11",
-        "R12"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -189,10 +116,6 @@
       "name": "Chief Field Surgeon",
       "grade": "squad",
       "role": "healer",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -203,10 +126,6 @@
       "name": "Squad Leader",
       "grade": "squad",
       "role": "melee",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -217,10 +136,6 @@
       "name": "Melee",
       "grade": "soldier",
       "role": "melee",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -231,10 +146,6 @@
       "name": "Battle Mage",
       "grade": "soldier",
       "role": "mage",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 2
@@ -245,10 +156,6 @@
       "name": "Healer",
       "grade": "soldier",
       "role": "healer",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 3
@@ -259,10 +166,6 @@
       "name": "Archer",
       "grade": "soldier",
       "role": "ranged",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 4
@@ -273,10 +176,6 @@
       "name": "Squad Leader",
       "grade": "squad",
       "role": "melee",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -287,10 +186,6 @@
       "name": "Melee",
       "grade": "soldier",
       "role": "melee",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -301,10 +196,6 @@
       "name": "Battle Mage",
       "grade": "soldier",
       "role": "mage",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 2
@@ -315,10 +206,6 @@
       "name": "Healer",
       "grade": "soldier",
       "role": "healer",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 3
@@ -329,10 +216,6 @@
       "name": "Archer",
       "grade": "soldier",
       "role": "ranged",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 4
@@ -343,10 +226,6 @@
       "name": "Squad Leader",
       "grade": "squad",
       "role": "melee",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -357,10 +236,6 @@
       "name": "Melee",
       "grade": "soldier",
       "role": "melee",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -371,10 +246,6 @@
       "name": "Battle Mage",
       "grade": "soldier",
       "role": "mage",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 2
@@ -385,10 +256,6 @@
       "name": "Healer",
       "grade": "soldier",
       "role": "healer",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 3
@@ -399,10 +266,6 @@
       "name": "Archer",
       "grade": "soldier",
       "role": "ranged",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 4
@@ -413,10 +276,6 @@
       "name": "Guard Leader",
       "grade": "squad",
       "role": "melee",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
@@ -427,28 +286,9 @@
       "name": "Attaché to Jorrvaskr",
       "grade": "squad",
       "role": "staff",
-      "rankRange": [
-        "R7",
-        "R8"
-      ],
       "slots": 1,
       "chief": true,
       "order": 0
-    },
-    {
-      "id": "special.mascot",
-      "unit": "special",
-      "name": "Morale Mascot",
-      "grade": "soldier",
-      "role": "other",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
-      "slots": 1,
-      "chief": false,
-      "order": 0,
-      "auxiliary": true
     },
     {
       "id": "staff.seniorOfficer",
@@ -456,10 +296,6 @@
       "name": "Senior Staff Officer",
       "grade": "officer",
       "role": "staff",
-      "rankRange": [
-        "R8",
-        "R10"
-      ],
       "slots": 1,
       "chief": false,
       "order": 1
@@ -470,10 +306,6 @@
       "name": "Armourer",
       "grade": "soldier",
       "role": "other",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 1,
       "chief": false,
       "order": 4
@@ -484,10 +316,6 @@
       "name": "Reservist",
       "grade": "soldier",
       "role": "other",
-      "rankRange": [
-        "R1",
-        "R5"
-      ],
       "slots": 4,
       "chief": false,
       "order": 0,

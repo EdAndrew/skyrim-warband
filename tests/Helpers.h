@@ -10,7 +10,6 @@
 
 namespace SW::Tests
 {
-    // Repository root, passed by CMake.
     inline std::filesystem::path DataDir()
     {
         return std::filesystem::path(SW_SOURCE_DIR) / "data" / "SKSE" / "Plugins" / "SkyrimWarband";
@@ -24,20 +23,23 @@ namespace SW::Tests
             { "code": "R7", "level": 7, "category": "companyOfficer" },
             { "code": "R8", "level": 8, "category": "companyOfficer" },
             { "code": "R9", "level": 9, "category": "fieldOfficer" },
-            { "code": "R11", "level": 11, "category": "fieldOfficer" } ] })");
+            { "code": "R13", "level": 13, "category": "supreme" } ] })");
         nlohmann::json members = nlohmann::json::parse(R"({ "members": [
             { "id": "a", "name": "A", "joined": "4E201-01-01" },
             { "id": "b", "name": "B", "joined": "4E201-02-01" },
-            { "id": "c", "name": "C", "joined": "4E201-03-01" } ] })");
+            { "id": "c", "name": "C", "joined": "4E201-03-01" },
+            { "id": "d", "name": "D", "status": "designate" } ] })");
         nlohmann::json units = nlohmann::json::parse(R"({ "units": [
             { "id": "hq", "name": "HQ", "kind": "command", "parent": "" },
             { "id": "dept", "name": "Dept", "kind": "department", "parent": "hq" } ] })");
         nlohmann::json posts = nlohmann::json::parse(R"({ "posts": [
-            { "id": "dept.head", "unit": "dept", "name": "Director", "grade": "department", "rankRange": ["R9", "R11"], "chief": true },
-            { "id": "dept.clerk", "unit": "dept", "name": "Clerk", "grade": "soldier", "rankRange": ["R1", "R7"] } ] })");
+            { "id": "dept.head", "unit": "dept", "name": "Director", "grade": "department", "chief": true },
+            { "id": "dept.clerk", "unit": "dept", "name": "Clerk", "grade": "soldier" },
+            { "id": "dept.scout", "unit": "dept", "name": "Scout", "grade": "soldier" } ] })");
         nlohmann::json assignments = nlohmann::json::parse(R"({ "assignments": [
-            { "member": "a", "post": "dept.head", "mode": "acting" },
-            { "member": "b", "post": "dept.clerk" } ] })");
+            { "member": "a", "post": "dept.head" },
+            { "member": "b", "post": "dept.clerk" },
+            { "member": "d", "post": "dept.scout" } ] })");
         nlohmann::json grants = nlohmann::json::parse(R"({ "grants": [
             { "member": "a", "rank": "R8" },
             { "member": "b", "rank": "R8" } ] })");

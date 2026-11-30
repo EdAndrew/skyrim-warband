@@ -84,11 +84,9 @@ namespace SW::Game
         }
         logger::info("Preset 'default' {}: {} members, {} units, {} posts, {} assignments, {} rank grants, {} ranks", _presetVersion,
             _preset.members.size(), _preset.units.size(), _preset.posts.size(), _preset.assignments.size(), _preset.grants.size(), _preset.ladder.size());
-        _rules = Data::LoadPromotionRules(Paths::DataDir(), report);
         LogReport(report);
         // Until a save is loaded the panel shows the preset itself.
         auto model = std::make_shared<Model>(_preset, std::move(report));
-        model->rules = _rules;
         model->preset = _preset;
         std::atomic_store(&_model, std::shared_ptr<const Model>(std::move(model)));
     }
@@ -114,7 +112,6 @@ namespace SW::Game
             LogReport(report);
         }
         auto model = std::make_shared<Model>(std::move(roster), std::move(report), std::move(a_state), a_hasState);
-        model->rules = _rules;
         model->preset = _preset;
         std::atomic_store(&_model, std::shared_ptr<const Model>(std::move(model)));
     }
@@ -126,7 +123,7 @@ namespace SW::Game
                 logger::warn("Command ignored: no save loaded");
                 return;
             }
-            const auto result = Domain::Execute(_state, _preset, _rules, command, Today());
+            const auto result = Domain::Execute(_state, _preset, command, Today());
             Publish(_state, true);
             const auto model = GetModel();
             if (!result.Ok()) {

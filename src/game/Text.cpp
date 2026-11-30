@@ -43,7 +43,7 @@ namespace SW::Game::Text
         // Resolves an order / issue argument to display text.
         std::string ArgValue(const Model& a_model, const std::string& a_key, const std::string& a_value)
         {
-            if (a_key == "member") {
+            if (a_key == "member" || a_key == "displaced") {
                 return MemberName(a_model, a_value);
             }
             if (a_key == "post" || a_key == "fromPost") {
@@ -54,9 +54,6 @@ namespace SW::Game::Text
             }
             if (a_key == "mode" || a_key == "fromMode") {
                 return L10n::T("mode." + a_value);
-            }
-            if (a_key == "type") {
-                return L10n::T("rankType." + a_value);
             }
             if (a_key == "members" && !a_value.empty() && !std::isdigit(static_cast<unsigned char>(a_value[0]))) {
                 std::string out;
@@ -138,8 +135,10 @@ namespace SW::Game::Text
     std::string OrderText(const Model& a_model, OrderKind a_kind, const Args& a_args)
     {
         auto text = L10n::Format("order." + std::string(Names::ToName(a_kind)), Resolve(a_model, a_args));
-        if (std::ranges::any_of(a_args, [](const auto& p) { return p.first == "special"; })) {
-            text += L10n::T("order.special");
+        for (const auto& [k, v] : a_args) {
+            if (k == "displaced") {
+                text += L10n::Format("order.displaced", { { "member", MemberName(a_model, v) } });
+            }
         }
         return text;
     }

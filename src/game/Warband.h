@@ -54,11 +54,10 @@ namespace SW::Game
         Domain::PostSystem       posts;
         Domain::WarbandState     state;     // empty before a save is loaded
         bool                     hasState{ false };
-        Domain::PromotionRules   rules;
         Domain::Roster           preset;    // preset structure, needed for command previews
 
         explicit Model(Domain::Roster a_roster, Domain::ValidationReport a_report, Domain::WarbandState a_state = {}, bool a_hasState = false) :
-            roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster, ranks), state(std::move(a_state)), hasState(a_hasState) {}
+            roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster), state(std::move(a_state)), hasState(a_hasState) {}
         Model(const Model&) = delete;
         Model& operator=(const Model&) = delete;
     };
@@ -96,7 +95,6 @@ namespace SW::Game
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load
-        Domain::PromotionRules                  _rules;
         std::string                             _presetVersion;
         Domain::WarbandState                    _state;               // main thread only
         bool                                    _stateLoaded{ false };  // a record was read from the co-save

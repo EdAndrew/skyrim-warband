@@ -2,201 +2,107 @@
   "assignments": [
     {
       "member": "commander",
-      "post": "hq.commander",
-      "mode": "formal",
-      "primary": true
-    },
-    {
-      "member": "commander",
-      "post": "admin.president",
-      "mode": "concurrent",
-      "primary": false
-    },
-    {
-      "member": "commander",
-      "post": "regiment.commander",
-      "mode": "concurrent",
-      "primary": false
+      "post": "hq.commander"
     },
     {
       "member": "serana",
-      "post": "staff.chief",
-      "mode": "designate",
-      "primary": true
+      "post": "staff.chief"
     },
     {
       "member": "recorder",
-      "post": "personnel.head",
-      "mode": "formal",
-      "primary": true
+      "post": "personnel.head"
     },
     {
       "member": "aniya",
-      "post": "chancery.secretary",
-      "mode": "formal",
-      "primary": true
+      "post": "chancery.secretary"
     },
     {
       "member": "sofia",
-      "post": "intel.head",
-      "mode": "acting",
-      "primary": true
-    },
-    {
-      "member": "sofia",
-      "post": "logistics.chestKeeper",
-      "mode": "concurrent",
-      "primary": false
+      "post": "intel.head"
     },
     {
       "member": "ashe",
-      "post": "squad1.leader",
-      "mode": "formal",
-      "primary": true
+      "post": "squad1.leader"
     },
     {
       "member": "lydia",
-      "post": "squad2.leader",
-      "mode": "formal",
-      "primary": true
-    },
-    {
-      "member": "lydia",
-      "post": "hq.shieldGuard",
-      "mode": "concurrent",
-      "primary": false
+      "post": "squad2.leader"
     },
     {
       "member": "neisa",
-      "post": "squad3.leader",
-      "mode": "formal",
-      "primary": true
+      "post": "squad3.leader"
     },
     {
       "member": "aphrodelyn",
-      "post": "dragonguard.leader",
-      "mode": "formal",
-      "primary": true
-    },
-    {
-      "member": "aphrodelyn",
-      "post": "squad1.melee",
-      "mode": "concurrent",
-      "primary": false
+      "post": "dragonguard.leader"
     },
     {
       "member": "onean",
-      "post": "regiment.surgeon",
-      "mode": "formal",
-      "primary": true
-    },
-    {
-      "member": "onean",
-      "post": "squad1.healer",
-      "mode": "concurrent",
-      "primary": false
+      "post": "regiment.surgeon"
     },
     {
       "member": "auri",
-      "post": "squad1.ranged",
-      "mode": "formal",
-      "primary": true
+      "post": "squad1.ranged"
     },
     {
       "member": "khione",
-      "post": "squad1.mage",
-      "mode": "designate",
-      "primary": true
+      "post": "squad1.mage"
     },
     {
       "member": "altair",
-      "post": "detachment.attache",
-      "mode": "formal",
-      "primary": true
+      "post": "detachment.attache"
     },
     {
       "member": "yuki",
-      "post": "intel.scout",
-      "mode": "formal",
-      "primary": true
-    },
-    {
-      "member": "yuki",
-      "post": "special.mascot",
-      "mode": "concurrent",
-      "primary": false
+      "post": "intel.scout"
     },
     {
       "member": "lenora",
-      "post": "logistics.head",
-      "mode": "designate",
-      "primary": true
+      "post": "logistics.head"
     },
     {
       "member": "astara",
-      "post": "logistics.clerk",
-      "mode": "designate",
-      "primary": true
+      "post": "logistics.clerk"
     },
     {
       "member": "nena",
-      "post": "logistics.storekeeper",
-      "mode": "designate",
-      "primary": true
+      "post": "logistics.storekeeper"
     },
     {
       "member": "valerica",
-      "post": "staff.seniorOfficer",
-      "mode": "designate",
-      "primary": true
+      "post": "staff.seniorOfficer"
     },
     {
       "member": "remiel",
-      "post": "logistics.armourer",
-      "mode": "designate",
-      "primary": true
+      "post": "logistics.armourer"
     },
     {
       "member": "reverie",
-      "post": "squad2.melee",
-      "mode": "designate",
-      "primary": true
+      "post": "squad2.melee"
     },
     {
       "member": "celyria",
-      "post": "squad2.mage",
-      "mode": "designate",
-      "primary": true
+      "post": "squad2.mage"
     },
     {
       "member": "victoria",
-      "post": "squad2.ranged",
-      "mode": "designate",
-      "primary": true
+      "post": "squad2.ranged"
     },
     {
       "member": "jordis",
-      "post": "squad3.melee",
-      "mode": "designate",
-      "primary": true
+      "post": "squad3.melee"
     },
     {
       "member": "secunda",
-      "post": "squad3.mage",
-      "mode": "designate",
-      "primary": true
+      "post": "squad3.mage"
     },
     {
       "member": "brelyna",
-      "post": "reserve.reservist",
-      "mode": "formal",
-      "primary": true
+      "post": "reserve.reservist"
     },
     {
       "member": "toccata",
-      "post": "reserve.reservist",
-      "mode": "formal",
-      "primary": true
+      "post": "reserve.reservist"
     }
   ]
 }

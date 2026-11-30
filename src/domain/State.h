@@ -24,9 +24,10 @@ namespace SW::Domain
         friend bool operator==(const GameDate&, const GameDate&) = default;
     };
 
-    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, MergePreset, Custom };
+    // SetMode is kept only to display orders from saves made before the simplification.
+    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom };
     enum class OrderStatus { InForce, Revoked, Draft };
-    enum class ChangeKind { Initial, Appointed, Transferred, Dismissed, ModeChanged, Granted, Promoted, Revoked };
+    enum class ChangeKind { Initial, Appointed, Transferred, Dismissed, ModeChanged, Granted, Promoted, Demoted, Revoked };
 
     struct Order
     {
@@ -41,12 +42,11 @@ namespace SW::Domain
 
     struct PostRecord  // post history (HR-04)
     {
-        int            order{ 0 };
-        GameDate       date;
-        std::string    member;
-        std::string    post;
-        AssignmentMode mode{ AssignmentMode::Formal };
-        ChangeKind     change{ ChangeKind::Initial };
+        int         order{ 0 };
+        GameDate    date;
+        std::string member;
+        std::string post;
+        ChangeKind  change{ ChangeKind::Initial };
 
         friend bool operator==(const PostRecord&, const PostRecord&) = default;
     };
@@ -58,7 +58,6 @@ namespace SW::Domain
         std::string member;
         std::string from;
         std::string to;
-        RankType    type{ RankType::Regular };
         ChangeKind  change{ ChangeKind::Initial };
 
         friend bool operator==(const RankRecord&, const RankRecord&) = default;
@@ -76,7 +75,7 @@ namespace SW::Domain
 
     struct WarbandState
     {
-        static constexpr int kSchemaVersion = 1;
+        static constexpr int kSchemaVersion = 2;  // 2: one post per member, no appointment modes / rank types
 
         int                      schemaVersion{ kSchemaVersion };
         std::string              presetId;

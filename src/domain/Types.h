@@ -1,7 +1,7 @@
 #pragma once
 
-// Domain types shared by the post system and the rank system.
-// This layer must not depend on the game (RE/SKSE), SMF or JSON so it can be unit tested.
+// Domain types. Simplified model (2026-11-30): one post per member, posts and ranks are independent
+// labels without rules between them. This layer must not depend on the game, SMF or JSON.
 
 #include <cstdint>
 #include <optional>
@@ -18,10 +18,7 @@ namespace SW::Domain
     enum class UnitKind { Command, Council, Department, Regiment, Squad, Detachment };
     enum class PostGrade : std::uint8_t { Unassigned = 0, Soldier, Officer, Squad, Department, Council, Supreme };
     enum class Role { Command, Staff, Melee, Mage, Healer, Ranged, Scout, Clerk, Storekeeper, Other };
-    enum class AssignmentMode { Formal, Acting, Concurrent, Designate };  // appointed / acting / concurrent / designate
-    enum class RankType { Regular, Brevet, Honorary };
     enum class RankCategory { Enlisted, Nco, CompanyOfficer, FieldOfficer, General, Supreme };
-    enum class RankFit { Fit, UnderRanked, OverRanked, Unranked };  // derived, never saved
 
     struct Member
     {
@@ -51,38 +48,26 @@ namespace SW::Domain
         int         order{ 0 };
     };
 
-    struct RankRange
-    {
-        std::string minCode;  // e.g. "R9"; empty = no requirement
-        std::string maxCode;
-        int         min{ 0 };  // resolved levels, 0 = no requirement
-        int         max{ 0 };
-
-        [[nodiscard]] bool Empty() const { return min == 0 && max == 0; }
-    };
-
     struct Post
     {
         std::string id;
         std::string unit;
         std::string name;
-        PostGrade   grade{ PostGrade::Soldier };
+        PostGrade   grade{ PostGrade::Soldier };  // drives generic dialogue only
         Role        role{ Role::Other };
-        RankRange   range;
         int         slots{ 1 };
         bool        chief{ false };
-        bool        auxiliary{ false };  // honorary / side duty, not counted in the establishment
+        bool        auxiliary{ false };  // not counted in the establishment (e.g. reserve)
         int         order{ 0 };
     };
 
+    // A member holds at most one post. A member who has not joined yet can hold a post ("not arrived").
     struct Assignment
     {
-        std::string    member;
-        std::string    post;
-        std::string    since;           // display date from the preset (free text)
-        float          sinceDays{ -1.0f };  // game days passed when it took effect (-1 = unknown)
-        AssignmentMode mode{ AssignmentMode::Formal };
-        bool           primary{ true };
+        std::string member;
+        std::string post;
+        std::string since;               // display date from the preset (free text)
+        float       sinceDays{ -1.0f };  // game days passed when it took effect (-1 = unknown)
 
         friend bool operator==(const Assignment&, const Assignment&) = default;
     };
@@ -99,8 +84,7 @@ namespace SW::Domain
         std::string member;
         std::string rank;
         std::string since;               // display date from the preset (free text)
-        float       sinceDays{ -1.0f };  // game days passed when granted (-1 = unknown); time in rank
-        RankType    type{ RankType::Regular };
+        float       sinceDays{ -1.0f };  // game days passed when granted (-1 = unknown)
 
         friend bool operator==(const RankGrant&, const RankGrant&) = default;
     };

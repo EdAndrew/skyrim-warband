@@ -4,9 +4,8 @@
 
 namespace SW::Domain
 {
-    PostSystem::PostSystem(const Roster& a_roster, const IRankQuery& a_ranks) :
-        _roster(&a_roster),
-        _ranks(&a_ranks)
+    PostSystem::PostSystem(const Roster& a_roster) :
+        _roster(&a_roster)
     {}
 
     const Unit* PostSystem::Root() const
@@ -48,6 +47,12 @@ namespace SW::Domain
         return result;
     }
 
+    bool PostSystem::InPost(const Assignment& a_assignment) const
+    {
+        const auto* member = _roster->FindMember(a_assignment.member);
+        return member && member->status == MemberStatus::Active;
+    }
+
     std::vector<const Assignment*> PostSystem::HoldersOf(std::string_view a_post) const
     {
         std::vector<const Assignment*> result;
@@ -56,26 +61,14 @@ namespace SW::Domain
                 result.push_back(&a);
             }
         }
-        std::ranges::stable_sort(result, {}, [](const Assignment* a) { return a->mode == AssignmentMode::Designate; });
+        std::ranges::stable_sort(result, [&](const Assignment* a, const Assignment* b) { return InPost(*a) && !InPost(*b); });
         return result;
     }
 
-    std::vector<const Assignment*> PostSystem::AssignmentsOf(std::string_view a_member) const
+    const Assignment* PostSystem::PostOf(std::string_view a_member) const
     {
-        std::vector<const Assignment*> result;
         for (const auto& a : _roster->assignments) {
             if (a.member == a_member) {
-                result.push_back(&a);
-            }
-        }
-        std::ranges::stable_sort(result, {}, [](const Assignment* a) { return !a->primary; });
-        return result;
-    }
-
-    const Assignment* PostSystem::PrimaryOf(std::string_view a_member) const
-    {
-        for (const auto& a : _roster->assignments) {
-            if (a.member == a_member && a.primary) {
                 return &a;
             }
         }
@@ -95,18 +88,6 @@ namespace SW::Domain
         return nullptr;
     }
 
-    Headcount PostSystem::CountOf(std::string_view a_unit) const
-    {
-        Headcount count = OwnCountOf(a_unit);
-        for (const auto* child : Children(a_unit)) {
-            const auto sub = CountOf(child->id);
-            count.filled += sub.filled;
-            count.designated += sub.designated;
-            count.total += sub.total;
-        }
-        return count;
-    }
-
     Headcount PostSystem::OwnCountOf(std::string_view a_unit) const
     {
         Headcount count;
@@ -116,49 +97,35 @@ namespace SW::Domain
             }
             ++count.total;
             bool filled = false;
-            bool designated = false;
+            bool pending = false;
             for (const auto* holder : HoldersOf(post->id)) {
-                if (holder->mode == AssignmentMode::Designate) {
-                    designated = true;
-                } else {
-                    filled = true;
-                }
+                (InPost(*holder) ? filled : pending) = true;
             }
             if (filled) {
                 ++count.filled;
-            } else if (designated) {
-                ++count.designated;
+            } else if (pending) {
+                ++count.notArrived;
             }
         }
         return count;
     }
 
-    RankFit PostSystem::FitOf(const Assignment& a_assignment) const
+    Headcount PostSystem::CountOf(std::string_view a_unit) const
     {
-        const auto* post = _roster->FindPost(a_assignment.post);
-        const auto  level = _ranks->LevelOf(a_assignment.member);
-        if (!level) {
-            return RankFit::Unranked;
+        Headcount count = OwnCountOf(a_unit);
+        for (const auto* child : Children(a_unit)) {
+            const auto sub = CountOf(child->id);
+            count.filled += sub.filled;
+            count.notArrived += sub.notArrived;
+            count.total += sub.total;
         }
-        if (!post || post->range.Empty()) {
-            return RankFit::Fit;
-        }
-        if (*level < post->range.min) {
-            return RankFit::UnderRanked;
-        }
-        if (*level > post->range.max) {
-            return RankFit::OverRanked;
-        }
-        return RankFit::Fit;
+        return count;
     }
 
     PostGrade PostSystem::GradeOf(std::string_view a_member) const
     {
-        const auto* primary = PrimaryOf(a_member);
-        if (!primary) {
-            return PostGrade::Unassigned;
-        }
-        const auto* post = _roster->FindPost(primary->post);
+        const auto* a = PostOf(a_member);
+        const auto* post = a ? _roster->FindPost(a->post) : nullptr;
         return post ? post->grade : PostGrade::Unassigned;
     }
 }

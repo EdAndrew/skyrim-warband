@@ -9,7 +9,7 @@
 #include "domain/Types.h"
 
 // Stable lower-camel names for enums. Used by the JSON files and as localization key suffixes
-// (e.g. "mode." + ToName(AssignmentMode::Acting) -> "mode.acting").
+// (e.g. "status." + ToName(MemberStatus::Left) -> "status.left").
 namespace SW::Domain::Names
 {
     template <class E, std::size_t N>
@@ -52,17 +52,6 @@ namespace SW::Domain::Names
         { "storekeeper", Role::Storekeeper },
         { "other", Role::Other },
     } };
-    inline constexpr Table<AssignmentMode, 4> kAssignmentMode{ {
-        { "formal", AssignmentMode::Formal },
-        { "acting", AssignmentMode::Acting },
-        { "concurrent", AssignmentMode::Concurrent },
-        { "designate", AssignmentMode::Designate },
-    } };
-    inline constexpr Table<RankType, 3> kRankType{ {
-        { "regular", RankType::Regular },
-        { "brevet", RankType::Brevet },
-        { "honorary", RankType::Honorary },
-    } };
     inline constexpr Table<RankCategory, 6> kRankCategory{ {
         { "enlisted", RankCategory::Enlisted },
         { "nco", RankCategory::Nco },
@@ -71,14 +60,8 @@ namespace SW::Domain::Names
         { "general", RankCategory::General },
         { "supreme", RankCategory::Supreme },
     } };
-    inline constexpr Table<RankFit, 4> kRankFit{ {
-        { "fit", RankFit::Fit },
-        { "underRanked", RankFit::UnderRanked },
-        { "overRanked", RankFit::OverRanked },
-        { "unranked", RankFit::Unranked },
-    } };
 
-    inline constexpr Table<OrderKind, 11> kOrderKind{ {
+    inline constexpr Table<OrderKind, 13> kOrderKind{ {
         { "founding", OrderKind::Founding },
         { "appoint", OrderKind::Appoint },
         { "transfer", OrderKind::Transfer },
@@ -88,6 +71,8 @@ namespace SW::Domain::Names
         { "discharge", OrderKind::Discharge },
         { "grantRank", OrderKind::GrantRank },
         { "promote", OrderKind::Promote },
+        { "demote", OrderKind::Demote },
+        { "revokeRank", OrderKind::RevokeRank },
         { "mergePreset", OrderKind::MergePreset },
         { "custom", OrderKind::Custom },
     } };
@@ -96,7 +81,7 @@ namespace SW::Domain::Names
         { "revoked", OrderStatus::Revoked },
         { "draft", OrderStatus::Draft },
     } };
-    inline constexpr Table<ChangeKind, 8> kChangeKind{ {
+    inline constexpr Table<ChangeKind, 9> kChangeKind{ {
         { "initial", ChangeKind::Initial },
         { "appointed", ChangeKind::Appointed },
         { "transferred", ChangeKind::Transferred },
@@ -104,6 +89,7 @@ namespace SW::Domain::Names
         { "modeChanged", ChangeKind::ModeChanged },
         { "granted", ChangeKind::Granted },
         { "promoted", ChangeKind::Promoted },
+        { "demoted", ChangeKind::Demoted },
         { "revoked", ChangeKind::Revoked },
     } };
 
@@ -134,10 +120,7 @@ namespace SW::Domain::Names
     inline std::string_view ToName(UnitKind a) { return ToName(a, kUnitKind); }
     inline std::string_view ToName(PostGrade a) { return ToName(a, kPostGrade); }
     inline std::string_view ToName(Role a) { return ToName(a, kRole); }
-    inline std::string_view ToName(AssignmentMode a) { return ToName(a, kAssignmentMode); }
-    inline std::string_view ToName(RankType a) { return ToName(a, kRankType); }
     inline std::string_view ToName(RankCategory a) { return ToName(a, kRankCategory); }
-    inline std::string_view ToName(RankFit a) { return ToName(a, kRankFit); }
     inline std::string_view ToName(OrderKind a) { return ToName(a, kOrderKind); }
     inline std::string_view ToName(OrderStatus a) { return ToName(a, kOrderStatus); }
     inline std::string_view ToName(ChangeKind a) { return ToName(a, kChangeKind); }

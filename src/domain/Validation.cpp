@@ -42,15 +42,6 @@ namespace SW::Domain
                 return false;
             });
         }
-
-        int ResolveLevel(const Roster& a_roster, const std::string& a_code)
-        {
-            if (a_code.empty()) {
-                return 0;
-            }
-            const auto* rank = a_roster.FindRank(a_code);
-            return rank ? rank->level : -1;
-        }
     }
 
     void Validate(Roster& a_roster, ValidationReport& a_report)
@@ -110,7 +101,7 @@ namespace SW::Domain
             }
         }
 
-        // ---------------------------------------------------------------- posts: V03 unit, V08 range
+        // ---------------------------------------------------------------- posts: V03 unit, V07 slots
         std::erase_if(a_roster.posts, [&](const Post& a) {
             if (!a_roster.FindUnit(a.unit)) {
                 a_report.Add(Severity::Error, "V03", "post " + a.id, "unknown unit '" + a.unit + "', post dropped");
@@ -119,16 +110,6 @@ namespace SW::Domain
             return false;
         });
         for (auto& post : a_roster.posts) {
-            const int min = ResolveLevel(a_roster, post.range.minCode);
-            const int max = ResolveLevel(a_roster, post.range.maxCode);
-            if (min < 0 || max < 0 || (min > 0 && max > 0 && min > max) || (min == 0) != (max == 0)) {
-                a_report.Add(Severity::Error, "V08", "post " + post.id,
-                    std::format("invalid rank range [{}, {}], range check disabled", post.range.minCode, post.range.maxCode));
-                post.range.min = post.range.max = 0;
-            } else {
-                post.range.min = min;
-                post.range.max = max;
-            }
             if (post.slots < 1) {
                 a_report.Add(Severity::Warning, "V07", "post " + post.id, "slots < 1, set to 1");
                 post.slots = 1;
@@ -136,7 +117,7 @@ namespace SW::Domain
         }
         a_roster.RebuildIndexes();
 
-        // ---------------------------------------------------------------- assignments: V03, V06, V07
+        // ---------------------------------------------------------------- assignments: V03, V06 one post per member, V07
         std::erase_if(a_roster.assignments, [&](const Assignment& a) {
             const auto where = std::format("assignment {} -> {}", a.member, a.post);
             if (!a_roster.FindMember(a.member)) {
@@ -150,27 +131,22 @@ namespace SW::Domain
             return false;
         });
         {
-            std::unordered_set<std::string> withPrimary;
-            for (auto& a : a_roster.assignments) {
-                if (a.mode == AssignmentMode::Concurrent && a.primary) {
-                    a.primary = false;
+            std::unordered_set<std::string> withPost;
+            std::erase_if(a_roster.assignments, [&](const Assignment& a) {
+                if (!withPost.insert(a.member).second) {
+                    a_report.Add(Severity::Warning, "V06", "member " + a.member, "more than one post; '" + a.post + "' dropped (one post per member)");
+                    return true;
                 }
-                if (a.primary && !withPrimary.insert(a.member).second) {
-                    a_report.Add(Severity::Warning, "V06", "member " + a.member, "more than one primary post; '" + a.post + "' treated as concurrent");
-                    a.primary = false;
-                    a.mode = AssignmentMode::Concurrent;
-                }
-            }
+                return false;
+            });
             for (const auto& member : a_roster.members) {
-                if (member.status == MemberStatus::Active && !withPrimary.contains(member.id)) {
-                    a_report.Add(Severity::Info, "V10", "member " + member.id, "active member without a primary post (unassigned)");
+                if (member.status == MemberStatus::Active && !withPost.contains(member.id)) {
+                    a_report.Add(Severity::Info, "V10", "member " + member.id, "active member without a post (unassigned)");
                 }
             }
             std::unordered_map<std::string, int> holders;
             for (const auto& a : a_roster.assignments) {
-                if (a.mode != AssignmentMode::Designate) {
-                    ++holders[a.post];
-                }
+                ++holders[a.post];
             }
             for (const auto& post : a_roster.posts) {
                 if (const auto it = holders.find(post.id); it != holders.end() && it->second > post.slots) {

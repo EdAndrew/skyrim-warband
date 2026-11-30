@@ -40,7 +40,7 @@ namespace SW::Domain
                     continue;
                 }
                 assignment.sinceDays = a_today.days;
-                a_state.postHistory.push_back({ a_order, a_today, assignment.member, assignment.post, assignment.mode, ChangeKind::Initial });
+                a_state.postHistory.push_back({ a_order, a_today, assignment.member, assignment.post, ChangeKind::Initial });
                 a_state.assignments.push_back(std::move(assignment));
             }
             for (auto grant : a_preset.grants) {
@@ -48,7 +48,7 @@ namespace SW::Domain
                     continue;
                 }
                 grant.sinceDays = a_today.days;
-                a_state.rankHistory.push_back({ a_order, a_today, grant.member, {}, grant.rank, grant.type, ChangeKind::Initial });
+                a_state.rankHistory.push_back({ a_order, a_today, grant.member, {}, grant.rank, ChangeKind::Initial });
                 a_state.grants.push_back(std::move(grant));
             }
         }

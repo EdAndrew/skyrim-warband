@@ -157,14 +157,6 @@ namespace SW::Data
                 p.chief = Bool(o, "chief", false);
                 p.auxiliary = Bool(o, "auxiliary", false);
                 p.order = Int(o, "order", 0);
-                if (const auto it = o.find("rankRange"); it != o.end()) {
-                    if (it->is_array() && it->size() == 2 && (*it)[0].is_string() && (*it)[1].is_string()) {
-                        p.range.minCode = (*it)[0].get<std::string>();
-                        p.range.maxCode = (*it)[1].get<std::string>();
-                    } else {
-                        a_report.Add(Severity::Error, "V08", where, "rankRange must be [\"Rmin\", \"Rmax\"]");
-                    }
-                }
                 roster.posts.push_back(std::move(p));
             });
         }
@@ -175,8 +167,6 @@ namespace SW::Data
                 a.member = Str(o, "member");
                 a.post = Str(o, "post");
                 a.since = Str(o, "since");
-                a.mode = Enum(o, "mode", Names::kAssignmentMode, AssignmentMode::Formal, ctx, std::format("assignment {} -> {}", a.member, a.post));
-                a.primary = Bool(o, "primary", a.mode != AssignmentMode::Concurrent);
                 roster.assignments.push_back(std::move(a));
             });
         }
@@ -187,37 +177,12 @@ namespace SW::Data
                 g.member = Str(o, "member");
                 g.rank = Str(o, "rank");
                 g.since = Str(o, "since");
-                g.type = Enum(o, "type", Names::kRankType, RankType::Regular, ctx, "grant " + g.member);
                 roster.grants.push_back(std::move(g));
             });
         }
 
         Validate(roster, a_report);
         return roster;
-    }
-
-    PromotionRules LoadPromotionRules(const std::filesystem::path& a_dataDir, ValidationReport& a_report)
-    {
-        PromotionRules rules;
-        std::ifstream  file(a_dataDir / "rank" / "promotion.json", std::ios::binary);
-        if (!file) {
-            a_report.Add(Severity::Warning, "V01", "rank/promotion.json", "missing, no minimum days in rank");
-            return rules;
-        }
-        const json doc = json::parse(file, nullptr, false, true);
-        if (doc.is_discarded() || !doc.is_object()) {
-            a_report.Add(Severity::Error, "V01", "rank/promotion.json", "JSON syntax error");
-            return rules;
-        }
-        if (const auto it = doc.find("minDaysInRank"); it != doc.end() && it->is_object()) {
-            for (const auto& [code, days] : it->items()) {
-                if (days.is_number_integer()) {
-                    rules.minDaysInRank[code] = days.get<int>();
-                }
-            }
-        }
-        rules.maxByCommand = Str(doc, "maxByCommand").empty() ? rules.maxByCommand : Str(doc, "maxByCommand");
-        return rules;
     }
 
     Roster LoadPreset(const std::filesystem::path& a_dataDir, std::string_view a_preset, ValidationReport& a_report)

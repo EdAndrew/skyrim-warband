@@ -93,13 +93,6 @@
       "location": "Jorrvaskr"
     },
     {
-      "id": "special",
-      "name": "Special Enlistment",
-      "kind": "detachment",
-      "parent": "hq",
-      "order": 5
-    },
-    {
       "id": "reserve",
       "name": "Reserve",
       "kind": "detachment",
