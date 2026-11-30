@@ -3,6 +3,7 @@
 #include "core/Settings.h"
 #include "domain/Commands.h"
 #include "domain/Names.h"
+#include "game/Candidates.h"
 #include "game/Text.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -654,5 +655,148 @@ namespace SW::UI::Pages
             }
             ImGuiMCP::EndTable();
         }
+    }
+
+    // ------------------------------------------------------------ candidates (META-01, HR-05)
+    namespace
+    {
+        char candidateFilter[64] = "";
+        bool candidatesFollowersOnly = false;
+        bool candidatesFemaleOnly = true;
+
+        // Member id from a display name: ASCII letters/digits only, lower case; falls back to the form id.
+        std::string MakeId(const G::Model& a_model, const G::Candidates::Candidate& a_c)
+        {
+            std::string id;
+            for (const char ch : a_c.name) {
+                if (std::isalnum(static_cast<unsigned char>(ch)) && static_cast<unsigned char>(ch) < 128) {
+                    id += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                }
+            }
+            if (id.empty()) {
+                id = std::format("npc{:06x}", a_c.localId);
+            }
+            std::string unique = id;
+            for (int n = 2; a_model.roster.FindMember(unique); ++n) {
+                unique = id + std::to_string(n);
+            }
+            return unique;
+        }
+
+        // Existing member (preset or enlisted) whose forms include this NPC.
+        const Member* MemberFor(const G::Model& a_model, const G::Candidates::Candidate& a_c)
+        {
+            for (const auto& m : a_model.roster.members) {
+                for (const auto& f : m.forms) {
+                    std::string a = f.plugin, b = a_c.plugin;
+                    std::ranges::transform(a, a.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
+                    std::ranges::transform(b, b.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
+                    if (a == b && f.localId == a_c.localId) {
+                        return &m;
+                    }
+                }
+            }
+            return nullptr;
+        }
+
+        void CandidateRow(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, const G::Candidates::Candidate& a_c)
+        {
+            const auto* member = MemberFor(a_model, a_c);
+            ImGuiMCP::TableNextRow();
+            ImGuiMCP::TableNextColumn();
+            ImGuiMCP::Text("%s", a_c.name.c_str());
+            ImGuiMCP::TableNextColumn();
+            ImGuiMCP::Text("%s", a_c.race.c_str());
+            ImGuiMCP::TableNextColumn();
+            ImGuiMCP::TextDisabled("%s", a_c.form.c_str());
+            ImGuiMCP::TableNextColumn();
+            std::string tags;
+            if (a_c.follower) tags += L10n::T("cand.tag.follower");
+            if (a_c.nearby) tags += std::string(tags.empty() ? "" : " ") + L10n::T("cand.tag.nearby");
+            ImGuiMCP::Text("%s", tags.c_str());
+            ImGuiMCP::TableNextColumn();
+            if (member && member->status == MemberStatus::Active) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("cand.inWarband"));
+            } else if (member) {
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##c" + a_c.form).c_str())) {
+                    Select(member->id);
+                    Stage(a_model, a_runtime, EnlistCmd{ member->id });
+                }
+            } else if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##c" + a_c.form).c_str())) {
+                Member m;
+                m.id = MakeId(a_model, a_c);
+                m.name = a_c.name;
+                m.bio = L10n::Format("cand.bio", { { "plugin", a_c.plugin } });
+                if (auto ref = FormRef::Parse(a_c.form)) {
+                    m.forms.push_back(*ref);
+                }
+                Select(m.id);
+                Stage(a_model, a_runtime, EnlistCmd{ "", m });
+            }
+        }
+    }
+
+    void __stdcall Candidates()
+    {
+        std::shared_ptr<const G::Model>           model;
+        std::shared_ptr<const G::RuntimeSnapshot> runtime;
+        if (!Prepare(model, runtime)) {
+            return;
+        }
+        if (!model->hasState) {
+            ImGuiMCP::TextDisabled("%s", L10n::T("orders.noSave"));
+            return;
+        }
+        G::Candidates::RequestScan();
+        const auto list = G::Candidates::Get();
+
+        // crosshair target
+        float ago = 0.0f;
+        if (const auto target = G::Candidates::LastTargeted(&ago)) {
+            ImGuiMCP::SeparatorText(L10n::T("cand.target"));
+            if (ImGuiMCP::BeginTable("##target", 5, ImGuiMCP::ImGuiTableFlags_SizingStretchProp)) {
+                CandidateRow(*model, runtime.get(), *target);
+                ImGuiMCP::EndTable();
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::Format("cand.targetAgo", { { "s", std::to_string(static_cast<int>(ago)) } }).c_str());
+        } else {
+            ImGuiMCP::TextDisabled("%s", L10n::T("cand.targetHint"));
+        }
+
+        ImGuiMCP::SeparatorText(L10n::T("cand.title"));
+        ImGuiMCP::SetNextItemWidth(220.0f);
+        ImGuiMCP::InputTextWithHint("##candFilter", L10n::T("cand.filter"), candidateFilter, sizeof(candidateFilter));
+        ImGuiMCP::SameLine();
+        ImGuiMCP::Checkbox(L10n::Label("cand.followersOnly", "candF").c_str(), &candidatesFollowersOnly);
+        ImGuiMCP::SameLine();
+        ImGuiMCP::Checkbox(L10n::Label("cand.femaleOnly", "candW").c_str(), &candidatesFemaleOnly);
+
+        std::string filter = candidateFilter;
+        std::ranges::transform(filter, filter.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        int shown = 0;
+        const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable |
+                                                ImGuiMCP::ImGuiTableFlags_ScrollY;
+        if (ImGuiMCP::BeginTable("##candidates", 5, flags, ImGuiMCP::ImVec2{ 0.0f, 460.0f })) {
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.name"));
+            ImGuiMCP::TableSetupColumn(L10n::T("cand.col.race"));
+            ImGuiMCP::TableSetupColumn(L10n::T("cand.col.source"));
+            ImGuiMCP::TableSetupColumn(L10n::T("cand.col.tags"));
+            ImGuiMCP::TableSetupColumn("");
+            ImGuiMCP::TableHeadersRow();
+            for (const auto& c : list->items) {
+                if (candidatesFollowersOnly && !c.follower) continue;
+                if (candidatesFemaleOnly && !c.female) continue;
+                if (!filter.empty()) {
+                    auto hay = c.name + " " + c.plugin;
+                    std::ranges::transform(hay, hay.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
+                    if (hay.find(filter) == std::string::npos) continue;
+                }
+                ++shown;
+                CandidateRow(*model, runtime.get(), c);
+            }
+            ImGuiMCP::EndTable();
+        }
+        ImGuiMCP::TextDisabled("%s", L10n::Format("cand.count", { { "n", std::to_string(shown) }, { "total", std::to_string(list->items.size()) } }).c_str());
+        RenderConfirm(*model);
     }
 }

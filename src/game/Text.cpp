@@ -72,9 +72,17 @@ namespace SW::Game::Text
 
         Args Resolve(const Model& a_model, const Args& a_args)
         {
+            std::string name;
+            for (const auto& [k, v] : a_args) {
+                if (k == "name") name = v;
+            }
             Args out;
             for (const auto& [k, v] : a_args) {
-                out.emplace_back(k, ArgValue(a_model, k, v));
+                if (k == "member" && !name.empty() && !a_model.roster.FindMember(v)) {
+                    out.emplace_back(k, name);   // new member, not in the roster yet
+                } else {
+                    out.emplace_back(k, ArgValue(a_model, k, v));
+                }
             }
             return out;
         }

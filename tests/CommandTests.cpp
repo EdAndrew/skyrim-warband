@@ -148,6 +148,8 @@ TEST_CASE("Enlist a new member from outside the preset", "[commands]")
     lucia.id = "lucia";
     lucia.name = "Lucia";
     lucia.forms.push_back({ "Skyrim.esm", 0x0001A6A5 });
+    const auto preview = Check(w.state, w.preset, EnlistCmd{ "", lucia }, kDay);
+    CHECK(std::ranges::find(preview.args, std::pair<std::string, std::string>{ "name", "Lucia" }) != preview.args.end());
     REQUIRE(w.Run(EnlistCmd{ "", lucia }).Ok());
     CHECK(w.Run(AssignCmd{ "lucia", "squad3.healer" }).Ok());
     CHECK(w.Run(SetRankCmd{ "lucia", "R1" }).Ok());

@@ -89,6 +89,7 @@ namespace SW::Game
 
     private:
         void InjectFactions(std::string_view a_phase);
+        const std::vector<RE::TESNPC*>& NpcsOf(const Domain::Member& a_member);   // resolves members enlisted in game on demand
         void Publish(Domain::WarbandState a_state, bool a_hasState);   // compose and publish a new model
         [[nodiscard]] Domain::GameDate Today() const;
         void Refresh();                 // main thread

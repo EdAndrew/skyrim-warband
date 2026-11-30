@@ -351,10 +351,11 @@ namespace SW::Game
 
         int injected = 0;
         for (const auto& member : model->roster.members) {
-            const auto it = _npcs.find(member.id);
-            if (it == _npcs.end() || it->second.empty()) {
+            const auto& npcs = NpcsOf(member);
+            if (npcs.empty()) {
                 continue;
             }
+            const auto it = _npcs.find(member.id);
             const bool active = member.status == Domain::MemberStatus::Active;
             const auto level = model->ranks.LevelOf(member.id);
             const auto postGrade = static_cast<std::int8_t>(model->posts.GradeOf(member.id));
@@ -395,6 +396,22 @@ namespace SW::Game
             }
         }
         logger::info("Faction sync ({}): {} NPC base forms updated", a_phase, injected);
+    }
+
+    const std::vector<RE::TESNPC*>& Warband::NpcsOf(const Domain::Member& a_member)
+    {
+        auto it = _npcs.find(a_member.id);
+        if (it == _npcs.end()) {
+            std::vector<RE::TESNPC*> npcs;
+            for (const auto& ref : a_member.forms) {
+                LookupError error{};
+                if (auto* npc = Lookup<RE::TESNPC>(ref, error)) {
+                    npcs.push_back(npc);
+                }
+            }
+            it = _npcs.emplace(a_member.id, std::move(npcs)).first;
+        }
+        return it->second;
     }
 
     void Warband::RequestRefresh()
@@ -446,6 +463,7 @@ namespace SW::Game
         if (const auto model = GetModel()) {
             for (const auto& member : model->roster.members) {
                 MemberRuntime runtime;
+                (void)NpcsOf(member);
                 const auto    it = _npcs.find(member.id);
                 if (it != _npcs.end() && !it->second.empty()) {
                     runtime.installed = true;

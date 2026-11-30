@@ -226,5 +226,21 @@
   "cmd.info.takesUpPost": "She takes up her post {post}.",
   "cmd.info.postVacated": "Her post becomes vacant.",
   "org.unassignedList": "Unassigned ({n})",
-  "org.unassignedNone": "Nobody is waiting for a post."
+  "org.unassignedNone": "Nobody is waiting for a post.",
+  "menu.candidates": "Candidates",
+  "cand.target": "Last NPC under the crosshair",
+  "cand.targetAgo": "{s} s ago. Look at an NPC, then press F1 to enlist her directly.",
+  "cand.targetHint": "Tip: look at an NPC, then press F1 - she appears here and can be enlisted directly.",
+  "cand.title": "Unique NPCs from follower factions and mods",
+  "cand.filter": "Filter by name or plugin",
+  "cand.followersOnly": "Followers only",
+  "cand.femaleOnly": "Women only",
+  "cand.col.race": "Race",
+  "cand.col.source": "Source",
+  "cand.col.tags": "",
+  "cand.tag.follower": "follower",
+  "cand.tag.nearby": "nearby",
+  "cand.inWarband": "in the warband",
+  "cand.count": "{n} shown of {total}.",
+  "cand.bio": "Enlisted in game. Source: {plugin}."
 }

@@ -214,6 +214,9 @@ namespace SW::Domain
             }
             c.result.kind = OrderKind::Enlist;
             c.result.args = { { "member", id } };
+            if (cmd.newMember) {
+                c.result.args.emplace_back("name", cmd.newMember->name);   // shown while the member is not in the roster yet
+            }
             if (!apply) return;
             c.result.orderNumber = s.IssueOrder(c.today, c.result.kind, c.result.args);
             if (cmd.newMember) {
