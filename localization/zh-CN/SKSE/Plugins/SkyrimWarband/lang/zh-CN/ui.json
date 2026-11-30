@@ -168,5 +168,8 @@
   "rank.C.R13": "Feldmarschall",
   "org.designatedCount": "拟任 {n}",
   "org.absent": "（缺席 · {n} 岗招募中）",
-  "status.notInstalledNexus": "未安装（N 网 {id}）"
+  "status.notInstalledNexus": "未安装（N 网 {id}）",
+  "health.stateInitialised": "此存档中没有战团数据：已按预设组建战团（第一号令）。",
+  "health.presetNewMembers": "预设中有 {arg} 名新成员不在此存档里，可在设置中合并。",
+  "health.stateUnreadable": "此存档的战团数据无法读取（{arg}），原始数据已保存到 recovery 文件夹，现按预设使用。"
 }

@@ -37,6 +37,8 @@ namespace SW::Domain
         MemberStatus                 status{ MemberStatus::Active };
         Track                        track{ Track::Smart };
         bool                         isPlayer{ false };
+
+        friend bool operator==(const Member&, const Member&) = default;
     };
 
     struct Unit
@@ -77,9 +79,12 @@ namespace SW::Domain
     {
         std::string    member;
         std::string    post;
-        std::string    since;
+        std::string    since;           // display date from the preset (free text)
+        float          sinceDays{ -1.0f };  // game days passed when it took effect (-1 = unknown)
         AssignmentMode mode{ AssignmentMode::Formal };
         bool           primary{ true };
+
+        friend bool operator==(const Assignment&, const Assignment&) = default;
     };
 
     struct RankDef
@@ -93,8 +98,11 @@ namespace SW::Domain
     {
         std::string member;
         std::string rank;
-        std::string since;
+        std::string since;               // display date from the preset (free text)
+        float       sinceDays{ -1.0f };  // game days passed when granted (-1 = unknown); time in rank
         RankType    type{ RankType::Regular };
+
+        friend bool operator==(const RankGrant&, const RankGrant&) = default;
     };
 
     // Immutable after loading and validation.

@@ -4,6 +4,7 @@
 #include "core/Paths.h"
 #include "core/Settings.h"
 #include "data/Loader.h"
+#include "data/StateCodec.h"
 #include "domain/Names.h"
 #include "game/BaseFormFactions.h"
 #include "game/FormLookup.h"
@@ -54,16 +55,153 @@ namespace SW::Game
         return instance;
     }
 
+    namespace
+    {
+        constexpr std::uint32_t kCoSaveId = 'SWBD';
+        constexpr std::uint32_t kStateRecord = 'STAT';
+        constexpr std::uint32_t kStateRecordVersion = 1;
+
+        void SaveThunk(SKSE::SerializationInterface* a_intfc) { Warband::Get().OnSave(a_intfc); }
+        void LoadThunk(SKSE::SerializationInterface* a_intfc) { Warband::Get().OnLoad(a_intfc); }
+        void RevertThunk(SKSE::SerializationInterface*) { Warband::Get().OnRevert(); }
+
+        void LogReport(const Domain::ValidationReport& a_report)
+        {
+            for (const auto& issue : a_report.issues) {
+                logger::info("  [{}] {} {}: {}", SeverityName(issue.severity), issue.code, issue.where, issue.message);
+            }
+        }
+    }
+
     void Warband::Load()
     {
         Domain::ValidationReport report;
-        auto                     roster = Data::LoadPreset(Paths::DataDir(), "default", report);
-        logger::info("Preset 'default': {} members, {} units, {} posts, {} assignments, {} rank grants, {} ranks",
-            roster.members.size(), roster.units.size(), roster.posts.size(), roster.assignments.size(), roster.grants.size(), roster.ladder.size());
-        for (const auto& issue : report.issues) {
-            logger::info("  [{}] {} {}: {}", SeverityName(issue.severity), issue.code, issue.where, issue.message);
+        _preset = Data::LoadPreset(Paths::DataDir(), "default", report);
+        if (auto manifest = Json::Read(Paths::DataDir() / "presets" / "default" / "manifest.json")) {
+            _presetVersion = manifest->value("version", "");
         }
-        std::atomic_store(&_model, std::shared_ptr<const Model>(std::make_shared<Model>(std::move(roster), std::move(report))));
+        logger::info("Preset 'default' {}: {} members, {} units, {} posts, {} assignments, {} rank grants, {} ranks", _presetVersion,
+            _preset.members.size(), _preset.units.size(), _preset.posts.size(), _preset.assignments.size(), _preset.grants.size(), _preset.ladder.size());
+        LogReport(report);
+        // Until a save is loaded the panel shows the preset itself.
+        std::atomic_store(&_model, std::shared_ptr<const Model>(std::make_shared<Model>(_preset, std::move(report))));
+    }
+
+    Domain::GameDate Warband::Today() const
+    {
+        Domain::GameDate d;
+        if (auto* calendar = RE::Calendar::GetSingleton()) {
+            d.days = calendar->GetDaysPassed();
+            d.year = static_cast<int>(calendar->GetYear());
+            d.month = static_cast<int>(calendar->GetMonth());
+            d.day = static_cast<int>(calendar->GetDay());
+        }
+        return d;
+    }
+
+    void Warband::Publish(Domain::WarbandState a_state, bool a_hasState)
+    {
+        Domain::ValidationReport report;
+        auto roster = a_hasState ? Domain::Compose(_preset, a_state, report) : _preset;
+        if (report.Count(Domain::Severity::Error) > 0) {
+            logger::warn("State composed with {} error(s):", report.Count(Domain::Severity::Error));
+            LogReport(report);
+        }
+        std::atomic_store(&_model, std::shared_ptr<const Model>(std::make_shared<Model>(std::move(roster), std::move(report), std::move(a_state), a_hasState)));
+    }
+
+    void Warband::InstallCoSave()
+    {
+        auto* intfc = SKSE::GetSerializationInterface();
+        intfc->SetUniqueID(kCoSaveId);
+        intfc->SetSaveCallback(SaveThunk);
+        intfc->SetLoadCallback(LoadThunk);
+        intfc->SetRevertCallback(RevertThunk);
+        logger::info("Co-save callbacks installed (id SWBD)");
+    }
+
+    void Warband::OnRevert()
+    {
+        _state = {};
+        _stateLoaded = false;
+        _needsInit = true;
+        _stateHealth.clear();
+    }
+
+    void Warband::OnSave(SKSE::SerializationInterface* a_intfc)
+    {
+        if (_needsInit) {
+            logger::warn("Save requested before the warband state was initialised; nothing written");
+            return;
+        }
+        const auto text = Data::Encode(_state);
+        const auto size = static_cast<std::uint32_t>(text.size());
+        if (!a_intfc->OpenRecord(kStateRecord, kStateRecordVersion) || !a_intfc->WriteRecordData(size) || !a_intfc->WriteRecordData(text.data(), size)) {
+            logger::error("Co-save: writing the state record failed");
+            return;
+        }
+        logger::info("Co-save: saved state ({} bytes, {} orders)", size, _state.orders.size());
+    }
+
+    void Warband::OnLoad(SKSE::SerializationInterface* a_intfc)
+    {
+        std::uint32_t type = 0, version = 0, length = 0;
+        while (a_intfc->GetNextRecordInfo(type, version, length)) {
+            if (type != kStateRecord) {
+                logger::info("Co-save: skipping record {:08X} v{} ({} bytes)", type, version, length);  // e.g. old spike records
+                continue;
+            }
+            std::uint32_t size = 0;
+            if (a_intfc->ReadRecordData(size) != sizeof(size) || size > length) {
+                logger::error("Co-save: state record header is damaged");
+                continue;
+            }
+            std::string text(size, char{ 0 });
+            a_intfc->ReadRecordData(text.data(), size);
+
+            Domain::WarbandState     state;
+            Domain::ValidationReport report;
+            const auto               result = Data::Decode(text, state, report);
+            LogReport(report);
+            if (result == Data::DecodeResult::Ok) {
+                _state = std::move(state);
+                _stateLoaded = true;
+                _needsInit = false;
+                logger::info("Co-save: loaded state (preset {} {}, {} members, {} orders)", _state.presetId, _state.presetVersion, _state.members.size(), _state.orders.size());
+            } else {
+                // keep the raw text so nothing is lost, then fall back to the preset
+                if (auto dir = Paths::UserDir()) {
+                    const auto file = *dir / "recovery" / std::format("state-{}.json", std::chrono::system_clock::now().time_since_epoch().count());
+                    std::filesystem::create_directories(file.parent_path());
+                    std::ofstream(file, std::ios::binary) << text;
+                    logger::error("Co-save: state could not be read ({}); raw data kept in {}", Data::ToString(result), file.string());
+                }
+                _stateHealth.push_back({ HealthLevel::Error, "health.stateUnreadable", std::string(Data::ToString(result)) });
+            }
+        }
+    }
+
+    void Warband::MergePresetMembers()
+    {
+        const int added = Domain::MergeNewMembers(_state, _preset, Today());
+        logger::info("Merged {} new preset member(s)", added);
+        std::erase_if(_stateHealth, [](const HealthItem& a) { return a.key == "health.presetNewMembers"; });
+        InjectFactions("merge");
+        Publish(_state, true);
+        Refresh();
+    }
+
+    bool Warband::ExportState() const
+    {
+        const auto dir = Paths::UserDir();
+        if (!dir) {
+            return false;
+        }
+        const auto file = *dir / "exports" / std::format("warband-{}.json", std::chrono::system_clock::now().time_since_epoch().count() / 10000000);
+        std::filesystem::create_directories(file.parent_path());
+        std::ofstream(file, std::ios::binary) << Data::Encode(_state);
+        logger::info("Exported state to {}", file.string());
+        return true;
     }
 
     void Warband::OnDataLoaded()
@@ -139,6 +277,17 @@ namespace SW::Game
 
     void Warband::OnGameLoaded()
     {
+        if (_needsInit) {
+            const auto today = Today();
+            _state = Domain::InitialState(_preset, today, "default", _presetVersion);
+            _needsInit = false;
+            _stateHealth.push_back({ HealthLevel::Info, "health.stateInitialised", {} });
+            logger::info("No warband data in this save: initialised from the preset (Order No. 1, day {:.1f})", today.days);
+        } else if (const auto added = Domain::NewPresetMembers(_preset, _state); !added.empty()) {
+            _stateHealth.push_back({ HealthLevel::Info, "health.presetNewMembers", std::to_string(added.size()) });
+            logger::info("The preset has {} member(s) unknown to this save", added.size());
+        }
+        Publish(_state, true);
         InjectFactions("game loaded");
         Refresh();
     }
@@ -213,6 +362,7 @@ namespace SW::Game
     {
         auto snapshot = std::make_shared<RuntimeSnapshot>();
         snapshot->health = _staticHealth;
+        snapshot->health.insert(snapshot->health.end(), _stateHealth.begin(), _stateHealth.end());
 
         auto* player = RE::PlayerCharacter::GetSingleton();
         snapshot->inGame = player && player->GetParentCell();

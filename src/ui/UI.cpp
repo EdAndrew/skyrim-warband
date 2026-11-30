@@ -4,6 +4,8 @@
 #include "game/BaseFormFactions.h"
 #include "game/DevTools.h"
 #include "game/Spikes.h"
+#include "game/Warband.h"
+#include "domain/Names.h"
 #include "l10n/Localization.h"
 #include "ui/Pages.h"
 
@@ -172,16 +174,33 @@ namespace SW::UI
 
         void __stdcall RenderSpikes()
         {
-            // S-11
-            ImGuiMCP::SeparatorText("S-11 co-save");
-            const auto st = Spikes::GetCoSaveStatus();
-            ImGuiMCP::Text("counter = %d   record found on last load = %s", st.counter, st.loadedRecord ? "yes" : "no");
-            ImGuiMCP::Text("events: saves %d, loads %d, reverts %d, last = %s", st.saves, st.loads, st.reverts, st.lastEvent.c_str());
-            ImGuiMCP::TextWrapped("payload: %s", st.payload.empty() ? "(none)" : st.payload.c_str());
-            if (ImGuiMCP::Button("Counter +1##s11")) {
-                Spikes::BumpCounter();
+            // 4.1 co-save state (replaces the S-11 probe)
+            ImGuiMCP::SeparatorText("Co-save state (work package 4.1)");
+            if (const auto model = Game::Warband::Get().GetModel(); model && model->hasState) {
+                const auto& st = model->state;
+                ImGuiMCP::Text("schema %d, preset %s %s, members %d (+%d enlisted in game), assignments %d, grants %d",
+                    st.schemaVersion, st.presetId.c_str(), st.presetVersion.c_str(), static_cast<int>(st.members.size()), static_cast<int>(st.extraMembers.size()),
+                    static_cast<int>(st.assignments.size()), static_cast<int>(st.grants.size()));
+                ImGuiMCP::Text("orders %d (next No. %d), post history %d, rank history %d", static_cast<int>(st.orders.size()), st.nextOrder,
+                    static_cast<int>(st.postHistory.size()), static_cast<int>(st.rankHistory.size()));
+                for (const auto& o : st.orders) {
+                    std::string args;
+                    for (const auto& [k, v] : o.args) {
+                        args += std::format(" {}={}", k, v);
+                    }
+                    ImGuiMCP::BulletText("No. %d  day %.1f (%d-%02d-%02d)  %s%s", o.number, o.date.days, o.date.year, o.date.month + 1, o.date.day,
+                        std::string(Domain::Names::ToName(o.kind)).c_str(), args.c_str());
+                }
+            } else {
+                ImGuiMCP::TextDisabled("No save loaded yet.");
             }
-            ImGuiMCP::TextDisabled("Steps: +1 a few times, save, quit to desktop, restart, load -> counter must be restored.");
+            if (ImGuiMCP::Button("Merge new preset members##st")) {
+                SKSE::GetTaskInterface()->AddTask([]() { Game::Warband::Get().MergePresetMembers(); });
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Export state##st")) {
+                SKSE::GetTaskInterface()->AddTask([]() { (void)Game::Warband::Get().ExportState(); });
+            }
 
             // S-12
             ImGuiMCP::SeparatorText("S-12 runtime faction rank on a loaded NPC");

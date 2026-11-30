@@ -8,82 +8,7 @@ namespace SW::Spikes
 {
     namespace
     {
-        constexpr std::uint32_t kUniqueId = 'SWBD';
-        constexpr std::uint32_t kSpikeRecord = 'SPK1';
-        constexpr std::uint32_t kSpikeVersion = 1;
-
-        std::mutex   lock;
-        CoSaveStatus status;
-
-        std::string MakePayload(int a_counter)
-        {
-            auto* calendar = RE::Calendar::GetSingleton();
-            const float days = calendar ? calendar->GetDaysPassed() : 0.0f;
-            return std::format(R"({{"schema":1,"counter":{},"daysPassed":{:.3f},"note":"S-11 co-save probe"}})", a_counter, days);
-        }
-
-        void OnSave(SKSE::SerializationInterface* a_intfc)
-        {
-            std::string payload;
-            {
-                const std::scoped_lock l(lock);
-                status.payload = MakePayload(status.counter);
-                payload = status.payload;
-                status.lastEvent = "save";
-                ++status.saves;
-            }
-            if (!a_intfc->OpenRecord(kSpikeRecord, kSpikeVersion)) {
-                logger::error("S-11: OpenRecord failed");
-                return;
-            }
-            const auto size = static_cast<std::uint32_t>(payload.size());
-            a_intfc->WriteRecordData(size);
-            a_intfc->WriteRecordData(payload.data(), size);
-            logger::info("S-11: saved {} bytes: {}", size, payload);
-        }
-
-        void OnLoad(SKSE::SerializationInterface* a_intfc)
-        {
-            std::uint32_t type = 0, version = 0, length = 0;
-            bool          found = false;
-            while (a_intfc->GetNextRecordInfo(type, version, length)) {
-                if (type != kSpikeRecord) {
-                    logger::warn("S-11: unknown record type {:08X}, skipped", type);
-                    continue;
-                }
-                std::uint32_t size = 0;
-                a_intfc->ReadRecordData(size);
-                std::string payload(size, '\0');
-                a_intfc->ReadRecordData(payload.data(), size);
-                int counter = 0;
-                if (const auto pos = payload.find("\"counter\":"); pos != std::string::npos) {
-                    counter = std::atoi(payload.c_str() + pos + 10);
-                }
-                const std::scoped_lock l(lock);
-                status.payload = payload;
-                status.counter = counter;
-                found = true;
-                logger::info("S-11: loaded record v{} ({} bytes): {}", version, length, payload);
-            }
-            const std::scoped_lock l(lock);
-            status.loadedRecord = found;
-            status.lastEvent = "load";
-            ++status.loads;
-            if (!found) {
-                logger::info("S-11: no record in this save (save made before the plugin existed or never saved)");
-            }
-        }
-
-        void OnRevert(SKSE::SerializationInterface*)
-        {
-            const std::scoped_lock l(lock);
-            status.counter = 0;
-            status.payload.clear();
-            status.loadedRecord = false;
-            status.lastEvent = "revert";
-            ++status.reverts;
-            logger::info("S-11: revert");
-        }
+        std::mutex lock;
 
         // ---------------------------------------------------------------- S-12
         std::string rankProbe;
@@ -125,32 +50,6 @@ namespace SW::Spikes
                 return RE::BSEventNotifyControl::kContinue;
             }
         };
-    }
-
-    void InstallCoSave()
-    {
-        auto* intfc = SKSE::GetSerializationInterface();
-        intfc->SetUniqueID(kUniqueId);
-        intfc->SetSaveCallback(OnSave);
-        intfc->SetLoadCallback(OnLoad);
-        intfc->SetRevertCallback(OnRevert);
-        logger::info("S-11: co-save callbacks installed (id SWBD)");
-    }
-
-    void BumpCounter()
-    {
-        SKSE::GetTaskInterface()->AddTask([]() {
-            const std::scoped_lock l(lock);
-            ++status.counter;
-            status.payload = MakePayload(status.counter);
-            logger::info("S-11: counter -> {}", status.counter);
-        });
-    }
-
-    CoSaveStatus GetCoSaveStatus()
-    {
-        const std::scoped_lock l(lock);
-        return status;
     }
 
     void SetBaseRank(std::string a_npcRef, std::string a_factionEdid, int a_rank)

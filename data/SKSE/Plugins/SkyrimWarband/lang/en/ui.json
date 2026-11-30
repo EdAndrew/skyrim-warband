@@ -168,5 +168,8 @@
   "rank.C.R13": "Feldmarschall",
   "org.designatedCount": "designate {n}",
   "org.absent": "(absent - {n} post(s) recruiting)",
-  "status.notInstalledNexus": "Not installed (Nexus {id})"
+  "status.notInstalledNexus": "Not installed (Nexus {id})",
+  "health.stateInitialised": "No warband data in this save: the organisation was set up from the preset (Order No. 1).",
+  "health.presetNewMembers": "The preset has {arg} new member(s) not in this save. Merge them in Settings.",
+  "health.stateUnreadable": "The warband data in this save could not be read ({arg}). It was kept in the recovery folder; the preset is used instead."
 }

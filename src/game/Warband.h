@@ -2,6 +2,7 @@
 
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
+#include "domain/State.h"
 #include "domain/Types.h"
 #include "domain/Validation.h"
 
@@ -42,15 +43,18 @@ namespace SW::Game
         bool                                             inGame{ false };
     };
 
+    // Immutable snapshot shown by the UI: preset structure composed with the save game's state.
     struct Model
     {
         Domain::Roster           roster;
         Domain::ValidationReport report;
         Domain::RankSystem       ranks;
         Domain::PostSystem       posts;
+        Domain::WarbandState     state;     // empty before a save is loaded
+        bool                     hasState{ false };
 
-        explicit Model(Domain::Roster a_roster, Domain::ValidationReport a_report) :
-            roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster, ranks) {}
+        explicit Model(Domain::Roster a_roster, Domain::ValidationReport a_report, Domain::WarbandState a_state = {}, bool a_hasState = false) :
+            roster(std::move(a_roster)), report(std::move(a_report)), ranks(roster), posts(roster, ranks), state(std::move(a_state)), hasState(a_hasState) {}
         Model(const Model&) = delete;
         Model& operator=(const Model&) = delete;
     };
@@ -62,7 +66,17 @@ namespace SW::Game
 
         void Load();                    // plugin load: read and validate the preset
         void OnDataLoaded();            // resolve forms, inject factions, static health
-        void OnGameLoaded();            // after load / new game: re-inject factions, refresh
+        void OnGameLoaded();            // after load / new game: initialise state if needed, re-inject factions, refresh
+
+        // Co-save (SKSE serialization), main thread
+        void InstallCoSave();
+        void OnSave(SKSE::SerializationInterface* a_intfc);
+        void OnLoad(SKSE::SerializationInterface* a_intfc);
+        void OnRevert();
+
+        // Developer / settings actions (main thread)
+        void MergePresetMembers();
+        [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
 
@@ -71,9 +85,17 @@ namespace SW::Game
 
     private:
         void InjectFactions(std::string_view a_phase);
+        void Publish(Domain::WarbandState a_state, bool a_hasState);   // compose and publish a new model
+        [[nodiscard]] Domain::GameDate Today() const;
         void Refresh();                 // main thread
 
         std::shared_ptr<const Model>           _model;
+        Domain::Roster                          _preset;              // validated preset, never changes after Load
+        std::string                             _presetVersion;
+        Domain::WarbandState                    _state;               // main thread only
+        bool                                    _stateLoaded{ false };  // a record was read from the co-save
+        bool                                    _needsInit{ true };     // reset by revert, cleared after init / load
+        std::vector<HealthItem>                 _stateHealth;
         std::shared_ptr<const RuntimeSnapshot> _runtime{ std::make_shared<RuntimeSnapshot>() };
 
         std::unordered_map<std::string, std::vector<RE::TESNPC*>> _npcs;  // member id -> resolved base forms

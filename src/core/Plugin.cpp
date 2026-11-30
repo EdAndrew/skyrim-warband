@@ -52,9 +52,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
     SW::L10n::Apply(settings.language);
 
     SW::Game::Warband::Get().Load();
-    if (settings.devTools) {
-        SW::Spikes::InstallCoSave();
-    }
+    SW::Game::Warband::Get().InstallCoSave();
 
     SKSE::GetMessagingInterface()->RegisterListener(OnMessage);
     SW::UI::Register();

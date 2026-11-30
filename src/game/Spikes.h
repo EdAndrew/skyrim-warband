@@ -1,22 +1,8 @@
 #pragma once
 
-// Technical spikes for v0.2 (S-11, S-12, S-16). Developer tools only.
+// Technical spikes for v0.2 (S-12, S-13, S-16). Developer tools only. S-11 became the real co-save (Warband).
 namespace SW::Spikes
 {
-    // ---------------------------------------------------------------- S-11 co-save
-    struct CoSaveStatus
-    {
-        bool        loadedRecord{ false };  // a record was read by the last load callback
-        int         counter{ 0 };           // value currently held (saved on next save)
-        std::string payload;                // JSON text currently held
-        std::string lastEvent;              // "save", "load", "revert"
-        int         saves{ 0 }, loads{ 0 }, reverts{ 0 };
-    };
-
-    void               InstallCoSave();      // call from SKSEPluginLoad
-    void               BumpCounter();        // UI: queue +1 on the main thread
-    [[nodiscard]] CoSaveStatus GetCoSaveStatus();
-
     // ---------------------------------------------------------------- S-12 runtime faction rank change
     // Sets the rank of a faction in the NPC base form while the actor is loaded, then reports
     // what the base form and the loaded actor return immediately afterwards.

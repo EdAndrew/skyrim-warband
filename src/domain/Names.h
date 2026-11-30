@@ -5,6 +5,7 @@
 #include <string_view>
 #include <utility>
 
+#include "domain/State.h"
 #include "domain/Types.h"
 
 // Stable lower-camel names for enums. Used by the JSON files and as localization key suffixes
@@ -77,6 +78,35 @@ namespace SW::Domain::Names
         { "unranked", RankFit::Unranked },
     } };
 
+    inline constexpr Table<OrderKind, 11> kOrderKind{ {
+        { "founding", OrderKind::Founding },
+        { "appoint", OrderKind::Appoint },
+        { "transfer", OrderKind::Transfer },
+        { "dismiss", OrderKind::Dismiss },
+        { "setMode", OrderKind::SetMode },
+        { "enlist", OrderKind::Enlist },
+        { "discharge", OrderKind::Discharge },
+        { "grantRank", OrderKind::GrantRank },
+        { "promote", OrderKind::Promote },
+        { "mergePreset", OrderKind::MergePreset },
+        { "custom", OrderKind::Custom },
+    } };
+    inline constexpr Table<OrderStatus, 3> kOrderStatus{ {
+        { "inForce", OrderStatus::InForce },
+        { "revoked", OrderStatus::Revoked },
+        { "draft", OrderStatus::Draft },
+    } };
+    inline constexpr Table<ChangeKind, 8> kChangeKind{ {
+        { "initial", ChangeKind::Initial },
+        { "appointed", ChangeKind::Appointed },
+        { "transferred", ChangeKind::Transferred },
+        { "dismissed", ChangeKind::Dismissed },
+        { "modeChanged", ChangeKind::ModeChanged },
+        { "granted", ChangeKind::Granted },
+        { "promoted", ChangeKind::Promoted },
+        { "revoked", ChangeKind::Revoked },
+    } };
+
     template <class E, std::size_t N>
     constexpr std::optional<E> FromName(std::string_view a_name, const Table<E, N>& a_table)
     {
@@ -108,4 +138,7 @@ namespace SW::Domain::Names
     inline std::string_view ToName(RankType a) { return ToName(a, kRankType); }
     inline std::string_view ToName(RankCategory a) { return ToName(a, kRankCategory); }
     inline std::string_view ToName(RankFit a) { return ToName(a, kRankFit); }
+    inline std::string_view ToName(OrderKind a) { return ToName(a, kOrderKind); }
+    inline std::string_view ToName(OrderStatus a) { return ToName(a, kOrderStatus); }
+    inline std::string_view ToName(ChangeKind a) { return ToName(a, kChangeKind); }
 }
