@@ -31,6 +31,9 @@ Keep a written acceptance checklist with numbered items (expected result per ite
 | Game windowed / settings reset after using CK | CK launched from Steam ran install script |
 | Freeze when alt-tabbing back | Windowed mode + display tweaks; restore borderless fullscreen |
 | Form not found | Plugin not active, wrong local ID, or ESL range vs actual IDs |
+| Runtime form id looks wrong (FE03F910 instead of 01000910) | ESL plugins load as FE + light-plugin index (3 hex digits) + local id; that is SW_StationPack_00 (local 0x910) | Compare local ids, not full runtime ids |
+| Sandboxing follower stands outside her station | Station marker inside a locked or private interior (inn room, owned house) | Put stations in public places, camps or player homes |
+| Alias-location package does nothing (actor idles in place) | PACK without QNAM owner quest | Always write QNAM for packages whose location is an alias |
 | Dialogue option missing | Quest not running, no SEQ, condition faction not on NPC, faction injected only before save load |
 | All speakers say the same line | INFO PNAM chain missing |
 | UI shows Chinese as boxes | SMF EnableChinese off |

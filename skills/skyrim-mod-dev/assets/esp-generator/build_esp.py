@@ -26,7 +26,8 @@ LANG_CODES = {"en": "english", "zh": "chinese", "fr": "french", "de": "german", 
               "pl": "polish", "ru": "russian", "es": "spanish"}
 # Condition function indices verified against CK output (specimens: CK test plugin, Skyrim.esm INFO conditions).
 # Add others only after checking a specimen (scripts/esp_dump.py --raw, uint16 at CTDA offset 8).
-FUNCS = {"GetInFaction": 71, "GetFactionRank": 73, "GetGlobalValue": 74, "GetRandomPercent": 77}
+FUNCS = {"GetInFaction": 71, "GetFactionRank": 73, "GetGlobalValue": 74, "GetRandomPercent": 77,
+         "GetPlayerTeammate": 453}   # 453 verified in My Home Is Your Home.esp (SE CK)
 INFO_FLAGS = {"goodbye": 0x1, "random": 0x2, "sayOnce": 0x4, "randomEnd": 0x20, "invisibleContinue": 0x40}
 # DIAL DATA: flags(1) category(1) subtype(2). Values written by the SE Creation Kit (vanilla records use older codes).
 TOPIC_KINDS = {"custom": (0, 0, b"CUST"), "hello": (7, 0x4F, b"HELO"), "goodbye": (7, 0x4E, b"GBYE"), "idle": (7, 0x5E, b"IDLE")}
@@ -101,7 +102,7 @@ class Spec:
         self.own_index = len(self.masters)
         self.light = spec.get("light", True)
         self.ids = {}
-        for coll in ("globals", "factions", "books", "quests"):
+        for coll in ("globals", "factions", "books", "quests", "packages"):
             for x in spec.get(coll, []):
                 self.register(x)
         for t in spec.get("topics", []):
@@ -156,6 +157,33 @@ def ctda(spec, cond):
     else:
         value = struct.pack("<f", float(cond.get("value", 1)))
     return sub("CTDA", struct.pack("<B3x4sHHIIIIi", flags, value, func, 0, param, 0, run_on, 0, -1))
+
+
+def build_sandbox_package(spec, pk):
+    """Sandbox package (instance of Skyrim.esm 'Sandbox' 0x01C254) around a reference alias of a quest.
+    Byte layout copied from My Home Is Your Home.esp (SE CK); location type 8 = alias reference
+    (verified against Skyrim.esm package 0x0174ED)."""
+    body = sub("EDID", zstr(pk["edid"]))
+    body += sub("PKDT", bytes.fromhex("0000000012000200fffe0000"))
+    body += sub("PSDT", bytes.fromhex("ffff00ffff00000000000000"))
+    for c in pk.get("conditions", []):
+        body += ctda(spec, c)
+    # QNAM owner quest: required to resolve an alias location (all 497 alias-location packages in Skyrim.esm have it;
+    # without it the package has no location and the actor just stands there)
+    body += sub("QNAM", struct.pack("<I", spec.fid(pk["quest"])))
+    body += sub("PKCU", struct.pack("<III", 12, 0x0001C254, 10))   # 12 data inputs, template Sandbox, version 10
+    body += sub("ANAM", zstr("Location")) + sub("PLDT", struct.pack("<III", 8, pk["aliasId"], pk.get("radius", 1200)))
+    # Unlock on arrival, eating, sleeping, conversation, idle markers, sitting, special furniture, wandering,
+    # preferred path only, ride horse
+    for value in (0, 1, 1, 1, 1, 1, 1, 1, 0, 1):
+        body += sub("ANAM", zstr("Bool")) + sub("CNAM", bytes([value]))
+    body += sub("ANAM", zstr("Float")) + sub("CNAM", struct.pack("<f", 50.0))   # energy
+    for idx in (0x00, 0x0E, 0x01, 0x03, 0x04, 0x05, 0x06, 0x1F, 0x07, 0x19, 0x1B, 0x1D):
+        body += sub("UNAM", bytes([idx]))
+    body += sub("XNAM", bytes([0x20]))
+    for tag in ("POBA", "POEA", "POCA"):
+        body += sub(tag, b"") + sub("INAM", struct.pack("<I", 0)) + sub("PDTO", bytes(8))
+    return record("PACK", spec.fid(pk["edid"]), body)
 
 
 def build(raw_spec, lang):
@@ -274,15 +302,29 @@ def build(raw_spec, lang):
     if dials:
         out += group("DIAL", 0, dials)
 
+    packs = b""
+    for pk in s.get("packages", []):
+        packs += build_sandbox_package(spec, pk)
+        Counter.records += 1
+    if packs:
+        out += group("PACK", 0, packs)
+
     quests, seq = b"", b""
     for q in s.get("quests", []):
         qid = spec.fid(q["edid"])
         body = sub("EDID", zstr(q["edid"]))
         if "name" in q:
             body += sub("FULL", text("strings", q["name"]))
-        flags = 0x0101 if q.get("startGameEnabled", True) else 0x0100
-        body += sub("DNAM", struct.pack("<HBB4sI", flags, q.get("priority", 50), 0x81, bytes(4), 0))
-        body += sub("NEXT", b"") + sub("ANAM", struct.pack("<I", 0))
+        flags = q.get("flags", 0x0101 if q.get("startGameEnabled", True) else 0x0100)
+        body += sub("DNAM", struct.pack("<HBB4sI", flags, q.get("priority", 50), q.get("dnamByte", 0x81), bytes(4), 0))
+        aliases = q.get("aliases", [])
+        body += sub("NEXT", b"") + sub("ANAM", struct.pack("<I", (max(a["id"] for a in aliases) + 1) if aliases else 0))
+        for a in aliases:   # reference aliases, layout from My Home Is Your Home.esp
+            body += sub("ALST", struct.pack("<I", a["id"])) + sub("ALID", zstr(a["name"]))
+            body += sub("FNAM", struct.pack("<I", a.get("flags", 0x4102)))
+            for p in a.get("packages", []):
+                body += sub("ALPC", struct.pack("<I", spec.fid(p)))
+            body += sub("VTCK", struct.pack("<I", 0)) + sub("ALED", b"")
         quests += record("QUST", qid, body)
         Counter.records += 1
         if q.get("startGameEnabled", True) and any(t["quest"] == q["edid"] for t in s.get("topics", [])):
