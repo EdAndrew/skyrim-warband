@@ -25,12 +25,31 @@ namespace SW::Game
             if (!a_actor || !a_actor->Is3DLoaded()) {
                 return false;
             }
-            const auto* pack = a_actor->GetCurrentPackage();
-            if (!pack || pack->packData.packType.get() != RE::PACKAGE_TYPE::kFollow) {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || a_actor->GetPosition().GetDistance(player->GetPosition()) > 4000.0f) {
                 return false;
             }
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            return player && a_actor->GetPosition().GetDistance(player->GetPosition()) < 4000.0f;
+            // vanilla follower factions (CurrentFollowerFaction, PotentialFollowerFaction with a rank >= 0 is not enough on its own)
+            if (auto* current = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84E); current && a_actor->IsInFaction(current)) {
+                return true;
+            }
+            const auto* pack = a_actor->GetCurrentPackage();
+            if (!pack) {
+                return false;
+            }
+            const auto type = pack->packData.packType.get();
+            if (type == RE::PACKAGE_TYPE::kFollow || type == RE::PACKAGE_TYPE::kEscort) {
+                return true;
+            }
+            // followers with their own system often use a custom package whose EditorID says so
+            if (const char* edid = pack->GetFormEditorID(); edid && *edid) {
+                std::string lower(edid);
+                std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (!lower.starts_with("sw_station") && (lower.find("follow") != std::string::npos || lower.find("escort") != std::string::npos)) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
@@ -888,6 +907,15 @@ namespace SW::Game
                                 const auto* file = pack->GetFile(0);
                                 runtime.package = std::format("{}|0x{:06X} (type {})", file ? file->GetFilename() : "?"sv, pack->GetLocalFormID(),
                                     static_cast<int>(pack->packData.packType.get()));
+                                if (const char* edid = pack->GetFormEditorID(); edid && *edid) {
+                                    runtime.package += std::format(" {}", edid);
+                                }
+                                static std::unordered_map<std::string, std::string> lastLogged;
+                                const auto line = std::format("following={} teammate={} {}", following, actor->IsPlayerTeammate(), runtime.package);
+                                if (auto& prev = lastLogged[member.id]; prev != line) {
+                                    prev = line;
+                                    logger::info("Duty: {} {}", member.id, line);
+                                }
                             } else {
                                 runtime.package = "-";
                             }

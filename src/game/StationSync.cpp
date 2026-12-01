@@ -14,6 +14,7 @@ namespace SW::Game::StationSync
         constexpr RE::FormID    kXMarker = 0x0000003B;    // Skyrim.esm XMarker
         std::uint32_t           parking = 0;
         std::vector<RE::Actor*> lastFilled(kSlots, nullptr);
+        std::vector<std::uint32_t> lastMarker(kSlots, 0);   // marker each slot pointed at after the previous Apply
 
         RE::TESQuest* Quest()
         {
@@ -173,6 +174,7 @@ namespace SW::Game::StationSync
         auto* park = Ref(ParkingMarker());
         int   slot = 0;
         std::vector<RE::Actor*> filled(kSlots, nullptr);
+        std::vector<std::uint32_t> markers(kSlots, 0);
         for (const auto& p : a_postings) {
             auto* marker = Ref(p.marker);
             if (!p.actor || !marker || slot >= kSlots) {
@@ -188,6 +190,7 @@ namespace SW::Game::StationSync
             mark->ForceRefTo(marker);
             member->ForceRefTo(p.actor);
             filled[slot] = p.actor;
+            markers[slot] = p.marker;
             ++slot;
             ++result.filled;
         }
@@ -202,15 +205,26 @@ namespace SW::Game::StationSync
                 mark->ForceRefTo(park);
             }
         }
-        // re-evaluate everyone whose slot changed (old and new holders)
+        // A running package keeps the location it resolved when it started, so swapping the marker alias is not
+        // enough: reset the AI of everyone whose slot now holds another actor or points at another marker.
+        // Slots that did not change are only re-evaluated.
+        int reset = 0;
         for (int i = 0; i < kSlots; ++i) {
-            for (auto* actor : { lastFilled[i], filled[i] }) {
-                if (actor) {
-                    actor->EvaluatePackage(true, false);
+            const bool changed = lastFilled[i] != filled[i] || lastMarker[i] != markers[i];
+            if (lastFilled[i] && lastFilled[i] != filled[i]) {
+                lastFilled[i]->EvaluatePackage(true, true);   // lost the slot: back to her own AI
+            }
+            if (filled[i]) {
+                filled[i]->EvaluatePackage(true, changed);
+                if (changed) {
+                    ++reset;
+                    logger::info("Stations: slot {} {} -> marker {:08X} (AI reset)", i, filled[i]->GetName(), markers[i]);
                 }
             }
         }
         lastFilled = std::move(filled);
+        lastMarker = std::move(markers);
+        result.reset = reset;
         logger::info("Stations: {} posted, {} slots parked, {} skipped", result.filled, result.parked, result.skipped.size());
         return result;
     }

@@ -25,6 +25,7 @@ namespace SW::Game::StationSync
     {
         int                      filled{ 0 };
         int                      parked{ 0 };
+        int                      reset{ 0 };     // members whose AI was reset because their slot or marker changed
         std::vector<std::string> skipped;   // members without actor or marker, or over the slot limit
     };
 
