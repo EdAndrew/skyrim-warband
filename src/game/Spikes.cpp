@@ -293,8 +293,7 @@ namespace SW::Spikes
             if (postedActors.empty() && slot0.actor) {
                 postedActors.push_back(slot0.actor);
             }
-            std::string text = std::format("slot 0: actor {}, marker {}
-", slot0.actor ? slot0.actor->GetName() : "-",
+            std::string text = std::format("slot 0: actor {}, marker {}\n", slot0.actor ? slot0.actor->GetName() : "-",
                 slot0.marker ? std::format("{:08X}", slot0.marker->GetFormID()) : "-"s);
             for (auto* a : postedActors) {
                 text += Game::StationSync::Status(a) + "\n";
