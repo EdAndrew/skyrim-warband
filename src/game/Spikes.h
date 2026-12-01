@@ -28,6 +28,15 @@ namespace SW::Spikes
     void QueryPickTarget();
     [[nodiscard]] std::optional<CrosshairTarget> LastPickQuery();
 
+    // ---------------------------------------------------------------- S-21 / S-22 stations
+    void StationHere();
+    void StationPostTarget();
+    void StationUnpostAll();
+    void StationGoTo();
+    void StationRefreshStatus();
+    [[nodiscard]] std::string StationText();
+    [[nodiscard]] std::string StationStatus();
+
     // ---------------------------------------------------------------- S-13 generated records
     void GiveS13Book();                 // adds SWS_SpecimenBook to the player
     void SetS13Global(int a_index, float a_value);   // 0 = SWS_HelloChance, 1 = SWS_Flag

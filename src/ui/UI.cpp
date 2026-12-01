@@ -263,6 +263,30 @@ namespace SW::UI
                 SKSE::GetTaskInterface()->AddTask([]() { (void)Game::Warband::Get().ExportState(); });
             }
 
+            // S-21 / S-22 stations (v0.25)
+            ImGuiMCP::SeparatorText("S-21 / S-22 station spike");
+            ImGuiMCP::TextWrapped("Station marker: %s", Spikes::StationText().c_str());
+            if (ImGuiMCP::Button("Set test station here##s21")) {
+                Spikes::StationHere();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Post crosshair target##s21")) {
+                Spikes::StationPostTarget();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Unpost all##s21")) {
+                Spikes::StationUnpostAll();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("Go to station##s21")) {
+                Spikes::StationGoTo();
+            }
+            if (ImGuiMCP::Button("Refresh status##s21")) {
+                Spikes::StationRefreshStatus();
+            }
+            ImGuiMCP::TextWrapped("%s", Spikes::StationStatus().c_str());
+            ImGuiMCP::TextDisabled("Steps: stand where the station should be -> Set test station here. Look at a follower, F1 -> Post crosshair target. Dismiss her (follower framework) and watch her walk back and sandbox.");
+
             // S-12
             ImGuiMCP::SeparatorText("S-12 runtime faction rank on a loaded NPC");
             ImGuiMCP::InputText("NPC (plugin|id)##s12", s12Npc, sizeof(s12Npc));

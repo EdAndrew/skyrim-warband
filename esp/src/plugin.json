@@ -111,6 +111,544 @@
         "zh": "战团对话"
       },
       "startGameEnabled": true
+    },
+    {
+      "edid": "SW_StationQuest",
+      "id": "0x900",
+      "priority": 85,
+      "flags": 273,
+      "dnamByte": 255,
+      "startGameEnabled": true,
+      "aliases": [
+        {
+          "id": 0,
+          "name": "SW_Slot_00",
+          "packages": [
+            "SW_StationPack_00"
+          ]
+        },
+        {
+          "id": 1,
+          "name": "SW_Slot_01",
+          "packages": [
+            "SW_StationPack_01"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "SW_Slot_02",
+          "packages": [
+            "SW_StationPack_02"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "SW_Slot_03",
+          "packages": [
+            "SW_StationPack_03"
+          ]
+        },
+        {
+          "id": 4,
+          "name": "SW_Slot_04",
+          "packages": [
+            "SW_StationPack_04"
+          ]
+        },
+        {
+          "id": 5,
+          "name": "SW_Slot_05",
+          "packages": [
+            "SW_StationPack_05"
+          ]
+        },
+        {
+          "id": 6,
+          "name": "SW_Slot_06",
+          "packages": [
+            "SW_StationPack_06"
+          ]
+        },
+        {
+          "id": 7,
+          "name": "SW_Slot_07",
+          "packages": [
+            "SW_StationPack_07"
+          ]
+        },
+        {
+          "id": 8,
+          "name": "SW_Slot_08",
+          "packages": [
+            "SW_StationPack_08"
+          ]
+        },
+        {
+          "id": 9,
+          "name": "SW_Slot_09",
+          "packages": [
+            "SW_StationPack_09"
+          ]
+        },
+        {
+          "id": 10,
+          "name": "SW_Slot_10",
+          "packages": [
+            "SW_StationPack_10"
+          ]
+        },
+        {
+          "id": 11,
+          "name": "SW_Slot_11",
+          "packages": [
+            "SW_StationPack_11"
+          ]
+        },
+        {
+          "id": 12,
+          "name": "SW_Slot_12",
+          "packages": [
+            "SW_StationPack_12"
+          ]
+        },
+        {
+          "id": 13,
+          "name": "SW_Slot_13",
+          "packages": [
+            "SW_StationPack_13"
+          ]
+        },
+        {
+          "id": 14,
+          "name": "SW_Slot_14",
+          "packages": [
+            "SW_StationPack_14"
+          ]
+        },
+        {
+          "id": 15,
+          "name": "SW_Slot_15",
+          "packages": [
+            "SW_StationPack_15"
+          ]
+        },
+        {
+          "id": 16,
+          "name": "SW_Slot_16",
+          "packages": [
+            "SW_StationPack_16"
+          ]
+        },
+        {
+          "id": 17,
+          "name": "SW_Slot_17",
+          "packages": [
+            "SW_StationPack_17"
+          ]
+        },
+        {
+          "id": 18,
+          "name": "SW_Slot_18",
+          "packages": [
+            "SW_StationPack_18"
+          ]
+        },
+        {
+          "id": 19,
+          "name": "SW_Slot_19",
+          "packages": [
+            "SW_StationPack_19"
+          ]
+        },
+        {
+          "id": 20,
+          "name": "SW_Slot_20",
+          "packages": [
+            "SW_StationPack_20"
+          ]
+        },
+        {
+          "id": 21,
+          "name": "SW_Slot_21",
+          "packages": [
+            "SW_StationPack_21"
+          ]
+        },
+        {
+          "id": 22,
+          "name": "SW_Slot_22",
+          "packages": [
+            "SW_StationPack_22"
+          ]
+        },
+        {
+          "id": 23,
+          "name": "SW_Slot_23",
+          "packages": [
+            "SW_StationPack_23"
+          ]
+        },
+        {
+          "id": 24,
+          "name": "SW_Slot_24",
+          "packages": [
+            "SW_StationPack_24"
+          ]
+        },
+        {
+          "id": 25,
+          "name": "SW_Slot_25",
+          "packages": [
+            "SW_StationPack_25"
+          ]
+        },
+        {
+          "id": 26,
+          "name": "SW_Slot_26",
+          "packages": [
+            "SW_StationPack_26"
+          ]
+        },
+        {
+          "id": 27,
+          "name": "SW_Slot_27",
+          "packages": [
+            "SW_StationPack_27"
+          ]
+        },
+        {
+          "id": 28,
+          "name": "SW_Slot_28",
+          "packages": [
+            "SW_StationPack_28"
+          ]
+        },
+        {
+          "id": 29,
+          "name": "SW_Slot_29",
+          "packages": [
+            "SW_StationPack_29"
+          ]
+        },
+        {
+          "id": 30,
+          "name": "SW_Slot_30",
+          "packages": [
+            "SW_StationPack_30"
+          ]
+        },
+        {
+          "id": 31,
+          "name": "SW_Slot_31",
+          "packages": [
+            "SW_StationPack_31"
+          ]
+        },
+        {
+          "id": 32,
+          "name": "SW_Slot_32",
+          "packages": [
+            "SW_StationPack_32"
+          ]
+        },
+        {
+          "id": 33,
+          "name": "SW_Slot_33",
+          "packages": [
+            "SW_StationPack_33"
+          ]
+        },
+        {
+          "id": 34,
+          "name": "SW_Slot_34",
+          "packages": [
+            "SW_StationPack_34"
+          ]
+        },
+        {
+          "id": 35,
+          "name": "SW_Slot_35",
+          "packages": [
+            "SW_StationPack_35"
+          ]
+        },
+        {
+          "id": 36,
+          "name": "SW_Slot_36",
+          "packages": [
+            "SW_StationPack_36"
+          ]
+        },
+        {
+          "id": 37,
+          "name": "SW_Slot_37",
+          "packages": [
+            "SW_StationPack_37"
+          ]
+        },
+        {
+          "id": 38,
+          "name": "SW_Slot_38",
+          "packages": [
+            "SW_StationPack_38"
+          ]
+        },
+        {
+          "id": 39,
+          "name": "SW_Slot_39",
+          "packages": [
+            "SW_StationPack_39"
+          ]
+        },
+        {
+          "id": 40,
+          "name": "SW_Slot_40",
+          "packages": [
+            "SW_StationPack_40"
+          ]
+        },
+        {
+          "id": 41,
+          "name": "SW_Slot_41",
+          "packages": [
+            "SW_StationPack_41"
+          ]
+        },
+        {
+          "id": 42,
+          "name": "SW_Slot_42",
+          "packages": [
+            "SW_StationPack_42"
+          ]
+        },
+        {
+          "id": 43,
+          "name": "SW_Slot_43",
+          "packages": [
+            "SW_StationPack_43"
+          ]
+        },
+        {
+          "id": 44,
+          "name": "SW_Slot_44",
+          "packages": [
+            "SW_StationPack_44"
+          ]
+        },
+        {
+          "id": 45,
+          "name": "SW_Slot_45",
+          "packages": [
+            "SW_StationPack_45"
+          ]
+        },
+        {
+          "id": 46,
+          "name": "SW_Slot_46",
+          "packages": [
+            "SW_StationPack_46"
+          ]
+        },
+        {
+          "id": 47,
+          "name": "SW_Slot_47",
+          "packages": [
+            "SW_StationPack_47"
+          ]
+        },
+        {
+          "id": 100,
+          "name": "SW_Mark_00"
+        },
+        {
+          "id": 101,
+          "name": "SW_Mark_01"
+        },
+        {
+          "id": 102,
+          "name": "SW_Mark_02"
+        },
+        {
+          "id": 103,
+          "name": "SW_Mark_03"
+        },
+        {
+          "id": 104,
+          "name": "SW_Mark_04"
+        },
+        {
+          "id": 105,
+          "name": "SW_Mark_05"
+        },
+        {
+          "id": 106,
+          "name": "SW_Mark_06"
+        },
+        {
+          "id": 107,
+          "name": "SW_Mark_07"
+        },
+        {
+          "id": 108,
+          "name": "SW_Mark_08"
+        },
+        {
+          "id": 109,
+          "name": "SW_Mark_09"
+        },
+        {
+          "id": 110,
+          "name": "SW_Mark_10"
+        },
+        {
+          "id": 111,
+          "name": "SW_Mark_11"
+        },
+        {
+          "id": 112,
+          "name": "SW_Mark_12"
+        },
+        {
+          "id": 113,
+          "name": "SW_Mark_13"
+        },
+        {
+          "id": 114,
+          "name": "SW_Mark_14"
+        },
+        {
+          "id": 115,
+          "name": "SW_Mark_15"
+        },
+        {
+          "id": 116,
+          "name": "SW_Mark_16"
+        },
+        {
+          "id": 117,
+          "name": "SW_Mark_17"
+        },
+        {
+          "id": 118,
+          "name": "SW_Mark_18"
+        },
+        {
+          "id": 119,
+          "name": "SW_Mark_19"
+        },
+        {
+          "id": 120,
+          "name": "SW_Mark_20"
+        },
+        {
+          "id": 121,
+          "name": "SW_Mark_21"
+        },
+        {
+          "id": 122,
+          "name": "SW_Mark_22"
+        },
+        {
+          "id": 123,
+          "name": "SW_Mark_23"
+        },
+        {
+          "id": 124,
+          "name": "SW_Mark_24"
+        },
+        {
+          "id": 125,
+          "name": "SW_Mark_25"
+        },
+        {
+          "id": 126,
+          "name": "SW_Mark_26"
+        },
+        {
+          "id": 127,
+          "name": "SW_Mark_27"
+        },
+        {
+          "id": 128,
+          "name": "SW_Mark_28"
+        },
+        {
+          "id": 129,
+          "name": "SW_Mark_29"
+        },
+        {
+          "id": 130,
+          "name": "SW_Mark_30"
+        },
+        {
+          "id": 131,
+          "name": "SW_Mark_31"
+        },
+        {
+          "id": 132,
+          "name": "SW_Mark_32"
+        },
+        {
+          "id": 133,
+          "name": "SW_Mark_33"
+        },
+        {
+          "id": 134,
+          "name": "SW_Mark_34"
+        },
+        {
+          "id": 135,
+          "name": "SW_Mark_35"
+        },
+        {
+          "id": 136,
+          "name": "SW_Mark_36"
+        },
+        {
+          "id": 137,
+          "name": "SW_Mark_37"
+        },
+        {
+          "id": 138,
+          "name": "SW_Mark_38"
+        },
+        {
+          "id": 139,
+          "name": "SW_Mark_39"
+        },
+        {
+          "id": 140,
+          "name": "SW_Mark_40"
+        },
+        {
+          "id": 141,
+          "name": "SW_Mark_41"
+        },
+        {
+          "id": 142,
+          "name": "SW_Mark_42"
+        },
+        {
+          "id": 143,
+          "name": "SW_Mark_43"
+        },
+        {
+          "id": 144,
+          "name": "SW_Mark_44"
+        },
+        {
+          "id": 145,
+          "name": "SW_Mark_45"
+        },
+        {
+          "id": 146,
+          "name": "SW_Mark_46"
+        },
+        {
+          "id": 147,
+          "name": "SW_Mark_47"
+        }
+      ]
     }
   ],
   "topics": [
@@ -1260,6 +1798,584 @@
               "value": 0
             }
           ]
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "edid": "SW_StationPack_00",
+      "id": "0x910",
+      "aliasId": 100,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_01",
+      "id": "0x911",
+      "aliasId": 101,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_02",
+      "id": "0x912",
+      "aliasId": 102,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_03",
+      "id": "0x913",
+      "aliasId": 103,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_04",
+      "id": "0x914",
+      "aliasId": 104,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_05",
+      "id": "0x915",
+      "aliasId": 105,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_06",
+      "id": "0x916",
+      "aliasId": 106,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_07",
+      "id": "0x917",
+      "aliasId": 107,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_08",
+      "id": "0x918",
+      "aliasId": 108,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_09",
+      "id": "0x919",
+      "aliasId": 109,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_10",
+      "id": "0x91A",
+      "aliasId": 110,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_11",
+      "id": "0x91B",
+      "aliasId": 111,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_12",
+      "id": "0x91C",
+      "aliasId": 112,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_13",
+      "id": "0x91D",
+      "aliasId": 113,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_14",
+      "id": "0x91E",
+      "aliasId": 114,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_15",
+      "id": "0x91F",
+      "aliasId": 115,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_16",
+      "id": "0x920",
+      "aliasId": 116,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_17",
+      "id": "0x921",
+      "aliasId": 117,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_18",
+      "id": "0x922",
+      "aliasId": 118,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_19",
+      "id": "0x923",
+      "aliasId": 119,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_20",
+      "id": "0x924",
+      "aliasId": 120,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_21",
+      "id": "0x925",
+      "aliasId": 121,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_22",
+      "id": "0x926",
+      "aliasId": 122,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_23",
+      "id": "0x927",
+      "aliasId": 123,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_24",
+      "id": "0x928",
+      "aliasId": 124,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_25",
+      "id": "0x929",
+      "aliasId": 125,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_26",
+      "id": "0x92A",
+      "aliasId": 126,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_27",
+      "id": "0x92B",
+      "aliasId": 127,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_28",
+      "id": "0x92C",
+      "aliasId": 128,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_29",
+      "id": "0x92D",
+      "aliasId": 129,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_30",
+      "id": "0x92E",
+      "aliasId": 130,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_31",
+      "id": "0x92F",
+      "aliasId": 131,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_32",
+      "id": "0x930",
+      "aliasId": 132,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_33",
+      "id": "0x931",
+      "aliasId": 133,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_34",
+      "id": "0x932",
+      "aliasId": 134,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_35",
+      "id": "0x933",
+      "aliasId": 135,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_36",
+      "id": "0x934",
+      "aliasId": 136,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_37",
+      "id": "0x935",
+      "aliasId": 137,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_38",
+      "id": "0x936",
+      "aliasId": 138,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_39",
+      "id": "0x937",
+      "aliasId": 139,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_40",
+      "id": "0x938",
+      "aliasId": 140,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_41",
+      "id": "0x939",
+      "aliasId": 141,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_42",
+      "id": "0x93A",
+      "aliasId": 142,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_43",
+      "id": "0x93B",
+      "aliasId": 143,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_44",
+      "id": "0x93C",
+      "aliasId": 144,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_45",
+      "id": "0x93D",
+      "aliasId": 145,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_46",
+      "id": "0x93E",
+      "aliasId": 146,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "edid": "SW_StationPack_47",
+      "id": "0x93F",
+      "aliasId": 147,
+      "radius": 1200,
+      "conditions": [
+        {
+          "func": "GetPlayerTeammate",
+          "value": 0
         }
       ]
     }

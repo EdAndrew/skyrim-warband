@@ -3,6 +3,7 @@
 #include "domain/FormRef.h"
 #include "game/BaseFormFactions.h"
 #include "game/FormLookup.h"
+#include "game/StationSync.h"
 
 namespace SW::Spikes
 {
@@ -199,5 +200,105 @@ namespace SW::Spikes
         }
         const std::scoped_lock l(lock);
         return s13Status + values;
+    }
+
+    // ---------------------------------------------------------------- S-21 / S-22 stations
+    namespace
+    {
+        std::uint32_t                         stationMarker = 0;
+        std::vector<RE::Actor*>               postedActors;
+        std::string                           stationText = "none";
+        std::string                           stationStatus;
+
+        void ApplyPostings()
+        {
+            std::vector<Game::StationSync::Posting> postings;
+            for (auto* a : postedActors) {
+                postings.push_back({ a->GetName(), a, stationMarker });
+            }
+            const auto r = Game::StationSync::Apply(postings);
+            const std::scoped_lock l(lock);
+            stationStatus = std::format("applied: {} posted, {} parked, {} skipped", r.filled, r.parked, r.skipped.size());
+        }
+    }
+
+    void StationHere()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            if (stationMarker && Game::StationSync::MoveMarkerToPlayer(stationMarker)) {
+            } else if (const auto info = Game::StationSync::CreateMarkerAtPlayer()) {
+                stationMarker = info->formId;
+            }
+            if (const auto info = Game::StationSync::Describe(stationMarker)) {
+                const std::scoped_lock l(lock);
+                stationText = std::format("{:08X} {} / {} ({:.0f}, {:.0f}, {:.0f})", info->formId, info->location, info->cell, info->x, info->y, info->z);
+            }
+            if (!postedActors.empty()) {
+                ApplyPostings();
+            }
+        });
+    }
+
+    void StationPostTarget()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            RE::Actor* actor = nullptr;
+            if (auto* pick = RE::CrosshairPickData::GetSingleton()) {
+                if (auto ref = pick->GetActiveTarget().get()) {
+                    actor = ref->As<RE::Actor>();
+                }
+            }
+            if (!actor) {
+                const std::scoped_lock l(lock);
+                stationStatus = "no actor under the crosshair";
+                return;
+            }
+            if (!stationMarker) {
+                const std::scoped_lock l(lock);
+                stationStatus = "set a station first";
+                return;
+            }
+            if (std::ranges::find(postedActors, actor) == postedActors.end()) {
+                postedActors.push_back(actor);
+            }
+            ApplyPostings();
+        });
+    }
+
+    void StationUnpostAll()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            postedActors.clear();
+            ApplyPostings();
+        });
+    }
+
+    void StationGoTo()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() { Game::StationSync::MovePlayerTo(stationMarker); });
+    }
+
+    void StationRefreshStatus()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            std::string text;
+            for (auto* a : postedActors) {
+                text += Game::StationSync::Status(a) + "\n";
+            }
+            const std::scoped_lock l(lock);
+            stationStatus = text.empty() ? "nobody posted" : text;
+        });
+    }
+
+    std::string StationText()
+    {
+        const std::scoped_lock l(lock);
+        return stationText;
+    }
+
+    std::string StationStatus()
+    {
+        const std::scoped_lock l(lock);
+        return stationStatus;
     }
 }
