@@ -30,8 +30,9 @@ namespace SW::UI::Pages
         std::optional<Command> pending;
         CommandResult          pendingResult;
         bool                   openConfirm = false;  // OpenPopup must run outside combo popups
-        int                    assignChoice = -1;
-        int                    rankChoice = -1;
+        std::string            assignPost;             // post picked in the cascading menu (empty = her current post)
+        std::string            rankCode;               // rank picked in the grouped menu (empty = no rank)
+        bool                   rankPicked = false;
         constexpr const char*  kConfirmId = "###swConfirm";
 
         // v0.25 stations
@@ -44,8 +45,8 @@ namespace SW::UI::Pages
             selectedUnit.clear();
             if (selectedMember != a_member) {
                 selectedMember = a_member;
-                assignChoice = -1;
-                rankChoice = -1;
+                assignPost.clear();
+                rankPicked = false;
                 memberStationChoice = -1;
             }
         }
@@ -180,10 +181,32 @@ namespace SW::UI::Pages
             ImGuiMCP::EndTooltip();
         }
 
-        std::string StatusText(const Member& a_member, const G::RuntimeSnapshot* a_runtime, const G::Model* a_model = nullptr, bool a_withSource = false)
+        // Status of a member: text, colour and a small icon drawn with the draw list (independent of the font).
+        //   not joined / left = light grey, not posted = dark grey, posted = normal text colour,
+        //   out with the Commander = blue, exempt from stations = sand, fallen = red.
+        enum class StatusIcon { Dot, Circle, Square, Arrow, Diamond, Cross, Dash };
+
+        struct StatusLook
         {
+            std::string       text;
+            ImGuiMCP::ImVec4  color{ 1.0f, 1.0f, 1.0f, 1.0f };
+            bool              plain{ false };   // use the normal text colour
+            StatusIcon        icon{ StatusIcon::Dot };
+        };
+
+        const ImGuiMCP::ImVec4 kGreyLight{ 0.62f, 0.62f, 0.62f, 1.0f };
+        const ImGuiMCP::ImVec4 kGreyDark{ 0.42f, 0.42f, 0.42f, 1.0f };
+        const ImGuiMCP::ImVec4 kBlue{ 0.45f, 0.72f, 1.0f, 1.0f };
+        const ImGuiMCP::ImVec4 kSand{ 0.82f, 0.74f, 0.55f, 1.0f };
+        const ImGuiMCP::ImVec4 kGold{ 0.95f, 0.80f, 0.40f, 1.0f };
+
+        StatusLook StatusOf(const Member& a_member, const G::RuntimeSnapshot* a_runtime, const G::Model* a_model = nullptr, bool a_withSource = false)
+        {
+            StatusLook look;
             if (a_member.isPlayer) {
-                return L10n::T("status.player");
+                look.text = L10n::T("status.player");
+                look.color = kGold;
+                return look;
             }
             const G::MemberRuntime* runtime = nullptr;
             if (a_runtime) {
@@ -193,26 +216,109 @@ namespace SW::UI::Pages
             }
             const bool installed = runtime && runtime->installed;
             if (!installed && (a_member.forms.empty() || a_member.status == MemberStatus::Active)) {
-                if (a_member.nexusId) {
-                    return L10n::Format("status.notInstalledNexus", { { "id", std::to_string(*a_member.nexusId) } });
-                }
-                return L10n::T("status.notInstalled");
+                look.text = a_member.nexusId ? L10n::Format("status.notInstalledNexus", { { "id", std::to_string(*a_member.nexusId) } }) : std::string(L10n::T("status.notInstalled"));
+                look.color = kGreyLight;
+                look.icon = StatusIcon::Dash;
+                return look;
             }
             if (a_member.status != MemberStatus::Active) {
-                return EnumText("status", a_member.status);
+                look.text = EnumText("status", a_member.status);
+                look.color = kGreyLight;
+                look.icon = a_member.status == MemberStatus::Left ? StatusIcon::Cross : StatusIcon::Circle;
+                return look;
             }
-            if (a_model && a_model->hasState && runtime->presence != G::Presence::Dead) {
-                return DutyText(*a_model, a_member, runtime, a_withSource);   // v0.25 duty status
+            if (runtime->presence == G::Presence::Dead) {
+                look.text = L10n::T("status.dead");
+                look.color = kError;
+                look.icon = StatusIcon::Cross;
+                return look;
+            }
+            if (a_model && a_model->hasState) {
+                look.text = DutyText(*a_model, a_member, runtime, a_withSource);   // v0.25 duty status
+                if (runtime->exempt) {
+                    look.color = kSand;
+                    look.icon = StatusIcon::Diamond;
+                } else {
+                    const auto duty = DutyOf(ResolveStation(a_model->roster, a_model->state, a_member.id).has_value(), runtime->teammate);
+                    if (duty == DutyStatus::OnDuty) {
+                        look.color = kBlue;
+                        look.icon = StatusIcon::Arrow;
+                    } else if (duty == DutyStatus::NotPosted) {
+                        look.color = kGreyDark;
+                        look.icon = StatusIcon::Square;
+                    } else {
+                        look.plain = true;
+                    }
+                }
+                return look;
             }
             switch (runtime->presence) {
-            case G::Presence::Dead:
-                return L10n::T("status.dead");
             case G::Presence::Following:
-                return L10n::T("status.following");
+                look.text = L10n::T("status.following");
+                look.color = kBlue;
+                look.icon = StatusIcon::Arrow;
+                break;
             case G::Presence::Nearby:
-                return L10n::T("status.nearby");
+                look.text = L10n::T("status.nearby");
+                look.plain = true;
+                break;
             default:
-                return L10n::T("status.onDuty");
+                look.text = L10n::T("status.onDuty");
+                look.plain = true;
+                break;
+            }
+            return look;
+        }
+
+        std::string StatusText(const Member& a_member, const G::RuntimeSnapshot* a_runtime, const G::Model* a_model = nullptr, bool a_withSource = false)
+        {
+            return StatusOf(a_member, a_runtime, a_model, a_withSource).text;
+        }
+
+        void DrawStatusIcon(StatusIcon a_icon, ImGuiMCP::ImU32 a_color)
+        {
+            auto*       draw = ImGuiMCP::GetWindowDrawList();
+            const auto  p = ImGuiMCP::GetCursorScreenPos();
+            const float h = ImGuiMCP::GetTextLineHeight();
+            const float cx = p.x + h * 0.5f, cy = p.y + h * 0.5f, r = h * 0.28f;
+            namespace D = ImGuiMCP::ImDrawListManager;
+            switch (a_icon) {
+            case StatusIcon::Dot:
+                D::AddCircleFilled(draw, { cx, cy }, r, a_color, 14);
+                break;
+            case StatusIcon::Circle:
+                D::AddCircle(draw, { cx, cy }, r, a_color, 14, 1.5f);
+                break;
+            case StatusIcon::Square:
+                D::AddRect(draw, { cx - r, cy - r }, { cx + r, cy + r }, a_color, 0.0f, 0, 1.5f);
+                break;
+            case StatusIcon::Arrow:
+                D::AddTriangleFilled(draw, { cx - r * 0.8f, cy - r }, { cx - r * 0.8f, cy + r }, { cx + r, cy }, a_color);
+                break;
+            case StatusIcon::Diamond:
+                D::AddTriangleFilled(draw, { cx, cy - r * 1.2f }, { cx - r, cy }, { cx + r, cy }, a_color);
+                D::AddTriangleFilled(draw, { cx, cy + r * 1.2f }, { cx - r, cy }, { cx + r, cy }, a_color);
+                break;
+            case StatusIcon::Cross:
+                D::AddLine(draw, { cx - r, cy - r }, { cx + r, cy + r }, a_color, 1.5f);
+                D::AddLine(draw, { cx - r, cy + r }, { cx + r, cy - r }, a_color, 1.5f);
+                break;
+            case StatusIcon::Dash:
+                D::AddLine(draw, { cx - r, cy }, { cx + r, cy }, a_color, 1.5f);
+                break;
+            }
+            ImGuiMCP::Dummy({ h, h });   // reserve the icon's room
+        }
+
+        // icon + coloured text on one line
+        void RenderStatus(const StatusLook& a_look)
+        {
+            DrawStatusIcon(a_look.icon, a_look.plain ? ImGuiMCP::GetColorU32(ImGuiMCP::ImGuiCol_Text) : ImGuiMCP::GetColorU32(a_look.color));
+            ImGuiMCP::SameLine(0.0f, 4.0f);
+            if (a_look.plain) {
+                ImGuiMCP::Text("%s", a_look.text.c_str());
+            } else {
+                ImGuiMCP::TextColored(a_look.color, "%s", a_look.text.c_str());
             }
         }
 
@@ -301,23 +407,6 @@ namespace SW::UI::Pages
             ImGuiMCP::EndPopup();
         }
 
-        std::vector<const Post*> PostsInOrder(const G::Model& a_model)
-        {
-            std::vector<const Post*> out;
-            auto visit = [&](auto&& a_self, const std::string& a_unit) -> void {
-                for (const auto* post : a_model.posts.PostsOf(a_unit)) {
-                    out.push_back(post);
-                }
-                for (const auto* child : a_model.posts.Children(a_unit)) {
-                    a_self(a_self, child->id);
-                }
-            };
-            if (const auto* root = a_model.posts.Root()) {
-                visit(visit, root->id);
-            }
-            return out;
-        }
-
         std::string PostLabel(const G::Model& a_model, const Post& a_post, bool a_withHolder)
         {
             const auto* unit = a_model.roster.FindUnit(a_post.unit);
@@ -332,35 +421,130 @@ namespace SW::UI::Pages
             return label;
         }
 
+        // ------------------------------------------------------------ cascading pickers
+        // Post list entry: "[unit · ]post  (holders | vacant)"
+        std::string PostItemLabel(const G::Model& a_model, const Post& a_post, bool a_withUnit)
+        {
+            std::string names;
+            for (const auto* h : a_model.posts.HoldersOf(a_post.id)) {
+                names += (names.empty() ? "" : L10n::T("list.separator")) + G::Text::MemberName(a_model, h->member);
+            }
+            std::string label;
+            if (a_withUnit) {
+                if (const auto* unit = a_model.roster.FindUnit(a_post.unit)) {
+                    label = UnitName(*unit) + " · ";
+                }
+            }
+            return label + PostName(a_post) + "  " + (names.empty() ? std::string(L10n::T("org.vacant")) : "(" + names + ")");
+        }
+
+        // Organisation as nested menus: unit > sub-unit > post. A unit with a single post and no sub-units is one item.
+        // Returns true when a post was picked (its id in a_pick).
+        bool PostMenu(const G::Model& a_model, const Unit& a_unit, bool a_root, const std::string& a_selected, std::string& a_pick)
+        {
+            bool       picked = false;
+            const auto posts = a_model.posts.PostsOf(a_unit.id);
+            const auto children = a_model.posts.Children(a_unit.id);
+            const auto item = [&](const Post& a_post, bool a_withUnit) {
+                if (ImGuiMCP::MenuItem((PostItemLabel(a_model, a_post, a_withUnit) + "##m." + a_post.id).c_str(), nullptr, a_post.id == a_selected)) {
+                    a_pick = a_post.id;
+                    picked = true;
+                }
+            };
+            if (!a_root && children.empty()) {
+                if (posts.empty()) {
+                    return false;
+                }
+                if (posts.size() == 1) {
+                    item(*posts.front(), true);
+                    return picked;
+                }
+            }
+            const auto body = [&]() {
+                for (const auto* post : posts) {
+                    item(*post, false);
+                }
+                if (!posts.empty() && !children.empty()) {
+                    ImGuiMCP::Separator();
+                }
+                for (const auto* child : children) {
+                    picked = PostMenu(a_model, *child, false, a_selected, a_pick) || picked;
+                }
+            };
+            if (a_root) {
+                body();
+            } else if (ImGuiMCP::BeginMenu((UnitName(a_unit) + "##u." + a_unit.id).c_str())) {
+                body();
+                ImGuiMCP::EndMenu();
+            }
+            return picked;
+        }
+
+        // Ranks grouped by category, highest first; "no rank" on top. Returns true when something was picked.
+        bool RankMenu(const G::Model& a_model, bool a_commander, const std::string& a_selected, std::string& a_pick)
+        {
+            bool picked = false;
+            if (ImGuiMCP::MenuItem((std::string(L10n::T("rank.none")) + "##rk.none").c_str(), nullptr, a_selected.empty())) {
+                a_pick.clear();
+                picked = true;
+            }
+            static constexpr RankCategory kOrder[] = { RankCategory::Supreme, RankCategory::General, RankCategory::FieldOfficer,
+                RankCategory::CompanyOfficer, RankCategory::Nco, RankCategory::Enlisted };
+            for (const auto category : kOrder) {
+                if (category == RankCategory::Supreme && !a_commander) {
+                    continue;
+                }
+                std::vector<const RankDef*> inCategory;
+                for (const auto& r : a_model.roster.ladder) {
+                    if (r.category == category) inCategory.push_back(&r);
+                }
+                if (inCategory.empty()) {
+                    continue;
+                }
+                std::ranges::sort(inCategory, [](const RankDef* l, const RankDef* r) { return l->level > r->level; });
+                if (ImGuiMCP::BeginMenu((std::string(EnumText("rankCategory", category)) + "##rc." + std::string(Names::ToName(category))).c_str())) {
+                    for (const auto* r : inCategory) {
+                        if (ImGuiMCP::MenuItem((G::Text::RankTitle(*r) + "##rk." + r->code).c_str(), nullptr, r->code == a_selected)) {
+                            a_pick = r->code;
+                            picked = true;
+                        }
+                    }
+                    ImGuiMCP::EndMenu();
+                }
+            }
+            return picked;
+        }
+
         // ------------------------------------------------------------ profile actions: post, rank, membership
         void RenderActions(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, const Member& a_member)
         {
             ImGuiMCP::Spacing();
             ImGuiMCP::SeparatorText(L10n::T("action.title"));
 
-            // post (only members in the warband hold posts)
-            const auto posts = PostsInOrder(a_model);
+            // post (only members in the warband hold posts): cascading unit > sub-unit > post
             const auto* current = a_model.posts.PostOf(a_member.id);
-            if (!posts.empty() && a_member.status == MemberStatus::Active) {
-                if (assignChoice < 0 || assignChoice >= static_cast<int>(posts.size())) {
-                    assignChoice = 0;
-                    for (int i = 0; current && i < static_cast<int>(posts.size()); ++i) {
-                        if (posts[i]->id == current->post) assignChoice = i;
-                    }
+            const auto* root = a_model.posts.Root();
+            if (root && a_member.status == MemberStatus::Active) {
+                if (assignPost.empty() || !a_model.roster.FindPost(assignPost)) {
+                    assignPost = current ? current->post : std::string{};
                 }
-                ImGuiMCP::SetNextItemWidth(320.0f);
-                if (ImGuiMCP::BeginCombo("##assignPost", PostLabel(a_model, *posts[assignChoice], false).c_str())) {
-                    for (int i = 0; i < static_cast<int>(posts.size()); ++i) {
-                        if (ImGuiMCP::Selectable((PostLabel(a_model, *posts[i], true) + "##p" + posts[i]->id).c_str(), i == assignChoice)) {
-                            assignChoice = i;
-                        }
+                const auto* chosen = assignPost.empty() ? nullptr : a_model.roster.FindPost(assignPost);
+                const auto  preview = chosen ? PostItemLabel(a_model, *chosen, true) : std::string(L10n::T("action.choosePost"));
+                ImGuiMCP::SetNextItemWidth(360.0f);
+                if (ImGuiMCP::BeginCombo("##assignPost", preview.c_str())) {
+                    std::string pick;
+                    if (PostMenu(a_model, *root, true, assignPost, pick)) {
+                        assignPost = pick;
+                        ImGuiMCP::CloseCurrentPopup();
                     }
                     ImGuiMCP::EndCombo();
                 }
                 ImGuiMCP::SameLine();
+                ImGuiMCP::BeginDisabled(assignPost.empty());
                 if (ImGuiMCP::Button(L10n::Label("action.assign", "assign").c_str())) {
-                    Stage(a_model, a_runtime, AssignCmd{ a_member.id, posts[assignChoice]->id });
+                    Stage(a_model, a_runtime, AssignCmd{ a_member.id, assignPost });
                 }
+                ImGuiMCP::EndDisabled();
                 if (current && !a_member.isPlayer) {
                     ImGuiMCP::SameLine();
                     if (ImGuiMCP::Button(L10n::Label("action.unassign", "unassign").c_str())) {
@@ -369,33 +553,28 @@ namespace SW::UI::Pages
                 }
             }
 
-            // rank (index 0 = no rank)
-            std::vector<const RankDef*> ranks{ nullptr };
-            for (const auto& r : a_model.roster.ladder) {
-                if (r.category != RankCategory::Supreme || a_member.isPlayer) {
-                    ranks.push_back(&r);
-                }
-            }
-            if (rankChoice < 0 || rankChoice >= static_cast<int>(ranks.size())) {
-                rankChoice = 0;
+            // rank, grouped by category
+            if (!rankPicked) {
                 const auto* own = a_model.ranks.RankOf(a_member.id);
-                for (int i = 1; own && i < static_cast<int>(ranks.size()); ++i) {
-                    if (ranks[i]->code == own->code) rankChoice = i;
-                }
+                rankCode = own ? own->code : std::string{};
+                rankPicked = true;
             }
-            const auto rankLabel = [](const RankDef* r) { return r ? G::Text::RankTitle(*r) : std::string(L10n::T("rank.none")); };
-            ImGuiMCP::SetNextItemWidth(200.0f);
-            if (ImGuiMCP::BeginCombo("##setRank", rankLabel(ranks[rankChoice]).c_str())) {
-                for (int i = 0; i < static_cast<int>(ranks.size()); ++i) {
-                    if (ImGuiMCP::Selectable((rankLabel(ranks[i]) + "##r" + std::to_string(i)).c_str(), i == rankChoice)) {
-                        rankChoice = i;
+            {
+                const auto* chosen = rankCode.empty() ? nullptr : a_model.roster.FindRank(rankCode);
+                const auto  preview = chosen ? G::Text::RankTitle(*chosen) : std::string(L10n::T("rank.none"));
+                ImGuiMCP::SetNextItemWidth(240.0f);
+                if (ImGuiMCP::BeginCombo("##setRank", preview.c_str())) {
+                    std::string pick;
+                    if (RankMenu(a_model, a_member.isPlayer, rankCode, pick)) {
+                        rankCode = pick;
+                        ImGuiMCP::CloseCurrentPopup();
                     }
+                    ImGuiMCP::EndCombo();
                 }
-                ImGuiMCP::EndCombo();
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button(L10n::Label("action.setRank", "setRank").c_str())) {
-                Stage(a_model, a_runtime, SetRankCmd{ a_member.id, ranks[rankChoice] ? ranks[rankChoice]->code : std::string{} });
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::Button(L10n::Label("action.setRank", "setRank").c_str())) {
+                    Stage(a_model, a_runtime, SetRankCmd{ a_member.id, rankCode });
+                }
             }
 
             // membership
@@ -604,7 +783,10 @@ namespace SW::UI::Pages
 
             ImGuiMCP::Spacing();
             ImGuiMCP::Text("%s", L10n::T("profile.other"));
-            ImGuiMCP::BulletText("%s: %s", L10n::T("profile.status"), StatusText(*member, a_runtime, &a_model, true).c_str());
+            ImGuiMCP::Bullet();
+            ImGuiMCP::Text("%s:", L10n::T("profile.status"));
+            ImGuiMCP::SameLine();
+            RenderStatus(StatusOf(*member, a_runtime, &a_model, true));
             if (a_model.hasState && !member->isPlayer) {
                 if (member->status == MemberStatus::Active) {
                     CandidateTooltip(a_model, *member);
@@ -691,14 +873,9 @@ namespace SW::UI::Pages
             auto        label = UnitName(a_unit);
             if (chief) {
                 label += "  -  " + MemberName(*chief);
-            } else if (a_unit.kind == UnitKind::Council || a_unit.kind == UnitKind::Regiment) {
-                label += "  -  " + std::string(L10n::T("org.commanderDirect"));
             }
             if (count.total > 0) {
                 label += std::format("  {}/{}", count.filled, count.total);
-                if (count.filled == 0 && a_unit.kind == UnitKind::Department) {
-                    label += "  " + L10n::Format("org.absent", { { "n", std::to_string(count.total) } });
-                }
             }
             // v0.25: the unit's station, its own or inherited (grey)
             std::string inherited;
@@ -975,7 +1152,7 @@ namespace SW::UI::Pages
                 ImGuiMCP::TableNextColumn();
                 ImGuiMCP::Text("%s", unit ? UnitName(*unit).c_str() : "-");
                 ImGuiMCP::TableNextColumn();
-                ImGuiMCP::Text("%s", StatusText(*member, runtime.get(), model.get()).c_str());
+                RenderStatus(StatusOf(*member, runtime.get(), model.get()));
             }
             ImGuiMCP::EndTable();
         }
@@ -1153,7 +1330,7 @@ namespace SW::UI::Pages
                 ImGuiMCP::TableNextColumn();
                 ImGuiMCP::Text("%s", RankText(a_model, *m).c_str());
                 ImGuiMCP::TableNextColumn();
-                ImGuiMCP::Text("%s", StatusText(*m, a_runtime).c_str());
+                RenderStatus(StatusOf(*m, a_runtime));
                 ImGuiMCP::TableNextColumn();
                 if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##pl." + m->id).c_str())) {
                     Select(m->id);

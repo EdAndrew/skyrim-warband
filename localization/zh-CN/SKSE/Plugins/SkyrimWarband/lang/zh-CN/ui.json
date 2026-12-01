@@ -64,7 +64,7 @@
   "dev.l10n.missingKeys": "缺少：{keys}",
   "menu.orgTree": "编制总览",
   "menu.roster": "成员名册",
-  "org.vacant": "（虚位以待）",
+  "org.vacant": "（空缺）",
   "mode.formal": "正式任命",
   "mode.acting": "暂任",
   "mode.concurrent": "兼任",
@@ -155,7 +155,6 @@
   "rank.A.R13": "统帅",
   "rank.B.R13": "统帅",
   "rank.C.R13": "Feldmarschall",
-  "org.absent": "（缺席 · {n} 岗招募中）",
   "status.notInstalledNexus": "未安装（N 网 {id}）",
   "health.stateInitialised": "此存档中没有战团数据：已按预设组建战团（第一号令）。",
   "health.presetNewMembers": "预设中有 {arg} 名新成员不在此存档里，可在设置中合并。",
@@ -221,7 +220,6 @@
   "cmd.err.sameRank": "军衔没有变化。",
   "profile.post": "职务",
   "post.unassigned": "待分配",
-  "org.commanderDirect": "统帅直辖",
   "action.assign": "调任",
   "action.unassign": "离岗",
   "action.setRank": "授衔",
@@ -365,5 +363,6 @@
   "stations.members.title": "驻扎成员（{n}）",
   "stations.members.none": "目前没有成员驻扎在这里。",
   "stations.members.duty": "随统帅出勤",
-  "stations.members.more": "……另有 {n} 人"
+  "stations.members.more": "……另有 {n} 人",
+  "action.choosePost": "选择岗位"
 }

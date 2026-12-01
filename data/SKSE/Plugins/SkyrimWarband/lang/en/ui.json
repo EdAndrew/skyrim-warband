@@ -155,7 +155,6 @@
   "rank.A.R13": "Supreme Commander",
   "rank.B.R13": "Supreme Commander",
   "rank.C.R13": "Feldmarschall",
-  "org.absent": "(absent - {n} post(s) recruiting)",
   "status.notInstalledNexus": "Not installed (Nexus {id})",
   "health.stateInitialised": "No warband data in this save: the organisation was set up from the preset (Order No. 1).",
   "health.presetNewMembers": "The preset has {arg} new member(s) not in this save. Merge them in Settings.",
@@ -221,7 +220,6 @@
   "cmd.err.sameRank": "The rank is unchanged.",
   "profile.post": "Post",
   "post.unassigned": "Unassigned",
-  "org.commanderDirect": "under the Commander",
   "action.assign": "Assign",
   "action.unassign": "Leave post",
   "action.setRank": "Set rank",
@@ -365,5 +363,6 @@
   "stations.members.title": "Members here ({n})",
   "stations.members.none": "Nobody is posted here.",
   "stations.members.duty": "out with the Commander",
-  "stations.members.more": "... and {n} more"
+  "stations.members.more": "... and {n} more",
+  "action.choosePost": "Choose a post"
 }
