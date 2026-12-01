@@ -1260,20 +1260,59 @@ namespace SW::UI::Pages
         std::unordered_map<std::string, StationCount> CountStations(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
         {
             std::unordered_map<std::string, StationCount> counts;
-            for (const auto& m : a_model.roster.members) {
-                if (m.status != MemberStatus::Active || m.isPlayer) {
-                    continue;
-                }
-                const auto* live = RuntimeOf(a_runtime, m.id);
-                if (a_runtime && (!live || !live->installed || live->presence == G::Presence::Dead)) {
-                    continue;
-                }
-                if (const auto resolved = ResolveStation(a_model.roster, a_model.state, m.id)) {
-                    auto& c = counts[resolved->station];
-                    (live && live->teammate ? c.duty : c.posted) += 1;
+            for (const auto& st : a_model.state.stations) {
+                for (const auto& id : MembersAt(a_model.roster, a_model.state, st.id)) {
+                    const auto* live = RuntimeOf(a_runtime, id);
+                    if (a_runtime && (!live || !live->installed || live->presence == G::Presence::Dead)) {
+                        continue;
+                    }
+                    if (live && live->exempt) {
+                        continue;   // exempt from stations: she is not really there
+                    }
+                    (live && live->teammate ? counts[st.id].duty : counts[st.id].posted) += 1;
                 }
             }
             return counts;
+        }
+
+        // Hover list of a station: who lives there right now (posted) and who is out with the Commander.
+        void StationMembersTooltip(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, const std::string& a_station)
+        {
+            std::vector<const Member*> list;
+            for (const auto& id : MembersAt(a_model.roster, a_model.state, a_station)) {
+                const auto* live = RuntimeOf(a_runtime, id);
+                if (a_runtime && (!live || !live->installed || live->presence == G::Presence::Dead || live->exempt)) {
+                    continue;
+                }
+                list.push_back(a_model.roster.FindMember(id));
+            }
+            std::ranges::stable_sort(list, [&](const Member* a, const Member* b) { return a_model.ranks.EtiquetteLess(*a, *b); });
+            if (!ImGuiMCP::BeginTooltip()) {
+                return;
+            }
+            ImGuiMCP::Text("%s", L10n::Format("stations.members.title", { { "n", std::to_string(list.size()) } }).c_str());
+            ImGuiMCP::Separator();
+            if (list.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("stations.members.none"));
+            }
+            constexpr std::size_t kMax = 24;
+            for (std::size_t i = 0; i < list.size() && i < kMax; ++i) {
+                const auto* m = list[i];
+                const auto* live = RuntimeOf(a_runtime, m->id);
+                const auto* a = a_model.posts.PostOf(m->id);
+                const auto* post = a ? a_model.roster.FindPost(a->post) : nullptr;
+                const auto  where = post ? PostLabel(a_model, *post, false) : std::string(L10n::T("post.unassigned"));
+                const auto  line = std::format("{}  -  {}", MemberName(*m), where);
+                if (live && live->teammate) {
+                    ImGuiMCP::TextColored(kMuted, "%s  (%s)", line.c_str(), L10n::T("stations.members.duty"));
+                } else {
+                    ImGuiMCP::Text("%s", line.c_str());
+                }
+            }
+            if (list.size() > kMax) {
+                ImGuiMCP::TextDisabled("%s", L10n::Format("stations.members.more", { { "n", std::to_string(list.size() - kMax) } }).c_str());
+            }
+            ImGuiMCP::EndTooltip();
         }
     }
 
@@ -1331,7 +1370,11 @@ namespace SW::UI::Pages
             for (const auto& st : stations) {
                 ImGuiMCP::TableNextRow();
                 ImGuiMCP::TableNextColumn();
-                ImGuiMCP::Text("%s", st.name.c_str());
+                // the whole row is the hover target (overlap allowed: the buttons in the last column still work)
+                ImGuiMCP::Selectable((st.name + "##stn." + st.id).c_str(), false, ImGuiMCP::ImGuiSelectableFlags_SpanAllColumns | ImGuiMCP::ImGuiSelectableFlags_AllowOverlap);
+                if (ImGuiMCP::IsItemHovered() && renamingStation != st.id) {
+                    StationMembersTooltip(*model, runtime.get(), st.id);
+                }
                 if (st.id == hq) {
                     ImGuiMCP::SameLine();
                     ImGuiMCP::TextDisabled("%s", L10n::T("stations.hq"));

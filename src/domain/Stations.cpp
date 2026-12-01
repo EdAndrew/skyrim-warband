@@ -131,6 +131,20 @@ namespace SW::Domain
         return std::nullopt;
     }
 
+    std::vector<std::string> MembersAt(const Roster& a_roster, const WarbandState& a_state, std::string_view a_station)
+    {
+        std::vector<std::string> ids;
+        for (const auto& m : a_roster.members) {
+            if (m.status != MemberStatus::Active || m.isPlayer) {
+                continue;
+            }
+            if (const auto resolved = ResolveStation(a_roster, a_state, m.id); resolved && resolved->station == a_station) {
+                ids.push_back(m.id);
+            }
+        }
+        return ids;
+    }
+
     DutyStatus DutyOf(bool a_hasStation, bool a_teammate)
     {
         if (a_teammate) {

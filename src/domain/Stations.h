@@ -48,6 +48,9 @@ namespace SW::Domain
     // A unit's effective station: its own or the nearest ancestor's (source = Unit, unit = where it comes from).
     [[nodiscard]] std::optional<StationCandidate> ResolveUnitStation(const Roster& a_roster, const WarbandState& a_state, std::string_view a_unit);
 
+    // Active members (not the Commander) whose resolved station is a_station, in roster order.
+    [[nodiscard]] std::vector<std::string> MembersAt(const Roster& a_roster, const WarbandState& a_state, std::string_view a_station);
+
     // OnDuty when the member is a player teammate, else Posted when she has a station, else NotPosted.
     [[nodiscard]] DutyStatus DutyOf(bool a_hasStation, bool a_teammate);
     [[nodiscard]] DutyStatus DutyOf(const Roster& a_roster, const WarbandState& a_state, std::string_view a_member, bool a_teammate);

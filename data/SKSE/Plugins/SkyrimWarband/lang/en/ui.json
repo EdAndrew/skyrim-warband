@@ -359,7 +359,11 @@
   "health.structureMigrated": "This save was updated to the v0.25 generic structure (Order No. {arg}). Import a warband plan in Settings to plan your members again.",
   "settings.moveDistant": "Move distant members to a new station at once",
   "settings.moveDistant.help": "When an order changes where a member lives and she is far away (not loaded, not following you), she is placed at the new station straight away. Members you can see walk there by themselves.",
-  "duty.exempt": "Own AI (not stationed by the warband)",
-  "action.stationExempt": "Leave her AI alone (followers with their own system)",
-  "action.stationExempt.help": "Tick this for followers whose mod controls where she goes (e.g. her own follow, home or dismissal system): the warband then never sets a station for her."
+  "duty.exempt": "Exempt from stations",
+  "action.stationExempt": "Exempt from stations",
+  "action.stationExempt.help": "For followers whose own mod decides where she goes (own follow, home or dismissal system): the warband never sets a station for her.",
+  "stations.members.title": "Members here ({n})",
+  "stations.members.none": "Nobody is posted here.",
+  "stations.members.duty": "out with the Commander",
+  "stations.members.more": "... and {n} more"
 }

@@ -303,3 +303,21 @@ TEST_CASE("Stations: co-save round trip and tolerant decoding", "[stations][code
     CHECK(NextStationId(damaged) == "st3");
     (void)hq;
 }
+TEST_CASE("Members at a station follow the layered resolution", "[stations]")
+{
+    StationWorld w;
+    const auto   home = w.Create("Home", 0xFF000801);   // first station = headquarters: everybody lives here
+    const auto   camp = w.Create("Camp", 0xFF000802);
+    const auto   at = [&](const std::string& a_station) { return MembersAt(w.View(), w.state, a_station); };
+    const auto   has = [](const std::vector<std::string>& a_list, const char* a_id) { return std::ranges::find(a_list, a_id) != a_list.end(); };
+
+    CHECK(at(home).size() >= 3);
+    CHECK(at(camp).empty());
+
+    REQUIRE(w.Run(SetUnitStationCmd{ "team", camp }).Ok());
+    CHECK(has(at(camp), "e"));            // the team lead follows her unit
+    CHECK_FALSE(has(at(home), "e"));
+    REQUIRE(w.Run(SetMemberStationCmd{ "e", home }).Ok());   // a personal station beats the unit
+    CHECK(has(at(home), "e"));
+    CHECK(at(camp).empty());
+}
