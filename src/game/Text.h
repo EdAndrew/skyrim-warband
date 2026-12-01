@@ -8,7 +8,10 @@
 // Used by the UI and by HUD notifications. Read-only; safe on the UI thread with a model snapshot.
 namespace SW::Game::Text
 {
+    [[nodiscard]] bool        IsChinese();   // the interface language is Chinese: inline Chinese texts are shown
     [[nodiscard]] std::string MemberName(const Domain::Member& a_member);
+    [[nodiscard]] std::string MemberTitle(const Domain::Member& a_member);
+    [[nodiscard]] std::string MemberBio(const Domain::Member& a_member);
     [[nodiscard]] std::string MemberName(const Model& a_model, std::string_view a_id);
     [[nodiscard]] std::string UnitName(const Domain::Unit& a_unit);
     [[nodiscard]] std::string PostName(const Domain::Post& a_post);

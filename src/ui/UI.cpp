@@ -1,9 +1,12 @@
 #include "ui/UI.h"
 
+#include "core/Paths.h"
 #include "core/Settings.h"
+#include "data/PlanImport.h"
 #include "game/BaseFormFactions.h"
 #include "game/DevTools.h"
 #include "game/Spikes.h"
+#include "game/Text.h"
 #include "game/Warband.h"
 #include "domain/Names.h"
 #include "l10n/Localization.h"
@@ -39,6 +42,99 @@ namespace SW::UI
         }
 
         std::string dataMessageKey;
+
+        // ------------------------------------------------------------ warband plans (docs/12 section 11.3), UI thread
+        std::vector<Data::PlanFile> planFiles;
+        bool                        plansScanned = false;
+        int                         planChoice = 0;
+        std::string                 planMessageKey;
+
+        std::optional<std::filesystem::path> PlansDir()
+        {
+            auto dir = Paths::UserDir();
+            return dir ? std::optional(*dir / "plans") : std::nullopt;
+        }
+
+        void ScanPlans()
+        {
+            planFiles.clear();
+            if (const auto dir = PlansDir()) {
+                planFiles = Data::ListPlans(*dir);
+                for (const auto& f : planFiles) {
+                    logger::info("Plan file {}: {} ({} issue(s))", f.path.filename().string(), f.plan ? f.plan->name : "invalid"s, f.report.issues.size());
+                    for (const auto& issue : f.report.issues) {
+                        logger::info("  {} {}: {}", issue.code, issue.where, issue.message);
+                    }
+                }
+            }
+            plansScanned = true;
+            planChoice = std::clamp(planChoice, 0, std::max(0, static_cast<int>(planFiles.size()) - 1));
+        }
+
+        std::string PlanLabel(const Data::PlanFile& a_file)
+        {
+            const auto file = a_file.path.filename().string();
+            if (!a_file.plan) {
+                return file + "  " + L10n::T("settings.plans.invalid");
+            }
+            const auto& plan = *a_file.plan;
+            const auto  name = Game::Text::IsChinese() && !plan.nameZh.empty() ? plan.nameZh : plan.name;
+            return name + "  (" + file + ")";
+        }
+
+        void RenderPlans()
+        {
+            ImGuiMCP::SeparatorText(L10n::T("settings.plans"));
+            if (!plansScanned) {
+                ScanPlans();
+            }
+            const auto dir = PlansDir();
+            ImGuiMCP::TextWrapped("%s", L10n::Format("settings.plans.help", { { "path", dir ? dir->string() : "?"s } }).c_str());
+            if (planFiles.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("settings.plans.none"));
+            } else {
+                ImGuiMCP::SetNextItemWidth(360.0f);
+                if (ImGuiMCP::BeginCombo("##plan", PlanLabel(planFiles[planChoice]).c_str())) {
+                    for (int i = 0; i < static_cast<int>(planFiles.size()); ++i) {
+                        if (ImGuiMCP::Selectable((PlanLabel(planFiles[i]) + "##plan" + std::to_string(i)).c_str(), i == planChoice)) {
+                            planChoice = i;
+                            planMessageKey.clear();
+                        }
+                    }
+                    ImGuiMCP::EndCombo();
+                }
+                const auto& file = planFiles[planChoice];
+                ImGuiMCP::SameLine();
+                const auto model = Game::Warband::Get().GetModel();
+                ImGuiMCP::BeginDisabled(!file.plan || !model || !model->hasState);
+                if (ImGuiMCP::Button(L10n::Label("settings.plans.import", "planImport").c_str()) && file.plan) {
+                    Game::Warband::Get().Submit(Domain::ImportPlanCmd{ *file.plan });
+                    planMessageKey = "settings.plans.imported";
+                }
+                ImGuiMCP::EndDisabled();
+                if (file.plan) {
+                    const auto& plan = *file.plan;
+                    const auto  description = Game::Text::IsChinese() && !plan.descriptionZh.empty() ? plan.descriptionZh : plan.description;
+                    if (!description.empty()) {
+                        ImGuiMCP::TextWrapped("%s", description.c_str());
+                    }
+                    const auto changes = plan.removeUnits.size() + plan.removePosts.size() + plan.units.size() + plan.posts.size();
+                    ImGuiMCP::TextDisabled("%s", L10n::Format("settings.plans.summary", { { "structure", plan.hasStructure ? std::to_string(changes) : "-"s },
+                                                                                       { "members", std::to_string(plan.members.size()) } }).c_str());
+                }
+                if (const auto problems = file.report.Count(Domain::Severity::Error) + file.report.Count(Domain::Severity::Warning); problems > 0) {
+                    ImGuiMCP::TextColored({ 1.0f, 0.75f, 0.25f, 1.0f }, "%s", L10n::Format("settings.plans.problems", { { "n", std::to_string(problems) } }).c_str());
+                }
+            }
+            if (ImGuiMCP::Button(L10n::Label("settings.plans.refresh", "planRefresh").c_str())) {
+                ScanPlans();
+                planMessageKey.clear();
+            }
+            if (!planMessageKey.empty()) {
+                ImGuiMCP::SameLine();
+                ImGuiMCP::Text("%s", L10n::T(planMessageKey));
+            }
+        }
 
         void __stdcall RenderSettings()
         {
@@ -86,6 +182,12 @@ namespace SW::UI
             }
             ImGuiMCP::TextDisabled("%s", L10n::T("settings.helloChance.help"));
 
+            // docs/12 section 2.3: planned members who start following are enlisted automatically (off by default)
+            if (ImGuiMCP::Checkbox(L10n::Label("settings.recruitOnFollow", "recruitOnFollow").c_str(), &settings.recruitOnFollow)) {
+                saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("settings.recruitOnFollow.help"));
+
             if (ImGuiMCP::Button(L10n::Label("settings.save", "save").c_str())) {
                 const bool ok = settings.Save();
                 spdlog::set_level(settings.debugLog ? spdlog::level::debug : spdlog::level::info);
@@ -113,6 +215,8 @@ namespace SW::UI
                 ImGuiMCP::SameLine();
                 ImGuiMCP::Text("%s", L10n::T(dataMessageKey));
             }
+
+            RenderPlans();
         }
 
         // ------------------------------------------------------------ Developer tools

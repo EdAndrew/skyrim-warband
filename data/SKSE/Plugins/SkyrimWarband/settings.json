@@ -3,5 +3,6 @@
   "rankScheme": "A",
   "debugLog": false,
   "devTools": false,
-  "helloChance": 0
+  "helloChance": 0,
+  "recruitOnFollow": false
 }

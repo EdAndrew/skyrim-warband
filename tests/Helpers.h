@@ -1,11 +1,14 @@
 #pragma once
 
 #include <filesystem>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
 #include "data/Loader.h"
+#include "data/PlanImport.h"
 #include "data/StateCodec.h"
 
 namespace SW::Tests
@@ -13,6 +16,25 @@ namespace SW::Tests
     inline std::filesystem::path DataDir()
     {
         return std::filesystem::path(SW_SOURCE_DIR) / "data" / "SKSE" / "Plugins" / "SkyrimWarband";
+    }
+
+    inline std::filesystem::path SourceDir() { return std::filesystem::path(SW_SOURCE_DIR); }
+
+    // plans/prussia.json: the author's own staffing (25 planned members) on the generic structure.
+    inline Domain::Plan Prussia()
+    {
+        Domain::ValidationReport report;
+        auto                     plan = Data::ReadPlan(SourceDir() / "plans" / "prussia.json", report);
+        if (!plan || !report.issues.empty()) {
+            throw std::runtime_error("plans/prussia.json could not be read");
+        }
+        return *plan;
+    }
+
+    inline std::vector<Domain::PlanMember> LegacyMembers()
+    {
+        Domain::ValidationReport report;
+        return Data::LoadLegacyMembers(DataDir() / "presets" / "legacy-0.2" / "members.json", report);
     }
 
     // A small valid configuration that tests can modify.

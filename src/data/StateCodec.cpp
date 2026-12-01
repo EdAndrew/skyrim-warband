@@ -1,6 +1,9 @@
 #include "data/StateCodec.h"
 
+#include <algorithm>
 #include <format>
+#include <unordered_map>
+#include <unordered_set>
 
 #include <nlohmann/json.hpp>
 
@@ -38,8 +41,32 @@ namespace SW::Data
             json o{ { "id", m.id }, { "name", m.name }, { "forms", forms }, { "status", Names::ToName(m.status) }, { "track", Names::ToName(m.track) } };
             if (!m.title.empty()) o["title"] = m.title;
             if (!m.bio.empty()) o["bio"] = m.bio;
+            if (!m.notes.empty()) o["notes"] = m.notes;
+            if (!m.nameZh.empty()) o["nameZh"] = m.nameZh;
+            if (!m.titleZh.empty()) o["titleZh"] = m.titleZh;
+            if (!m.bioZh.empty()) o["bioZh"] = m.bioZh;
+            if (!m.plannedPost.empty()) o["plannedPost"] = m.plannedPost;
             if (!m.identityFaction.empty()) o["identityFaction"] = m.identityFaction;
             if (m.nexusId) o["nexusId"] = *m.nexusId;
+            return o;
+        }
+
+        json EncodeUnit(const Unit& u)
+        {
+            json o{ { "id", u.id }, { "name", u.name }, { "parent", u.parent }, { "kind", Names::ToName(u.kind) }, { "order", u.order } };
+            if (!u.nameZh.empty()) o["nameZh"] = u.nameZh;
+            if (!u.location.empty()) o["location"] = u.location;
+            return o;
+        }
+
+        json EncodePost(const Post& p)
+        {
+            json o{ { "id", p.id }, { "unit", p.unit }, { "name", p.name }, { "num", p.num }, { "grade", Names::ToName(p.grade) }, { "role", Names::ToName(p.role) },
+                { "slots", p.slots }, { "order", p.order } };
+            if (!p.nameZh.empty()) o["nameZh"] = p.nameZh;
+            if (!p.type.empty()) o["type"] = p.type;
+            if (p.chief) o["chief"] = true;
+            if (p.auxiliary) o["auxiliary"] = true;
             return o;
         }
 
@@ -117,6 +144,13 @@ namespace SW::Data
         doc["preset"] = { { "id", s.presetId }, { "version", s.presetVersion } };
         doc["nextOrder"] = s.nextOrder;
 
+        json units = json::array();
+        for (const auto& u : s.units) units.push_back(EncodeUnit(u));
+        doc["units"] = units;
+        json posts = json::array();
+        for (const auto& p : s.posts) posts.push_back(EncodePost(p));
+        doc["posts"] = posts;
+
         json extra = json::array();
         for (const auto& m : s.extraMembers) extra.push_back(EncodeMember(m));
         doc["extraMembers"] = extra;
@@ -166,7 +200,7 @@ namespace SW::Data
         return doc.dump();
     }
 
-    DecodeResult Decode(const std::string& a_text, WarbandState& a_state, ValidationReport& a_report)
+    DecodeResult Decode(const std::string& a_text, WarbandState& a_state, ValidationReport& a_report, const MigrationSources& a_sources)
     {
         if (a_text.empty()) {
             return DecodeResult::Empty;
@@ -184,6 +218,7 @@ namespace SW::Data
         if (!Migrate(doc, a_report)) {
             return DecodeResult::Invalid;
         }
+        const bool structureMissing = doc.value("schema", 0) < 3;   // schema 2: the structure was not in the save yet
 
         WarbandState s;
         try {
@@ -198,6 +233,11 @@ namespace SW::Data
                 m.name = Str(o, "name");
                 m.title = Str(o, "title");
                 m.bio = Str(o, "bio");
+                m.notes = Str(o, "notes");
+                m.nameZh = Str(o, "nameZh");
+                m.titleZh = Str(o, "titleZh");
+                m.bioZh = Str(o, "bioZh");
+                m.plannedPost = Str(o, "plannedPost");
                 m.identityFaction = Str(o, "identityFaction");
                 m.status = Enum(o, "status", Names::kMemberStatus, MemberStatus::Active, a_report);
                 m.track = Enum(o, "track", Names::kTrack, Track::Smart, a_report);
@@ -206,6 +246,33 @@ namespace SW::Data
                     if (auto ref = f.is_string() ? FormRef::Parse(f.get<std::string>()) : std::nullopt) m.forms.push_back(*ref);
                 }
                 if (!m.id.empty()) s.extraMembers.push_back(std::move(m));
+            }
+            for (const auto& o : Array(doc, "units")) {
+                Unit u;
+                u.id = Str(o, "id");
+                u.name = Str(o, "name");
+                u.nameZh = Str(o, "nameZh");
+                u.parent = Str(o, "parent");
+                u.location = Str(o, "location");
+                u.kind = Enum(o, "kind", Names::kUnitKind, UnitKind::Department, a_report);
+                u.order = Int(o, "order", 0);
+                if (!u.id.empty()) s.units.push_back(std::move(u));
+            }
+            for (const auto& o : Array(doc, "posts")) {
+                Post p;
+                p.id = Str(o, "id");
+                p.unit = Str(o, "unit");
+                p.name = Str(o, "name");
+                p.nameZh = Str(o, "nameZh");
+                p.type = Str(o, "type");
+                p.num = Int(o, "num", 0);
+                p.grade = Enum(o, "grade", Names::kPostGrade, PostGrade::Soldier, a_report);
+                p.role = Enum(o, "role", Names::kRole, Role::Other, a_report);
+                p.slots = Int(o, "slots", 1);
+                p.order = Int(o, "order", 0);
+                p.chief = Bool(o, "chief", false);
+                p.auxiliary = Bool(o, "auxiliary", false);
+                if (!p.id.empty()) s.posts.push_back(std::move(p));
             }
             for (const auto& o : Array(doc, "members")) {
                 MemberState m;
@@ -272,8 +339,162 @@ namespace SW::Data
         for (const auto& o : s.orders) {
             s.nextOrder = std::max(s.nextOrder, o.number + 1);
         }
+        // v0.2 statuses: designate / recruiting -> not joined (also in schema 3 data written by hand)
+        for (auto& m : s.members) {
+            if (m.status == MemberStatus::Designate || m.status == MemberStatus::Recruiting) m.status = MemberStatus::NotJoined;
+        }
+        for (auto& m : s.extraMembers) {
+            if (m.status == MemberStatus::Designate || m.status == MemberStatus::Recruiting) m.status = MemberStatus::NotJoined;
+        }
+        if (structureMissing) {
+            MigrateStructureV3(s, a_sources, a_report);
+        }
+        s.schemaVersion = WarbandState::kSchemaVersion;
         a_state = std::move(s);
         return DecodeResult::Ok;
+    }
+
+    std::string MapLegacyPost(std::string_view a_post)
+    {
+        // squadN.<role> (N = 1..3)
+        if (a_post.size() > 7 && a_post.starts_with("squad") && a_post[6] == '.' && a_post[5] >= '1' && a_post[5] <= '3') {
+            const std::string squad(a_post.substr(0, 6));
+            const auto        role = a_post.substr(7);
+            if (role == "leader" || role == "melee") return squad + ".guard";
+            if (role == "ranged") return squad + ".archer";
+            if (role == "mage") return squad + ".mage";
+            return {};   // healer: removed
+        }
+        if (a_post == "regiment.surgeon") return "infirmary.chief";
+        if (a_post == "dragonguard.leader") return "regiment2.commander";
+        static constexpr std::string_view kRemoved[] = { "staff.seniorOfficer", "logistics.clerk", "logistics.storekeeper", "logistics.armourer", "intel.scout",
+            "hq.shieldGuard", "logistics.chestKeeper", "special.mascot" };
+        if (std::ranges::find(kRemoved, a_post) != std::end(kRemoved)) return {};
+        return std::string(a_post);   // unchanged id (dropped below when the post does not exist)
+    }
+
+    int MigrateStructureV3(WarbandState& s, const MigrationSources& a_sources, ValidationReport& a_report)
+    {
+        const auto statusOf = [&](const std::string& a_id) {
+            const auto* ms = s.FindMember(a_id);
+            return ms ? ms->status : MemberStatus::NotJoined;
+        };
+        if (!a_sources.generic) {
+            // no structure to migrate to: only members in the warband keep posts; Compose uses the preset structure
+            std::erase_if(s.assignments, [&](const Assignment& a) { return statusOf(a.member) != MemberStatus::Active; });
+            a_report.Add(Severity::Info, "C07", "co-save", "migrated from schema 2 without a structure (preset structure used)");
+            return 0;
+        }
+        const Roster& generic = *a_sources.generic;
+        s.units = generic.units;
+        s.posts = generic.posts;
+
+        const GameDate date = s.orders.empty() ? GameDate{} : s.orders.back().date;
+        const int      order = s.IssueOrder(date, OrderKind::Restructure, {});
+
+        // ---------------------------------------------------------------- members: keep everybody the save knows
+        std::unordered_map<std::string, const PlanMember*> legacy;
+        if (a_sources.legacy) {
+            for (const auto& lm : *a_sources.legacy) legacy.emplace(lm.member.id, &lm);
+        }
+        const auto known = [&](const std::string& a_id) {
+            return generic.FindMember(a_id) || std::ranges::find(s.extraMembers, a_id, &Member::id) != s.extraMembers.end();
+        };
+        int copied = 0;
+        for (const auto& ms : s.members) {
+            if (known(ms.id)) continue;
+            if (const auto it = legacy.find(ms.id); it != legacy.end()) {
+                auto m = it->second->member;
+                m.status = ms.status;
+                m.plannedPost.clear();
+                s.extraMembers.push_back(std::move(m));
+                ++copied;
+            } else {
+                a_report.Add(Severity::Warning, "C08", "member " + ms.id, "no definition found for this member");
+            }
+        }
+        // v0.2 preset members this save never stored (preset grew after the save): not joined, with their planned post
+        struct Pending
+        {
+            std::string member;
+            std::string oldPost;
+        };
+        std::vector<Pending> pending;
+        if (a_sources.legacy) {
+            for (const auto& lm : *a_sources.legacy) {
+                const auto& id = lm.member.id;
+                if (s.FindMember(id) || known(id)) continue;
+                auto m = lm.member;
+                m.status = MemberStatus::NotJoined;
+                m.plannedPost.clear();
+                s.extraMembers.push_back(std::move(m));
+                s.members.push_back({ id, MemberStatus::NotJoined });
+                if (!lm.member.plannedPost.empty()) pending.push_back({ id, lm.member.plannedPost });
+                if (!lm.rank.empty() && std::ranges::find(s.grants, id, &RankGrant::member) == s.grants.end()) {
+                    s.grants.push_back({ id, lm.rank, {}, date.days });
+                    s.rankHistory.push_back({ order, date, id, {}, lm.rank, ChangeKind::Initial });
+                }
+                ++copied;
+            }
+        }
+
+        // ---------------------------------------------------------------- posts
+        std::unordered_map<std::string, int> held;
+        const auto slotsOf = [&](const std::string& a_post) {
+            const auto it = std::ranges::find(s.posts, a_post, &Post::id);
+            return it == s.posts.end() ? 0 : it->slots;
+        };
+        const auto isMelee = [](const std::string& a_post) { return a_post.ends_with(".melee"); };
+
+        std::vector<Assignment>  kept;
+        std::vector<std::string> unassigned;
+        std::vector<Pending>     planned;   // not joined: old post -> planned post
+        // squad leaders and other direct mappings first, then melee posts (only to a guard post still vacant)
+        for (const bool meleePass : { false, true }) {
+            for (const auto& a : s.assignments) {
+                if (isMelee(a.post) != meleePass) continue;
+                if (statusOf(a.member) != MemberStatus::Active) {
+                    if (statusOf(a.member) == MemberStatus::NotJoined) planned.push_back({ a.member, a.post });
+                    continue;
+                }
+                const auto target = MapLegacyPost(a.post);
+                if (!target.empty() && held[target] < slotsOf(target)) {
+                    ++held[target];
+                    auto moved = a;
+                    moved.post = target;
+                    kept.push_back(std::move(moved));
+                    if (target != a.post) s.postHistory.push_back({ order, date, a.member, target, ChangeKind::Transferred });
+                } else {
+                    unassigned.push_back(a.member);
+                    s.postHistory.push_back({ order, date, a.member, a.post, ChangeKind::Dismissed });
+                }
+            }
+        }
+        s.assignments = std::move(kept);
+
+        // planned posts: same mapping; a post is planned for as many people as it has free slots
+        planned.insert(planned.end(), pending.begin(), pending.end());
+        std::stable_partition(planned.begin(), planned.end(), [&](const Pending& p) { return !isMelee(p.oldPost); });
+        for (const auto& p : planned) {
+            auto it = std::ranges::find(s.extraMembers, p.member, &Member::id);
+            if (it == s.extraMembers.end()) continue;   // a preset member (not changeable)
+            const auto target = MapLegacyPost(p.oldPost);
+            if (!target.empty() && held[target] < slotsOf(target)) {
+                ++held[target];
+                it->plannedPost = target;
+            } else {
+                it->plannedPost.clear();
+            }
+        }
+
+        std::string list;
+        for (const auto& id : unassigned) list += (list.empty() ? "" : ",") + id;
+        if (!list.empty()) {
+            s.orders.back().args.emplace_back("unassigned", list);
+        }
+        a_report.Add(Severity::Info, "C07", "co-save",
+            std::format("migrated from schema 2 (order {}): {} member definition(s) kept, {} member(s) unassigned", order, copied, unassigned.size()));
+        return order;
     }
 
     std::string_view ToString(DecodeResult a_result)

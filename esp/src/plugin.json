@@ -688,7 +688,8 @@
               "form": "SW_Post",
               "value": 2
             }
-          ]
+          ],
+          "id": "0x840"
         },
         {
           "key": "intro.staff.chief",
@@ -712,7 +713,8 @@
               "form": "SW_Post",
               "value": 3
             }
-          ]
+          ],
+          "id": "0x841"
         },
         {
           "key": "intro.personnel.head",
@@ -736,7 +738,8 @@
               "form": "SW_Post",
               "value": 4
             }
-          ]
+          ],
+          "id": "0x842"
         },
         {
           "key": "intro.chancery.secretary",
@@ -760,7 +763,8 @@
               "form": "SW_Post",
               "value": 5
             }
-          ]
+          ],
+          "id": "0x843"
         },
         {
           "key": "intro.logistics.head",
@@ -784,55 +788,8 @@
               "form": "SW_Post",
               "value": 6
             }
-          ]
-        },
-        {
-          "key": "intro.logistics.clerk",
-          "post": "logistics.clerk",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Clerk, Quartermaster Office, reporting, Commander.",
-            "zh": "后勤部文书，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 7
-            }
-          ]
-        },
-        {
-          "key": "intro.logistics.storekeeper",
-          "post": "logistics.storekeeper",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Storekeeper, Quartermaster Office, reporting, Commander.",
-            "zh": "后勤部仓储，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 8
-            }
-          ]
+          "id": "0x844"
         },
         {
           "key": "intro.intel.head",
@@ -856,31 +813,8 @@
               "form": "SW_Post",
               "value": 9
             }
-          ]
-        },
-        {
-          "key": "intro.intel.scout",
-          "post": "intel.scout",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Night Scout, Intelligence Office, reporting, Commander.",
-            "zh": "军情部夜巡斥候，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 10
-            }
-          ]
+          "id": "0x847"
         },
         {
           "key": "intro.regiment.commander",
@@ -904,79 +838,8 @@
               "form": "SW_Post",
               "value": 11
             }
-          ]
-        },
-        {
-          "key": "intro.regiment.surgeon",
-          "post": "regiment.surgeon",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Chief Field Surgeon of the 1st Regiment, reporting, Commander.",
-            "zh": "第一军团首席战地军医，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 12
-            }
-          ]
-        },
-        {
-          "key": "intro.squad1.leader",
-          "post": "squad1.leader",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Squad Leader, First Combat Squad, reporting, Commander.",
-            "zh": "第一战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 13
-            }
-          ]
-        },
-        {
-          "key": "intro.squad1.melee",
-          "post": "squad1.melee",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Melee, First Combat Squad, reporting, Commander.",
-            "zh": "第一战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 14
-            }
-          ]
+          "id": "0x849"
         },
         {
           "key": "intro.squad1.mage",
@@ -1000,103 +863,8 @@
               "form": "SW_Post",
               "value": 15
             }
-          ]
-        },
-        {
-          "key": "intro.squad1.healer",
-          "post": "squad1.healer",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Healer, First Combat Squad, reporting, Commander.",
-            "zh": "第一战斗小队治疗位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 16
-            }
-          ]
-        },
-        {
-          "key": "intro.squad1.ranged",
-          "post": "squad1.ranged",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Archer, First Combat Squad, reporting, Commander.",
-            "zh": "第一战斗小队远程弓手，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 17
-            }
-          ]
-        },
-        {
-          "key": "intro.squad2.leader",
-          "post": "squad2.leader",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Squad Leader, Second Combat Squad, reporting, Commander.",
-            "zh": "第二战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 18
-            }
-          ]
-        },
-        {
-          "key": "intro.squad2.melee",
-          "post": "squad2.melee",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Melee, Second Combat Squad, reporting, Commander.",
-            "zh": "第二战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 19
-            }
-          ]
+          "id": "0x84D"
         },
         {
           "key": "intro.squad2.mage",
@@ -1120,103 +888,8 @@
               "form": "SW_Post",
               "value": 20
             }
-          ]
-        },
-        {
-          "key": "intro.squad2.healer",
-          "post": "squad2.healer",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Healer, Second Combat Squad, reporting, Commander.",
-            "zh": "第二战斗小队治疗位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 21
-            }
-          ]
-        },
-        {
-          "key": "intro.squad2.ranged",
-          "post": "squad2.ranged",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Archer, Second Combat Squad, reporting, Commander.",
-            "zh": "第二战斗小队远程弓手，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 22
-            }
-          ]
-        },
-        {
-          "key": "intro.squad3.leader",
-          "post": "squad3.leader",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Squad Leader, Third Combat Squad, reporting, Commander.",
-            "zh": "第三战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 23
-            }
-          ]
-        },
-        {
-          "key": "intro.squad3.melee",
-          "post": "squad3.melee",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Melee, Third Combat Squad, reporting, Commander.",
-            "zh": "第三战斗小队近战位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 24
-            }
-          ]
+          "id": "0x852"
         },
         {
           "key": "intro.squad3.mage",
@@ -1240,79 +913,8 @@
               "form": "SW_Post",
               "value": 25
             }
-          ]
-        },
-        {
-          "key": "intro.squad3.healer",
-          "post": "squad3.healer",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Healer, Third Combat Squad, reporting, Commander.",
-            "zh": "第三战斗小队治疗位，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 26
-            }
-          ]
-        },
-        {
-          "key": "intro.squad3.ranged",
-          "post": "squad3.ranged",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Archer, Third Combat Squad, reporting, Commander.",
-            "zh": "第三战斗小队远程弓手，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 27
-            }
-          ]
-        },
-        {
-          "key": "intro.dragonguard.leader",
-          "post": "dragonguard.leader",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Leader of the Dragonblood Guard, reporting, Commander.",
-            "zh": "龙血重装卫队长，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 28
-            }
-          ]
+          "id": "0x857"
         },
         {
           "key": "intro.detachment.attache",
@@ -1322,8 +924,8 @@
           ],
           "linkTo": "SW_ReportPersona",
           "text": {
-            "en": "Attaché to Jorrvaskr, reporting, Commander.",
-            "zh": "驻月瓦斯卡武官，向统帅报到！"
+            "en": "Attaché of the Allied Detachment, reporting, Commander.",
+            "zh": "外团编制驻外武官，向统帅报到！"
           },
           "conditions": [
             {
@@ -1336,55 +938,8 @@
               "form": "SW_Post",
               "value": 29
             }
-          ]
-        },
-        {
-          "key": "intro.staff.seniorOfficer",
-          "post": "staff.seniorOfficer",
-          "flags": [
-            "invisibleContinue"
           ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Senior Staff Officer, reporting, Commander.",
-            "zh": "总参谋部高级参谋，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 30
-            }
-          ]
-        },
-        {
-          "key": "intro.logistics.armourer",
-          "post": "logistics.armourer",
-          "flags": [
-            "invisibleContinue"
-          ],
-          "linkTo": "SW_ReportPersona",
-          "text": {
-            "en": "Armourer, Quartermaster Office, reporting, Commander.",
-            "zh": "后勤部军械官，向统帅报到！"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            },
-            {
-              "func": "GetFactionRank",
-              "form": "SW_Post",
-              "value": 31
-            }
-          ]
+          "id": "0x85B"
         },
         {
           "key": "intro.reserve.reservist",
@@ -1408,7 +963,889 @@
               "form": "SW_Post",
               "value": 32
             }
-          ]
+          ],
+          "id": "0x85E"
+        },
+        {
+          "key": "intro.infirmary.chief",
+          "post": "infirmary.chief",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Chief Healer of the Infirmary, reporting, Commander.",
+            "zh": "战团总医院首席治疗师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 33
+            }
+          ],
+          "id": "0x940"
+        },
+        {
+          "key": "intro.regiment2.commander",
+          "post": "regiment2.commander",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Commander of the 2nd Regiment, reporting, Commander.",
+            "zh": "第二军团长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 34
+            }
+          ],
+          "id": "0x941"
+        },
+        {
+          "key": "intro.squad1.guard",
+          "post": "squad1.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the First Combat Squad, reporting, Commander.",
+            "zh": "第一战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 35
+            }
+          ],
+          "id": "0x942"
+        },
+        {
+          "key": "intro.squad1.archer",
+          "post": "squad1.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, First Combat Squad, reporting, Commander.",
+            "zh": "第一战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 36
+            }
+          ],
+          "id": "0x943"
+        },
+        {
+          "key": "intro.squad2.guard",
+          "post": "squad2.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the Second Combat Squad, reporting, Commander.",
+            "zh": "第二战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 37
+            }
+          ],
+          "id": "0x944"
+        },
+        {
+          "key": "intro.squad2.archer",
+          "post": "squad2.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, Second Combat Squad, reporting, Commander.",
+            "zh": "第二战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 38
+            }
+          ],
+          "id": "0x945"
+        },
+        {
+          "key": "intro.squad3.guard",
+          "post": "squad3.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the Third Combat Squad, reporting, Commander.",
+            "zh": "第三战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 39
+            }
+          ],
+          "id": "0x946"
+        },
+        {
+          "key": "intro.squad3.archer",
+          "post": "squad3.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, Third Combat Squad, reporting, Commander.",
+            "zh": "第三战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 40
+            }
+          ],
+          "id": "0x947"
+        },
+        {
+          "key": "intro.squad4.guard",
+          "post": "squad4.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the Fourth Combat Squad, reporting, Commander.",
+            "zh": "第四战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 41
+            }
+          ],
+          "id": "0x948"
+        },
+        {
+          "key": "intro.squad4.archer",
+          "post": "squad4.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, Fourth Combat Squad, reporting, Commander.",
+            "zh": "第四战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 42
+            }
+          ],
+          "id": "0x949"
+        },
+        {
+          "key": "intro.squad4.mage",
+          "post": "squad4.mage",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Battle Mage, Fourth Combat Squad, reporting, Commander.",
+            "zh": "第四战斗小队战斗法师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 43
+            }
+          ],
+          "id": "0x94A"
+        },
+        {
+          "key": "intro.squad5.guard",
+          "post": "squad5.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the Fifth Combat Squad, reporting, Commander.",
+            "zh": "第五战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 44
+            }
+          ],
+          "id": "0x94B"
+        },
+        {
+          "key": "intro.squad5.archer",
+          "post": "squad5.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, Fifth Combat Squad, reporting, Commander.",
+            "zh": "第五战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 45
+            }
+          ],
+          "id": "0x94C"
+        },
+        {
+          "key": "intro.squad5.mage",
+          "post": "squad5.mage",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Battle Mage, Fifth Combat Squad, reporting, Commander.",
+            "zh": "第五战斗小队战斗法师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 46
+            }
+          ],
+          "id": "0x94D"
+        },
+        {
+          "key": "intro.squad6.guard",
+          "post": "squad6.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard and leader of the Sixth Combat Squad, reporting, Commander.",
+            "zh": "第六战斗小队近卫兼队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 47
+            }
+          ],
+          "id": "0x94E"
+        },
+        {
+          "key": "intro.squad6.archer",
+          "post": "squad6.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, Sixth Combat Squad, reporting, Commander.",
+            "zh": "第六战斗小队远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 48
+            }
+          ],
+          "id": "0x94F"
+        },
+        {
+          "key": "intro.squad6.mage",
+          "post": "squad6.mage",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Battle Mage, Sixth Combat Squad, reporting, Commander.",
+            "zh": "第六战斗小队战斗法师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 49
+            }
+          ],
+          "id": "0x950"
+        },
+        {
+          "key": "intro.type.president",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "President of the Council, reporting, Commander.",
+            "zh": "行政院长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 101
+            }
+          ],
+          "id": "0x951"
+        },
+        {
+          "key": "intro.type.chiefOfStaff",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Chief of Staff, reporting, Commander.",
+            "zh": "总参谋长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 102
+            }
+          ],
+          "id": "0x952"
+        },
+        {
+          "key": "intro.type.director",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Director, reporting, Commander.",
+            "zh": "部长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 103
+            }
+          ],
+          "id": "0x953"
+        },
+        {
+          "key": "intro.type.secretary",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Secretary, reporting, Commander.",
+            "zh": "秘书，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 104
+            }
+          ],
+          "id": "0x954"
+        },
+        {
+          "key": "intro.type.healer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Healer, reporting, Commander.",
+            "zh": "治疗师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 105
+            }
+          ],
+          "id": "0x955"
+        },
+        {
+          "key": "intro.type.regimentCommander",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Regiment Commander, reporting, Commander.",
+            "zh": "军团长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 106
+            }
+          ],
+          "id": "0x956"
+        },
+        {
+          "key": "intro.type.guard",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Guard, reporting, Commander.",
+            "zh": "近卫，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 107
+            }
+          ],
+          "id": "0x957"
+        },
+        {
+          "key": "intro.type.archer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Archer, reporting, Commander.",
+            "zh": "远程弓手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 108
+            }
+          ],
+          "id": "0x958"
+        },
+        {
+          "key": "intro.type.mage",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Battle Mage, reporting, Commander.",
+            "zh": "战斗法师，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 109
+            }
+          ],
+          "id": "0x959"
+        },
+        {
+          "key": "intro.type.attache",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Attaché, reporting, Commander.",
+            "zh": "武官，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 110
+            }
+          ],
+          "id": "0x95A"
+        },
+        {
+          "key": "intro.type.reservist",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Reservist, reporting, Commander.",
+            "zh": "预备役队员，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 111
+            }
+          ],
+          "id": "0x95B"
+        },
+        {
+          "key": "intro.type.squadLeader",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Squad Leader, reporting, Commander.",
+            "zh": "小队长，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 112
+            }
+          ],
+          "id": "0x95C"
+        },
+        {
+          "key": "intro.type.melee",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Melee Fighter, reporting, Commander.",
+            "zh": "近战手，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 113
+            }
+          ],
+          "id": "0x95D"
+        },
+        {
+          "key": "intro.type.scout",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Scout, reporting, Commander.",
+            "zh": "斥候，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 114
+            }
+          ],
+          "id": "0x95E"
+        },
+        {
+          "key": "intro.type.staffOfficer",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Staff Officer, reporting, Commander.",
+            "zh": "参谋，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 115
+            }
+          ],
+          "id": "0x95F"
+        },
+        {
+          "key": "intro.type.clerk",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Clerk, reporting, Commander.",
+            "zh": "文书，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 116
+            }
+          ],
+          "id": "0x960"
+        },
+        {
+          "key": "intro.type.quartermaster",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Quartermaster, reporting, Commander.",
+            "zh": "军需官，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 117
+            }
+          ],
+          "id": "0x961"
+        },
+        {
+          "key": "intro.type.envoy",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Envoy, reporting, Commander.",
+            "zh": "联络官，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 118
+            }
+          ],
+          "id": "0x962"
+        },
+        {
+          "key": "intro.type.other",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_ReportPersona",
+          "text": {
+            "en": "Warband member, reporting, Commander.",
+            "zh": "战团成员，向统帅报到！"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 119
+            }
+          ],
+          "id": "0x963"
         },
         {
           "key": "intro.unassigned",
@@ -1426,7 +1863,8 @@
               "form": "SW_Warband",
               "value": 1
             }
-          ]
+          ],
+          "id": "0x85F"
         }
       ]
     },

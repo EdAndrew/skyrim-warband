@@ -11,6 +11,7 @@ namespace SW
         bool        debugLog{ false };
         bool        devTools{ false };   // registers the Developer Tools page and runs spike helpers
         int         helloChance{ 0 };    // unvoiced greetings: chance in percent (0 = off), written to GLOB SW_HelloChance
+        bool        recruitOnFollow{ false };  // a planned member who starts following the player is enlisted automatically
 
         [[nodiscard]] static Settings& Get();
 

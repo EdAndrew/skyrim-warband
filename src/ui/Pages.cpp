@@ -44,7 +44,7 @@ namespace SW::UI::Pages
 
         // ------------------------------------------------------------ text helpers
         std::string MemberName(const Member& a_member) { return G::Text::MemberName(a_member); }
-        std::string MemberTitle(const Member& a_member) { return L10n::Data("member." + a_member.id + ".title", a_member.title); }
+        std::string MemberTitle(const Member& a_member) { return G::Text::MemberTitle(a_member); }
         std::string UnitName(const Unit& a_unit) { return G::Text::UnitName(a_unit); }
         std::string PostName(const Post& a_post) { return G::Text::PostName(a_post); }
 
@@ -91,7 +91,7 @@ namespace SW::UI::Pages
                 }
             }
             const bool installed = runtime && runtime->installed;
-            if (!installed && (a_member.forms.empty() || a_member.status == MemberStatus::Active || a_member.status == MemberStatus::Recruiting)) {
+            if (!installed && (a_member.forms.empty() || a_member.status == MemberStatus::Active)) {
                 if (a_member.nexusId) {
                     return L10n::Format("status.notInstalledNexus", { { "id", std::to_string(*a_member.nexusId) } });
                 }
@@ -222,10 +222,10 @@ namespace SW::UI::Pages
             ImGuiMCP::Spacing();
             ImGuiMCP::SeparatorText(L10n::T("action.title"));
 
-            // post
+            // post (only members in the warband hold posts)
             const auto posts = PostsInOrder(a_model);
             const auto* current = a_model.posts.PostOf(a_member.id);
-            if (!posts.empty()) {
+            if (!posts.empty() && a_member.status == MemberStatus::Active) {
                 if (assignChoice < 0 || assignChoice >= static_cast<int>(posts.size())) {
                     assignChoice = 0;
                     for (int i = 0; current && i < static_cast<int>(posts.size()); ++i) {
@@ -410,11 +410,12 @@ namespace SW::UI::Pages
             ImGuiMCP::Text("%s", L10n::T("profile.post"));
             if (const auto* a = a_model.posts.PostOf(member->id); a && a_model.roster.FindPost(a->post)) {
                 const auto* post = a_model.roster.FindPost(a->post);
-                auto line = PostLabel(a_model, *post, false) + "  ·  " + EnumText("grade", post->grade);
-                if (!a_model.posts.InPost(*a)) {
-                    line += "  " + std::string(L10n::T("org.notArrived"));
-                }
+                const auto  line = PostLabel(a_model, *post, false) + "  ·  " + EnumText("grade", post->grade);
                 ImGuiMCP::BulletText("%s", line.c_str());
+            } else if (member->status == MemberStatus::NotJoined) {
+                const auto* planned = member->plannedPost.empty() ? nullptr : a_model.roster.FindPost(member->plannedPost);
+                const auto  text = planned ? L10n::Format("profile.plannedPost", { { "post", PostLabel(a_model, *planned, false) } }) : std::string(L10n::T("status.notJoined"));
+                ImGuiMCP::BulletText("%s", text.c_str());
             } else {
                 ImGuiMCP::BulletText("%s", L10n::T("post.unassigned"));
             }
@@ -462,7 +463,7 @@ namespace SW::UI::Pages
             if (member->nexusId) {
                 ImGuiMCP::BulletText("%s: %u", L10n::T("profile.nexus"), *member->nexusId);
             }
-            const auto bio = L10n::Data("member." + member->id + ".bio", member->bio);
+            const auto bio = G::Text::MemberBio(*member);
             if (!bio.empty()) {
                 ImGuiMCP::Spacing();
                 ImGuiMCP::TextWrapped("%s", bio.c_str());
@@ -490,22 +491,12 @@ namespace SW::UI::Pages
                 ImGuiMCP::PopStyleColor();
                 return;
             }
-            const bool  inPost = a_model.posts.InPost(*a_holder);
-            auto        label = std::format("{}  {}", PostName(a_post), G::Text::MemberName(a_model, a_holder->member));
-            if (!inPost) {
-                label += "  " + std::string(L10n::T("org.notArrived"));
-            }
+            const auto label = std::format("{}  {}", PostName(a_post), G::Text::MemberName(a_model, a_holder->member));
             ImGuiMCP::ImGuiTreeNodeFlags flags = leaf;
             if (a_holder->member == selectedMember) {
                 flags |= ImGuiMCP::ImGuiTreeNodeFlags_Selected;
             }
-            if (!inPost) {
-                ImGuiMCP::PushStyleColor(ImGuiMCP::ImGuiCol_Text, ImGuiMCP::GetColorU32(kMuted));
-            }
             ImGuiMCP::TreeNodeEx((label + "##" + a_post.id + "." + a_holder->member).c_str(), flags);
-            if (!inPost) {
-                ImGuiMCP::PopStyleColor();
-            }
             if (ImGuiMCP::IsItemClicked()) {
                 Select(a_holder->member);
             }
@@ -523,9 +514,6 @@ namespace SW::UI::Pages
             }
             if (count.total > 0) {
                 label += std::format("  {}/{}", count.filled, count.total);
-                if (count.notArrived > 0) {
-                    label += "  " + L10n::Format("org.notArrivedCount", { { "n", std::to_string(count.notArrived) } });
-                }
                 if (count.filled == 0 && a_unit.kind == UnitKind::Department) {
                     label += "  " + L10n::Format("org.absent", { { "n", std::to_string(count.total) } });
                 }
@@ -639,6 +627,9 @@ namespace SW::UI::Pages
 
         std::vector<const Member*> list;
         for (const auto& member : model->roster.members) {
+            if (member.status != MemberStatus::Active && member.status != MemberStatus::Left) {
+                continue;   // members who have not joined are on the Candidates page
+            }
             auto lower = MemberName(member);
             std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (filter.empty() || lower.find(filter) != std::string::npos || member.id.find(filter) != std::string::npos) {
@@ -705,9 +696,7 @@ namespace SW::UI::Pages
                 const auto* unit = post ? model->roster.FindUnit(post->unit) : nullptr;
                 ImGuiMCP::TableNextColumn();
                 if (post) {
-                    const bool inPost = model->posts.InPost(*a);
-                    const auto text = PostName(*post) + (inPost ? std::string{} : "  " + std::string(L10n::T("org.notArrived")));
-                    inPost ? ImGuiMCP::Text("%s", text.c_str()) : ImGuiMCP::TextColored(kMuted, "%s", text.c_str());
+                    ImGuiMCP::Text("%s", PostName(*post).c_str());
                 } else {
                     ImGuiMCP::TextDisabled("%s", L10n::T("post.unassigned"));
                 }
@@ -822,6 +811,11 @@ namespace SW::UI::Pages
             std::string tags;
             if (a_c.follower) tags += L10n::T("cand.tag.follower");
             if (a_c.nearby) tags += std::string(tags.empty() ? "" : " ") + L10n::T("cand.tag.nearby");
+            if (member && member->status == MemberStatus::NotJoined && !member->plannedPost.empty()) {
+                if (const auto* post = a_model.roster.FindPost(member->plannedPost)) {
+                    tags += std::string(tags.empty() ? "" : " ") + L10n::Format("cand.planned.post", { { "post", PostName(*post) } });
+                }
+            }
             ImGuiMCP::Text("%s", tags.c_str());
             ImGuiMCP::TableNextColumn();
             if (member && member->status == MemberStatus::Active) {
@@ -845,6 +839,61 @@ namespace SW::UI::Pages
         }
     }
 
+    namespace
+    {
+        // Members who have not joined (imported from a plan, or discharged before v0.25 planning): planned post + Enlist.
+        void RenderPlanned(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
+        {
+            std::vector<const Member*> list;
+            for (const auto& m : a_model.roster.members) {
+                if (m.status == MemberStatus::NotJoined && !m.isPlayer) {
+                    list.push_back(&m);
+                }
+            }
+            ImGuiMCP::SeparatorText(L10n::Format("cand.planned.title", { { "n", std::to_string(list.size()) } }).c_str());
+            if (list.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("cand.planned.none"));
+                return;
+            }
+            const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable;
+            if (!ImGuiMCP::BeginTable("##planned", 5, flags)) {
+                return;
+            }
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.name"));
+            ImGuiMCP::TableSetupColumn(L10n::T("cand.col.planned"));
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.rank"));
+            ImGuiMCP::TableSetupColumn(L10n::T("roster.col.status"));
+            ImGuiMCP::TableSetupColumn("");
+            ImGuiMCP::TableHeadersRow();
+            for (const auto* m : list) {
+                ImGuiMCP::TableNextRow();
+                ImGuiMCP::TableNextColumn();
+                if (ImGuiMCP::Selectable((MemberName(*m) + "##pl." + m->id).c_str(), m->id == selectedMember)) {
+                    Select(m->id);
+                }
+                ImGuiMCP::TableNextColumn();
+                const auto* post = m->plannedPost.empty() ? nullptr : a_model.roster.FindPost(m->plannedPost);
+                if (post) {
+                    const bool vacant = a_model.posts.HoldersOf(post->id).size() < static_cast<std::size_t>(post->slots);
+                    const auto text = PostLabel(a_model, *post, false);
+                    vacant ? ImGuiMCP::Text("%s", text.c_str()) : ImGuiMCP::TextColored(kMuted, "%s  %s", text.c_str(), L10n::T("cand.planned.occupied"));
+                } else {
+                    ImGuiMCP::TextDisabled("%s", L10n::T("cand.planned.noPost"));
+                }
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::Text("%s", RankText(a_model, *m).c_str());
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::Text("%s", StatusText(*m, a_runtime).c_str());
+                ImGuiMCP::TableNextColumn();
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##pl." + m->id).c_str())) {
+                    Select(m->id);
+                    Stage(a_model, a_runtime, EnlistCmd{ m->id });
+                }
+            }
+            ImGuiMCP::EndTable();
+        }
+    }
+
     void __stdcall Candidates()
     {
         std::shared_ptr<const G::Model>           model;
@@ -856,6 +905,8 @@ namespace SW::UI::Pages
             ImGuiMCP::TextDisabled("%s", L10n::T("orders.noSave"));
             return;
         }
+        RenderPlanned(*model, runtime.get());
+
         G::Candidates::RequestScan();
         const auto list = G::Candidates::Get();
 

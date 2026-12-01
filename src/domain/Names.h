@@ -61,7 +61,7 @@ namespace SW::Domain::Names
         { "supreme", RankCategory::Supreme },
     } };
 
-    inline constexpr Table<OrderKind, 13> kOrderKind{ {
+    inline constexpr Table<OrderKind, 15> kOrderKind{ {
         { "founding", OrderKind::Founding },
         { "appoint", OrderKind::Appoint },
         { "transfer", OrderKind::Transfer },
@@ -75,6 +75,8 @@ namespace SW::Domain::Names
         { "revokeRank", OrderKind::RevokeRank },
         { "mergePreset", OrderKind::MergePreset },
         { "custom", OrderKind::Custom },
+        { "restructure", OrderKind::Restructure },
+        { "importPlan", OrderKind::ImportPlan },
     } };
     inline constexpr Table<OrderStatus, 3> kOrderStatus{ {
         { "inForce", OrderStatus::InForce },
@@ -92,6 +94,58 @@ namespace SW::Domain::Names
         { "demoted", ChangeKind::Demoted },
         { "revoked", ChangeKind::Revoked },
     } };
+
+    // Post types (posts.json "type"). Custom posts (num 0) write SW_Post = code, which selects the generic
+    // report line of that type (tools/esp/gen_report_dialogue.py, esp/src/report_lines.json "postTypes").
+    // Never change a code; add new types at the end.
+    struct PostTypeDef
+    {
+        std::string_view name;
+        int              code;
+    };
+    inline constexpr std::array<PostTypeDef, 20> kPostTypes{ {
+        { "commander", 100 },
+        { "president", 101 },
+        { "chiefOfStaff", 102 },
+        { "director", 103 },
+        { "secretary", 104 },
+        { "healer", 105 },
+        { "regimentCommander", 106 },
+        { "guard", 107 },
+        { "archer", 108 },
+        { "mage", 109 },
+        { "attache", 110 },
+        { "reservist", 111 },
+        { "squadLeader", 112 },
+        { "melee", 113 },
+        { "scout", 114 },
+        { "staffOfficer", 115 },
+        { "clerk", 116 },
+        { "quartermaster", 117 },
+        { "envoy", 118 },
+        { "other", 119 },
+    } };
+
+    [[nodiscard]] constexpr bool IsPostType(std::string_view a_name)
+    {
+        for (const auto& t : kPostTypes) {
+            if (t.name == a_name) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // SW_Post rank of a custom post: the code of its type ("other" when unknown).
+    [[nodiscard]] constexpr int PostTypeCode(std::string_view a_name)
+    {
+        for (const auto& t : kPostTypes) {
+            if (t.name == a_name) {
+                return t.code;
+            }
+        }
+        return 119;
+    }
 
     template <class E, std::size_t N>
     constexpr std::optional<E> FromName(std::string_view a_name, const Table<E, N>& a_table)

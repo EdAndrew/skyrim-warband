@@ -1,6 +1,9 @@
 #include "domain/Commands.h"
 
 #include <algorithm>
+#include <cctype>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace SW::Domain
 {
@@ -21,8 +24,10 @@ namespace SW::Domain
             const GameDate& today;
             Roster          roster;  // composed view
             CommandResult&  result;
+            const Roster&   preset;  // generic structure (plan base)
 
             void Error(std::string key, Args args = {}) { result.issues.push_back({ Severity::Error, std::move(key), std::move(args) }); }
+            void Warn(std::string key, Args args = {}) { result.issues.push_back({ Severity::Warning, std::move(key), std::move(args) }); }
             void Info(std::string key, Args args = {}) { result.issues.push_back({ Severity::Info, std::move(key), std::move(args) }); }
         };
 
@@ -53,6 +58,12 @@ namespace SW::Domain
             return member;
         }
 
+        Member* ExtraOf(WarbandState& s, std::string_view id)
+        {
+            const auto it = std::ranges::find(s.extraMembers, id, &Member::id);
+            return it == s.extraMembers.end() ? nullptr : &*it;
+        }
+
         MemberState& StateOf(WarbandState& s, const std::string& id)
         {
             auto it = std::ranges::find(s.members, id, &MemberState::id);
@@ -75,6 +86,10 @@ namespace SW::Domain
                 c.Error("cmd.err.memberLeft", { { "member", cmd.member } });
                 return;
             }
+            if (StatusOf(s, cmd.member) != MemberStatus::Active) {
+                c.Error("cmd.err.notJoined", { { "member", cmd.member } });   // members hold posts only after joining
+                return;
+            }
             const auto* current = PostOf(s, cmd.member);
             if (current && current->post == cmd.post) {
                 c.Error("cmd.err.alreadyHolds", { { "member", cmd.member }, { "post", cmd.post } });
@@ -90,9 +105,6 @@ namespace SW::Domain
                     return;
                 }
                 c.Info("cmd.info.displaces", { { "member", displaced } });
-            }
-            if (StatusOf(s, cmd.member) != MemberStatus::Active) {
-                c.Info("cmd.info.notArrived", { { "member", cmd.member } });
             }
             c.result.kind = current ? OrderKind::Transfer : OrderKind::Appoint;
             c.result.args = { { "member", cmd.member }, { "post", cmd.post } };
@@ -196,20 +208,33 @@ namespace SW::Domain
         void Run(Ctx& c, WarbandState& s, const EnlistCmd& cmd, bool apply)
         {
             std::string id = cmd.member;
+            std::string planned;
             if (cmd.newMember) {
                 id = cmd.newMember->id;
                 if (id.empty() || c.roster.FindMember(id)) {
                     c.Error("cmd.err.idTaken", { { "member", id } });
                     return;
                 }
+                planned = cmd.newMember->plannedPost;
             } else {
-                if (!Find(c, id)) return;
+                const auto* member = Find(c, id);
+                if (!member) return;
                 if (StatusOf(s, id) == MemberStatus::Active) {
                     c.Error("cmd.err.alreadyActive", { { "member", id } });
                     return;
                 }
-                if (const auto* p = PostOf(s, id)) {
-                    c.Info("cmd.info.takesUpPost", { { "post", p->post } });
+                planned = member->plannedPost;
+            }
+            // planned post: taken up when vacant, otherwise she joins unassigned
+            std::string takes;
+            if (!planned.empty()) {
+                if (const auto* post = c.roster.FindPost(planned)) {
+                    if (std::ranges::count(c.roster.assignments, planned, &Assignment::post) < post->slots) {
+                        takes = planned;
+                        c.Info("cmd.info.takesUpPost", { { "post", planned } });
+                    } else {
+                        c.Info("cmd.info.plannedPostTaken", { { "post", planned } });
+                    }
                 }
             }
             c.result.kind = OrderKind::Enlist;
@@ -217,17 +242,196 @@ namespace SW::Domain
             if (cmd.newMember) {
                 c.result.args.emplace_back("name", cmd.newMember->name);   // shown while the member is not in the roster yet
             }
+            if (!takes.empty()) {
+                c.result.args.emplace_back("post", takes);
+            }
             if (!apply) return;
-            c.result.orderNumber = s.IssueOrder(c.today, c.result.kind, c.result.args);
+            const int order = s.IssueOrder(c.today, c.result.kind, c.result.args);
+            c.result.orderNumber = order;
             if (cmd.newMember) {
                 auto m = *cmd.newMember;
                 m.status = MemberStatus::Active;
+                m.plannedPost.clear();
                 s.extraMembers.push_back(std::move(m));
+            } else if (auto* extra = ExtraOf(s, id)) {
+                extra->plannedPost.clear();   // the plan is fulfilled (or overtaken); a later re-enlistment starts unassigned
             }
             auto& ms = StateOf(s, id);
             ms.status = MemberStatus::Active;
             ms.joined = c.today;
             ms.left.reset();
+            if (!takes.empty()) {
+                std::erase_if(s.assignments, [&](const Assignment& a) { return a.member == id; });
+                Assignment a;
+                a.member = id;
+                a.post = takes;
+                a.sinceDays = c.today.days;
+                s.assignments.push_back(a);
+                s.postHistory.push_back({ order, c.today, id, takes, ChangeKind::Appointed });
+            }
+        }
+
+        // ------------------------------------------------------------ plan import (docs/12 section 11.3)
+        bool SharesForm(const Member& a, const Member& b)
+        {
+            for (const auto& fa : a.forms) {
+                for (const auto& fb : b.forms) {
+                    std::string pa = fa.plugin, pb = fb.plugin;
+                    std::ranges::transform(pa, pa.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
+                    std::ranges::transform(pb, pb.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
+                    if (pa == pb && fa.localId == fb.localId) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        std::string JoinIds(const std::vector<std::string>& a_ids)
+        {
+            std::string out;
+            for (const auto& id : a_ids) {
+                out += (out.empty() ? "" : ",") + id;
+            }
+            return out;
+        }
+
+        void Run(Ctx& c, WarbandState& s, const ImportPlanCmd& cmd, bool apply)
+        {
+            const auto& plan = cmd.plan;
+            if (!plan.hasStructure && !plan.hasStaffing) {
+                c.Error("cmd.err.planEmpty");
+                return;
+            }
+
+            // ---------------------------------------------------------------- structure
+            Structure structure;
+            if (plan.hasStructure) {
+                structure = BuildStructure(plan, c.preset.units, c.preset.posts);
+                for (const auto& issue : structure.issues) {
+                    c.Warn(issue.key, { { "id", issue.id } });
+                }
+                if (structure.units.empty()) {
+                    c.Error("cmd.err.planNoUnits");
+                    return;
+                }
+            } else {
+                structure.units = c.roster.units;
+                structure.posts = c.roster.posts;
+            }
+            const auto findPost = [&](const std::string& a_id) -> const Post* {
+                const auto it = std::ranges::find(structure.posts, a_id, &Post::id);
+                return it == structure.posts.end() ? nullptr : &*it;
+            };
+
+            // active members whose post disappears (or no longer has a slot for them) become unassigned
+            std::vector<std::string> unassigned;
+            {
+                std::unordered_map<std::string, int> held;
+                for (const auto& a : c.roster.assignments) {
+                    const auto* post = findPost(a.post);
+                    if (!post || ++held[a.post] > post->slots) {
+                        unassigned.push_back(a.member);
+                        c.Info("cmd.info.planUnassigned", { { "member", a.member }, { "post", a.post } });
+                    }
+                }
+            }
+
+            // ---------------------------------------------------------------- staffing
+            struct Planned
+            {
+                const PlanMember* source;
+                bool              exists;   // already in the roster (not joined): updated
+            };
+            std::vector<Planned>            planned;
+            std::unordered_set<std::string> seen;
+            for (const auto& pm : plan.members) {
+                const auto& id = pm.member.id;
+                if (id.empty() || !seen.insert(id).second) {
+                    continue;
+                }
+                const auto* existing = c.roster.FindMember(id);
+                const auto  status = StatusOf(s, id);
+                if (existing && (status == MemberStatus::Active || status == MemberStatus::Left || existing->isPlayer)) {
+                    c.Info("cmd.info.planKeeps", { { "member", id } });
+                    continue;
+                }
+                const auto other = std::ranges::find_if(c.roster.members, [&](const Member& m) { return m.id != id && SharesForm(m, pm.member); });
+                if (other != c.roster.members.end()) {
+                    c.Warn("cmd.warn.planFormTaken", { { "name", pm.member.name }, { "member", other->id } });
+                    continue;
+                }
+                if (!pm.member.plannedPost.empty() && !findPost(pm.member.plannedPost)) {
+                    c.Warn("cmd.warn.planUnknownPlannedPost", { { "name", pm.member.name }, { "id", pm.member.plannedPost } });
+                }
+                if (!pm.rank.empty()) {
+                    const auto* rank = c.roster.FindRank(pm.rank);
+                    if (!rank || rank->category == RankCategory::Supreme) {
+                        c.Warn("cmd.warn.planUnknownRank", { { "name", pm.member.name }, { "id", pm.rank } });
+                    }
+                }
+                planned.push_back({ &pm, existing != nullptr });
+            }
+
+            c.result.kind = OrderKind::ImportPlan;
+            c.result.args = { { "plan", plan.name.empty() ? plan.id : plan.name }, { "planZh", plan.nameZh }, { "structure", std::to_string(structure.changes) },
+                { "members", std::to_string(planned.size()) } };
+            if (!unassigned.empty()) {
+                c.result.args.emplace_back("unassigned", JoinIds(unassigned));
+            }
+            if (!apply) return;
+
+            const int order = s.IssueOrder(c.today, c.result.kind, c.result.args);
+            c.result.orderNumber = order;
+            if (plan.hasStructure) {
+                s.units = structure.units;
+                s.posts = structure.posts;
+            }
+            for (const auto& id : unassigned) {
+                if (const auto* a = PostOf(s, id)) {
+                    s.postHistory.push_back({ order, c.today, id, a->post, ChangeKind::Dismissed });
+                }
+                std::erase_if(s.assignments, [&](const Assignment& a) { return a.member == id; });
+            }
+            // planned posts that no longer exist
+            for (auto& m : s.extraMembers) {
+                if (!m.plannedPost.empty() && !findPost(m.plannedPost)) {
+                    m.plannedPost.clear();
+                }
+            }
+            for (const auto& p : planned) {
+                auto m = p.source->member;
+                m.status = MemberStatus::NotJoined;
+                if (!m.plannedPost.empty() && !findPost(m.plannedPost)) {
+                    m.plannedPost.clear();
+                }
+                if (auto* extra = ExtraOf(s, m.id)) {
+                    *extra = std::move(m);
+                } else if (!c.preset.FindMember(m.id)) {
+                    s.extraMembers.push_back(std::move(m));
+                }
+                const auto& id = p.source->member.id;
+                StateOf(s, id).status = MemberStatus::NotJoined;
+                std::erase_if(s.assignments, [&](const Assignment& a) { return a.member == id; });
+
+                const auto& code = p.source->rank;
+                const auto* rank = code.empty() ? nullptr : c.roster.FindRank(code);
+                if (!rank || rank->category == RankCategory::Supreme) {
+                    continue;
+                }
+                const auto* old = GrantOf(s, id);
+                if (old && old->rank == code) {
+                    continue;
+                }
+                const std::string from = old ? old->rank : std::string{};
+                std::erase_if(s.grants, [&](const RankGrant& g) { return g.member == id; });
+                RankGrant g;
+                g.member = id;
+                g.rank = code;
+                g.sinceDays = c.today.days;
+                s.grants.push_back(g);
+                s.rankHistory.push_back({ order, c.today, id, from, code, ChangeKind::Granted });
+            }
         }
 
         void Run(Ctx& c, WarbandState& s, const DischargeCmd& cmd, bool apply)
@@ -263,7 +467,7 @@ namespace SW::Domain
         {
             CommandResult    result;
             ValidationReport report;
-            Ctx              c{ a_today, Compose(a_preset, a_state, report), result };
+            Ctx              c{ a_today, Compose(a_preset, a_state, report), result, a_preset };
             result.orderNumber = a_state.nextOrder;
             std::visit([&](const auto& cmd) { Run(c, a_state, cmd, a_apply); }, a_command);
             return result;

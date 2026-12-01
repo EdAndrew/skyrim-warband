@@ -113,6 +113,10 @@ namespace SW::Data
                 m.identityFaction = Str(o, "identityFaction");
                 m.isPlayer = Bool(o, "isPlayer", false);
                 m.status = Enum(o, "status", Names::kMemberStatus, MemberStatus::Active, ctx, where);
+                if (m.status == MemberStatus::Designate || m.status == MemberStatus::Recruiting) {
+                    m.status = MemberStatus::NotJoined;   // v0.2 statuses (v0.25: active / not joined / left)
+                }
+                m.plannedPost = Str(o, "plannedPost");
                 m.track = Enum(o, "track", Names::kTrack, Track::Smart, ctx, where);
                 if (const auto it = o.find("nexusId"); it != o.end() && it->is_number_unsigned()) {
                     m.nexusId = it->get<std::uint32_t>();
@@ -151,6 +155,7 @@ namespace SW::Data
                 const auto where = "post " + p.id;
                 p.unit = Str(o, "unit");
                 p.name = Str(o, "name");
+                p.type = Str(o, "type");
                 p.num = Int(o, "num", 0);
                 p.grade = Enum(o, "grade", Names::kPostGrade, PostGrade::Soldier, ctx, where);
                 p.role = Enum(o, "role", Names::kRole, Role::Other, ctx, where);
