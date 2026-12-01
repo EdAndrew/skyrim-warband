@@ -115,7 +115,7 @@
     {
       "edid": "SW_StationQuest",
       "id": "0x900",
-      "priority": 85,
+      "priority": 99,
       "flags": 273,
       "dnamByte": 255,
       "startGameEnabled": true,
@@ -1813,7 +1813,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_01",
@@ -1825,7 +1826,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_02",
@@ -1837,7 +1839,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_03",
@@ -1849,7 +1852,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_04",
@@ -1861,7 +1865,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_05",
@@ -1873,7 +1878,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_06",
@@ -1885,7 +1891,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_07",
@@ -1897,7 +1904,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_08",
@@ -1909,7 +1917,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_09",
@@ -1921,7 +1930,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_10",
@@ -1933,7 +1943,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_11",
@@ -1945,7 +1956,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_12",
@@ -1957,7 +1969,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_13",
@@ -1969,7 +1982,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_14",
@@ -1981,7 +1995,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_15",
@@ -1993,7 +2008,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_16",
@@ -2005,7 +2021,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_17",
@@ -2017,7 +2034,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_18",
@@ -2029,7 +2047,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_19",
@@ -2041,7 +2060,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_20",
@@ -2053,7 +2073,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_21",
@@ -2065,7 +2086,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_22",
@@ -2077,7 +2099,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_23",
@@ -2089,7 +2112,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_24",
@@ -2101,7 +2125,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_25",
@@ -2113,7 +2138,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_26",
@@ -2125,7 +2151,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_27",
@@ -2137,7 +2164,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_28",
@@ -2149,7 +2177,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_29",
@@ -2161,7 +2190,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_30",
@@ -2173,7 +2203,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_31",
@@ -2185,7 +2216,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_32",
@@ -2197,7 +2229,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_33",
@@ -2209,7 +2242,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_34",
@@ -2221,7 +2255,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_35",
@@ -2233,7 +2268,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_36",
@@ -2245,7 +2281,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_37",
@@ -2257,7 +2294,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_38",
@@ -2269,7 +2307,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_39",
@@ -2281,7 +2320,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_40",
@@ -2293,7 +2333,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_41",
@@ -2305,7 +2346,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_42",
@@ -2317,7 +2359,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_43",
@@ -2329,7 +2372,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_44",
@@ -2341,7 +2385,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_45",
@@ -2353,7 +2398,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_46",
@@ -2365,7 +2411,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     },
     {
       "edid": "SW_StationPack_47",
@@ -2377,7 +2424,8 @@
           "func": "GetPlayerTeammate",
           "value": 0
         }
-      ]
+      ],
+      "quest": "SW_StationQuest"
     }
   ]
 }

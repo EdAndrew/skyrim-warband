@@ -201,6 +201,27 @@ namespace SW::Game::StationSync
         return result;
     }
 
+    SlotInfo Slot(int a_index)
+    {
+        SlotInfo info;
+        auto*    quest = Quest();
+        if (!quest || a_index < 0 || a_index >= kSlots) {
+            return info;
+        }
+        const auto park = Ref(parking);
+        if (auto* member = Alias(quest, static_cast<std::uint32_t>(a_index))) {
+            if (auto* ref = member->GetReference(); ref && ref != park) {
+                info.actor = ref->As<RE::Actor>();
+            }
+        }
+        if (auto* mark = Alias(quest, kMarkerAliasBase + a_index)) {
+            if (auto* ref = mark->GetReference(); ref && ref != park) {
+                info.marker = ref;
+            }
+        }
+        return info;
+    }
+
     RE::Actor* ActorOf(const std::vector<RE::TESNPC*>& a_npcs)
     {
         for (auto* npc : a_npcs) {

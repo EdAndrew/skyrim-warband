@@ -168,6 +168,9 @@ def build_sandbox_package(spec, pk):
     body += sub("PSDT", bytes.fromhex("ffff00ffff00000000000000"))
     for c in pk.get("conditions", []):
         body += ctda(spec, c)
+    # QNAM owner quest: required to resolve an alias location (all 497 alias-location packages in Skyrim.esm have it;
+    # without it the package has no location and the actor just stands there)
+    body += sub("QNAM", struct.pack("<I", spec.fid(pk["quest"])))
     body += sub("PKCU", struct.pack("<III", 12, 0x0001C254, 10))   # 12 data inputs, template Sandbox, version 10
     body += sub("ANAM", zstr("Location")) + sub("PLDT", struct.pack("<III", 8, pk["aliasId"], pk.get("radius", 1200)))
     # Unlock on arrival, eating, sleeping, conversation, idle markers, sitting, special furniture, wandering,

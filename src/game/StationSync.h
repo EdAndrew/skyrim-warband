@@ -46,6 +46,14 @@ namespace SW::Game::StationSync
     // The member's persistent actor (loaded or not) from her base forms.
     [[nodiscard]] RE::Actor* ActorOf(const std::vector<RE::TESNPC*>& a_npcs);
 
+    // What slot i currently holds (alias fills are saved with the game): actor and marker references.
+    struct SlotInfo
+    {
+        RE::Actor*         actor{ nullptr };
+        RE::TESObjectREFR* marker{ nullptr };
+    };
+    [[nodiscard]] SlotInfo Slot(int a_index);
+
     // Debug text: slot, current package EditorID / form id, teammate flag.
     [[nodiscard]] std::string Status(RE::Actor* a_actor);
 }

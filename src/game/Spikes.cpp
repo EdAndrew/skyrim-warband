@@ -281,7 +281,21 @@ namespace SW::Spikes
     void StationRefreshStatus()
     {
         SKSE::GetTaskInterface()->AddTask([]() {
-            std::string text;
+            // after a reload the spike's memory is empty: adopt what slot 0 holds (proves that alias fills persist)
+            const auto slot0 = Game::StationSync::Slot(0);
+            if (!stationMarker && slot0.marker) {
+                stationMarker = slot0.marker->GetFormID();
+                if (const auto info = Game::StationSync::Describe(stationMarker)) {
+                    const std::scoped_lock l(lock);
+                    stationText = std::format("{:08X} {} / {} (restored from slot 0)", info->formId, info->location, info->cell);
+                }
+            }
+            if (postedActors.empty() && slot0.actor) {
+                postedActors.push_back(slot0.actor);
+            }
+            std::string text = std::format("slot 0: actor {}, marker {}
+", slot0.actor ? slot0.actor->GetName() : "-",
+                slot0.marker ? std::format("{:08X}", slot0.marker->GetFormID()) : "-"s);
             for (auto* a : postedActors) {
                 text += Game::StationSync::Status(a) + "\n";
             }
