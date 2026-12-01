@@ -24,6 +24,12 @@ namespace SW
             helloChance = std::clamp(a_json.value("helloChance", helloChance), 0, 100);
             recruitOnFollow = a_json.value("recruitOnFollow", recruitOnFollow);
             moveDistantMembers = a_json.value("moveDistantMembers", moveDistantMembers);
+            if (a_json.contains("stationExempt") && a_json["stationExempt"].is_array()) {
+                stationExempt.clear();
+                for (const auto& v : a_json["stationExempt"]) {
+                    if (v.is_string()) stationExempt.push_back(v.get<std::string>());
+                }
+            }
         } catch (const std::exception& e) {
             logger::error("Invalid settings value: {}", e.what());
         }
@@ -56,7 +62,8 @@ namespace SW
             { "devTools", devTools },
             { "helloChance", helloChance },
             { "recruitOnFollow", recruitOnFollow },
-            { "moveDistantMembers", moveDistantMembers }
+            { "moveDistantMembers", moveDistantMembers },
+            { "stationExempt", stationExempt }
         };
         const bool ok = Json::Write(*dir / "settings.json", json);
         logger::info("Settings saved: {}", ok);

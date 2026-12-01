@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 namespace SW
 {
     // User settings. Defaults ship in Data/SKSE/Plugins/SkyrimWarband/settings.json;
@@ -12,6 +15,7 @@ namespace SW
         bool        devTools{ false };   // registers the Developer Tools page and runs spike helpers
         int         helloChance{ 0 };    // unvoiced greetings: chance in percent (0 = off), written to GLOB SW_HelloChance
         bool        moveDistantMembers{ true };  // an order that changes a member's station moves her there at once when she is far away and not loaded
+        std::vector<std::string> stationExempt;   // member ids whose AI belongs to their own mod (no station is applied)
         bool        recruitOnFollow{ false };  // a planned member who starts following the player is enlisted automatically
 
         [[nodiscard]] static Settings& Get();

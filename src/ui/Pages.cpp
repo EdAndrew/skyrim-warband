@@ -123,6 +123,9 @@ namespace SW::UI::Pages
         // "Posted · Breezehome", "On duty with the Commander", "Not posted" (+ source, + nearby)
         std::string DutyText(const G::Model& a_model, const Member& a_member, const G::MemberRuntime* a_runtime, bool a_withSource)
         {
+            if (a_runtime && a_runtime->exempt) {
+                return L10n::T("duty.exempt");
+            }
             const bool  teammate = a_runtime && a_runtime->teammate;
             const auto  resolved = ResolveStation(a_model.roster, a_model.state, a_member.id);
             const auto  duty = DutyOf(resolved.has_value(), teammate);
@@ -546,6 +549,20 @@ namespace SW::UI::Pages
                     Stage(a_model, a_runtime, SetMemberStationCmd{ a_member.id, std::string{} });
                 }
             }
+            // Followers with their own AI system (not a station, not a rule): the warband leaves her AI alone.
+            auto& settings = Settings::Get();
+            const auto it = std::ranges::find(settings.stationExempt, a_member.id);
+            bool exempt = it != settings.stationExempt.end();
+            if (ImGuiMCP::Checkbox(L10n::Label("action.stationExempt", "stationExempt").c_str(), &exempt)) {
+                if (exempt) {
+                    settings.stationExempt.push_back(a_member.id);
+                } else {
+                    std::erase(settings.stationExempt, a_member.id);
+                }
+                (void)settings.Save();
+                SKSE::GetTaskInterface()->AddTask([]() { G::Warband::Get().OnStationExemptChanged(); });
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("action.stationExempt.help"));
         }
 
         // ------------------------------------------------------------ profile panel

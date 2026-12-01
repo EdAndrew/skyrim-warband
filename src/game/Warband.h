@@ -35,6 +35,7 @@ namespace SW::Game
         bool        inCombat{ false };
         float       health{ 1.0f };    // current / permanent health, 0..1
         bool        teammate{ false };  // v0.25: following the player: IsPlayerTeammate, or a Follow-type package (followers with their own follow system)
+        bool        exempt{ false };    // her AI belongs to her own mod: no station is applied
         std::string package;        // developer tools: current AI package "Plugin.esp|0x000800" (loaded actors)
     };
 
@@ -91,6 +92,7 @@ namespace SW::Game
 
         // Developer / settings actions (main thread)
         void MergePresetMembers();
+        void OnStationExemptChanged();  // main thread: re-sync after the exempt list changed
         void Submit(Domain::Command a_command);   // UI thread: execute on the main thread, issue the order, notify
         [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
@@ -119,6 +121,8 @@ namespace SW::Game
         void SyncStations(const std::unordered_set<std::string>* a_moveNow = nullptr);
         void CheckStationMarkers();     // main thread, after load: health warning for lost markers
         void CheckRecruits();           // main thread
+        [[nodiscard]] bool IsExempt(const std::string& a_member) const;
+        void GuardStations();           // main thread: followers leave their station slot, dismissed ones return (see docs/12 R28)
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load
@@ -126,6 +130,8 @@ namespace SW::Game
         int                                     _migrationOrder{ 0 }; // order recorded by the save migration; dated when the game has loaded
         std::unordered_set<std::string>         _autoEnlisted;        // recruit-on-follow: members already submitted (main thread)
         std::atomic<bool>                       _recruitWatch{ false };
+        std::unordered_set<std::string>         _latched;             // members seen following the player: released from their slot
+        std::unordered_map<std::string, int>    _calm;                // consecutive polls without any follow signal while latched
         std::string                             _presetVersion;
         Domain::WarbandState                    _state;               // main thread only
         bool                                    _stateLoaded{ false };  // a record was read from the co-save

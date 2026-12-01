@@ -18,39 +18,56 @@ namespace SW::Game
 {
     namespace
     {
-        // Followers with their own follow system (e.g. Sofia) are not "player teammates": recognise them by a
-        // Follow-type package on a loaded actor close to the player.
-        bool FollowsPlayer(RE::Actor* a_actor)
+        // How strongly an actor looks like she is following the player right now (loaded actors only).
+        //   Strong: player teammate flag; vanilla current-follower faction; a follow / escort / accompany package.
+        //   Weak:   idling (sandbox) close to the player - followers with their own system wait like this.
+        // The procedure type is read from the package, so templated follower packages of any framework are
+        // recognised without knowing their ids (Sofia's FollowPlayer template is packType 18 but procedure Follow).
+        enum class FollowSignal { None, Weak, Strong };
+
+        FollowSignal ClassifyFollow(RE::Actor* a_actor)
         {
-            if (!a_actor || !a_actor->Is3DLoaded()) {
-                return false;
+            if (!a_actor || a_actor->IsDead() || !a_actor->Is3DLoaded()) {
+                return FollowSignal::None;
+            }
+            if (a_actor->IsPlayerTeammate()) {
+                return FollowSignal::Strong;
             }
             auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!player || a_actor->GetPosition().GetDistance(player->GetPosition()) > 4000.0f) {
-                return false;
+            if (!player) {
+                return FollowSignal::None;
             }
-            // vanilla follower factions (CurrentFollowerFaction, PotentialFollowerFaction with a rank >= 0 is not enough on its own)
+            const float distance = a_actor->GetPosition().GetDistance(player->GetPosition());
+            if (distance > 4000.0f) {
+                return FollowSignal::None;
+            }
             if (auto* current = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84E); current && a_actor->IsInFaction(current)) {
-                return true;
+                return FollowSignal::Strong;
             }
             const auto* pack = a_actor->GetCurrentPackage();
             if (!pack) {
-                return false;
+                return FollowSignal::None;
+            }
+            if (const char* edid = pack->GetFormEditorID(); edid && std::string_view(edid).starts_with("SW_Station")) {
+                return FollowSignal::None;   // our own package says nothing about following
+            }
+            using PT = RE::PACKAGE_PROCEDURE_TYPE;
+            const auto procedure = pack->procedureType.get();
+            if (procedure == PT::kFollowWithEscort || procedure == PT::kFollowWithoutEscort || procedure == PT::kAccompany || procedure == PT::kAmbushFollow ||
+                procedure == PT::kEscortActor) {
+                return FollowSignal::Strong;
             }
             const auto type = pack->packData.packType.get();
             if (type == RE::PACKAGE_TYPE::kFollow || type == RE::PACKAGE_TYPE::kEscort) {
-                return true;
+                return FollowSignal::Strong;
             }
-            // followers with their own system often use a custom package whose EditorID says so
-            if (const char* edid = pack->GetFormEditorID(); edid && *edid) {
-                std::string lower(edid);
-                std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                if (!lower.starts_with("sw_station") && (lower.find("follow") != std::string::npos || lower.find("escort") != std::string::npos)) {
-                    return true;
-                }
+            if (procedure == PT::kSandbox && distance < 1500.0f) {
+                return FollowSignal::Weak;
             }
-            return false;
+            return FollowSignal::None;
         }
+
+        bool FollowsPlayer(RE::Actor* a_actor) { return ClassifyFollow(a_actor) == FollowSignal::Strong; }
     }
 
     namespace
@@ -343,6 +360,9 @@ namespace SW::Game
             if (member.status != Domain::MemberStatus::Active || member.isPlayer) {
                 continue;
             }
+            if (_latched.contains(member.id) || IsExempt(member.id)) {
+                continue;   // follows the player (or belongs to her own mod): her AI is not ours to set
+            }
             const auto resolved = Domain::ResolveStation(model->roster, _state, member.id);
             const auto* station = resolved ? Domain::FindStation(_state, resolved->station) : nullptr;
             if (!station || !station->markerFormId) {
@@ -591,14 +611,82 @@ namespace SW::Game
             return;
         }
         std::thread([this]() {
+            int tick = 0;
             for (;;) {
-                std::this_thread::sleep_for(std::chrono::seconds(3));
-                if (Settings::Get().recruitOnFollow) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+                SKSE::GetTaskInterface()->AddTask([this]() { GuardStations(); });
+                if (++tick % 2 == 0 && Settings::Get().recruitOnFollow) {
                     SKSE::GetTaskInterface()->AddTask([this]() { CheckRecruits(); });
                 }
             }
         }).detach();
         logger::info("Recruit-on-follow watch started (setting: {})", Settings::Get().recruitOnFollow);
+    }
+
+    void Warband::OnStationExemptChanged()
+    {
+        SyncStations();
+        Refresh();
+    }
+
+    bool Warband::IsExempt(const std::string& a_member) const
+    {
+        const auto& list = Settings::Get().stationExempt;
+        return std::ranges::find(list, a_member) != list.end();
+    }
+
+    // Engine conditions alone cannot tell "following" from "waiting" for followers with their own system
+    // (Sofia toggles the teammate flag and uses her own follow packages), so the station AI cannot simply be
+    // switched by GetPlayerTeammate. Instead: a member seen following is released from her slot (latched); only her
+    // own AI runs. She is posted again after several polls (about 8 s) without any follow signal, or at once when
+    // she is far from the player or not loaded.
+    void Warband::GuardStations()
+    {
+        if (_needsInit || (_state.stations.empty() && _state.parkingMarker == 0)) {
+            return;
+        }
+        const auto model = GetModel();
+        auto*      player = RE::PlayerCharacter::GetSingleton();
+        if (!model || !model->hasState || !player || !player->GetParentCell()) {
+            return;
+        }
+        bool changed = false;
+        for (const auto& member : model->roster.members) {
+            if (member.status != Domain::MemberStatus::Active || member.isPlayer || IsExempt(member.id)) {
+                continue;
+            }
+            const auto& npcs = NpcsOf(member);
+            auto*       actor = npcs.empty() ? nullptr : StationSync::ActorOf(npcs);
+            if (!actor) {
+                continue;
+            }
+            const auto signal = ClassifyFollow(actor);
+            const bool latched = _latched.contains(member.id);
+            if (!latched) {
+                if (signal == FollowSignal::Strong) {
+                    _latched.insert(member.id);
+                    _calm[member.id] = 0;
+                    changed = true;
+                    logger::info("Duty: {} is following the player: released from her station", member.id);
+                }
+                continue;
+            }
+            if (signal == FollowSignal::Strong || signal == FollowSignal::Weak) {
+                _calm[member.id] = 0;   // still with the player (waiting beside her counts)
+                continue;
+            }
+            // no signal: far away, not loaded, or dismissed and idle elsewhere
+            if (++_calm[member.id] >= 5 || !actor->Is3DLoaded()) {
+                _latched.erase(member.id);
+                _calm.erase(member.id);
+                changed = true;
+                logger::info("Duty: {} no longer follows the player: back to her station", member.id);
+            }
+        }
+        if (changed) {
+            SyncStations();
+            Refresh();
+        }
     }
 
     void Warband::CheckRecruits()
@@ -935,6 +1023,10 @@ namespace SW::Game
                         }
                     }
                 }
+                if (_latched.contains(member.id)) {
+                    runtime.teammate = true;   // released from her slot because she follows the player
+                }
+                runtime.exempt = IsExempt(member.id);
                 snapshot->members.emplace(member.id, std::move(runtime));
             }
         }
