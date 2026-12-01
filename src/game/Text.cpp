@@ -79,7 +79,7 @@ namespace SW::Game::Text
             if (a_key == "mode" || a_key == "fromMode") {
                 return L10n::T("mode." + a_value);
             }
-            if (a_key == "members" && !a_value.empty() && !std::isdigit(static_cast<unsigned char>(a_value[0]))) {
+            if ((a_key == "members" || a_key == "unassigned") && !a_value.empty() && !std::isdigit(static_cast<unsigned char>(a_value[0]))) {
                 std::string out;
                 std::size_t start = 0;
                 while (start <= a_value.size()) {
@@ -98,9 +98,11 @@ namespace SW::Game::Text
         {
             std::string name;
             std::string stationName;
+            std::string planZh;
             for (const auto& [k, v] : a_args) {
                 if (k == "name") name = v;
                 if (k == "stationName") stationName = v;
+                if (k == "planZh") planZh = v;
             }
             Args out;
             for (const auto& [k, v] : a_args) {
@@ -108,6 +110,8 @@ namespace SW::Game::Text
                     out.emplace_back(k, name);   // new member, not in the roster yet
                 } else if (k == "station" && !stationName.empty() && !FindStation(a_model.state, v)) {
                     out.emplace_back(k, stationName);   // station removed later (or not created yet in a preview)
+                } else if (k == "plan" && IsChinese() && !planZh.empty()) {
+                    out.emplace_back(k, planZh);
                 } else {
                     out.emplace_back(k, ArgValue(a_model, k, v));
                 }
@@ -116,7 +120,23 @@ namespace SW::Game::Text
         }
     }
 
-    std::string MemberName(const Member& a_member) { return L10n::Data("member." + a_member.id + ".name", a_member.name); }
+    bool IsChinese() { return L10n::CurrentCode().starts_with("zh"); }
+
+    // Inline Chinese text (plan files) wins in a Chinese interface; otherwise the lang data.json entry or the English text.
+    std::string MemberName(const Member& a_member)
+    {
+        return IsChinese() && !a_member.nameZh.empty() ? a_member.nameZh : L10n::Data("member." + a_member.id + ".name", a_member.name);
+    }
+
+    std::string MemberTitle(const Member& a_member)
+    {
+        return IsChinese() && !a_member.titleZh.empty() ? a_member.titleZh : L10n::Data("member." + a_member.id + ".title", a_member.title);
+    }
+
+    std::string MemberBio(const Member& a_member)
+    {
+        return IsChinese() && !a_member.bioZh.empty() ? a_member.bioZh : L10n::Data("member." + a_member.id + ".bio", a_member.bio);
+    }
 
     std::string MemberName(const Model& a_model, std::string_view a_id)
     {
@@ -124,8 +144,21 @@ namespace SW::Game::Text
         return m ? MemberName(*m) : std::string(a_id);
     }
 
-    std::string UnitName(const Unit& a_unit) { return L10n::Data("unit." + a_unit.id + ".name", a_unit.name); }
-    std::string PostName(const Post& a_post) { return L10n::Data("post." + a_post.id + ".name", a_post.name); }
+    std::string UnitName(const Unit& a_unit)
+    {
+        if (!a_unit.nameZh.empty()) {   // renamed by a plan: the lang entry names the generic unit
+            return IsChinese() ? a_unit.nameZh : a_unit.name;
+        }
+        return L10n::Data("unit." + a_unit.id + ".name", a_unit.name);
+    }
+
+    std::string PostName(const Post& a_post)
+    {
+        if (!a_post.nameZh.empty()) {
+            return IsChinese() ? a_post.nameZh : a_post.name;
+        }
+        return L10n::Data("post." + a_post.id + ".name", a_post.name);
+    }
 
     std::string PostFullName(const Model& a_model, std::string_view a_post)
     {
@@ -175,11 +208,16 @@ namespace SW::Game::Text
             std::ranges::none_of(a_args, [](const auto& a) { return a.first == "station"; })) {
             key += ".clear";   // back to the inherited station
         }
+        if (a_kind == OrderKind::Enlist && std::ranges::any_of(a_args, [](const auto& a) { return a.first == "post"; })) {
+            key = "order.enlistPost";   // she takes up her planned post
+        }
         const auto resolved = Resolve(a_model, a_args);
         auto       text = L10n::Format(key, resolved);
-        for (const auto& [k, v] : a_args) {
-            if (k == "displaced") {
-                text += L10n::Format("order.displaced", { { "member", MemberName(a_model, v) } });
+        for (std::size_t i = 0; i < a_args.size(); ++i) {
+            if (a_args[i].first == "displaced") {
+                text += L10n::Format("order.displaced", { { "member", MemberName(a_model, a_args[i].second) } });
+            } else if (a_args[i].first == "unassigned" && !a_args[i].second.empty()) {
+                text += L10n::Format("order.unassignedList", { { "members", resolved[i].second } });
             }
         }
         // v0.25 stations: optional sentences

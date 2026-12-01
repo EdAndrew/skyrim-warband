@@ -6,13 +6,14 @@
 #include <set>
 
 #include "Helpers.h"
+#include "domain/Names.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
 
 using namespace SW;
 using namespace SW::Domain;
 
-TEST_CASE("Posts: one post per member, grade, not arrived", "[posts]")
+TEST_CASE("Posts: one post per member, grade", "[posts]")
 {
     Tests::Fixture   fx;
     ValidationReport report;
@@ -23,10 +24,10 @@ TEST_CASE("Posts: one post per member, grade, not arrived", "[posts]")
     CHECK(posts.PostOf("c") == nullptr);
     CHECK(posts.GradeOf("c") == PostGrade::Unassigned);
     CHECK(posts.GradeOf("a") == PostGrade::Department);
-    CHECK_FALSE(posts.InPost(*posts.PostOf("d")));  // designate member holds a post but has not arrived
+    CHECK(roster.FindMember("d")->status == MemberStatus::NotJoined);   // v0.2 "designate" is read as not joined
 }
 
-TEST_CASE("Headcount: filled and not arrived", "[posts]")
+TEST_CASE("Headcount: filled posts of the establishment", "[posts]")
 {
     Tests::Fixture fx;
     fx.posts["posts"].push_back({ { "id", "dept.extra" }, { "unit", "dept" }, { "name", "Extra" } });
@@ -37,8 +38,7 @@ TEST_CASE("Headcount: filled and not arrived", "[posts]")
 
     const auto count = posts.CountOf("hq");
     CHECK(count.total == 4);
-    CHECK(count.filled == 2);
-    CHECK(count.notArrived == 1);
+    CHECK(count.filled == 3);
     CHECK(posts.ChiefOf("dept")->id == "a");
     CHECK(posts.Root()->id == "hq");
 }
@@ -66,7 +66,7 @@ TEST_CASE("Etiquette order: rank, time in rank, join date, id", "[ranks]")
     CHECK(RankSystem::TitleKey("R8", "B") == "rank.B.R8");
 }
 
-TEST_CASE("The default preset loads without errors", "[preset]")
+TEST_CASE("The default preset is the generic structure with the Commander only", "[preset]")
 {
     ValidationReport report;
     const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
@@ -75,54 +75,101 @@ TEST_CASE("The default preset loads without errors", "[preset]")
             FAIL_CHECK(issue.code << " " << issue.where << ": " << issue.message);
         }
     }
-    CHECK(roster.members.size() == 26);
+    CHECK(roster.members.size() == 1);
     CHECK(roster.ladder.size() == 13);
+    CHECK(roster.units.size() == 18);
+    CHECK(roster.posts.size() == 30);
+    CHECK(roster.FindUnit("dragonguard") == nullptr);
 
     RankSystem ranks(roster);
     PostSystem posts(roster);
-    CHECK(posts.PostOf("sofia")->post == "intel.head");
-    CHECK(ranks.RankOf("altair")->code == "R9");
-    CHECK(ranks.RankOf("serana")->code == "R12");
-    CHECK(posts.PostOf("serana")->post == "staff.chief");
-    CHECK_FALSE(posts.InPost(*posts.PostOf("serana")));
+    CHECK(ranks.RankOf("commander")->code == "R13");
     CHECK(posts.ChiefOf("hq")->id == "commander");
-    CHECK(posts.ChiefOf("admin") == nullptr);     // President of the Council: vacant, the Commander commands directly
-    CHECK(posts.ChiefOf("regiment") == nullptr);  // Regiment Commander: vacant
-    CHECK(posts.OwnCountOf("squad2").notArrived == 3);
-    CHECK(posts.OwnCountOf("squad2").filled == 1);
-    for (const auto& m : roster.members) {
-        CHECK(std::ranges::count(roster.assignments, m.id, &Assignment::member) <= 1);
+    CHECK(posts.ChiefOf("admin") == nullptr);
+    CHECK(posts.CountOf("hq").total == 29);   // establishment (the reserve is not counted)
+    CHECK(posts.CountOf("admin").total == 7);
+    for (int n = 1; n <= 6; ++n) {
+        const auto squad = "squad" + std::to_string(n);
+        CHECK(posts.OwnCountOf(squad).total == 3);
+        CHECK(roster.FindPost(squad + ".guard")->chief);
+        CHECK(roster.FindUnit(squad)->parent == (n <= 3 ? "regiment" : "regiment2"));
+    }
+    CHECK(roster.FindPost("reserve.reservist")->slots == 8);
+    CHECK(roster.FindPost("reserve.reservist")->auxiliary);
+
+    // numbers: unique, below the type codes, retired numbers never reused; every post has a known type
+    const std::set<int> retired{ 7, 8, 10, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 26, 27, 28, 30, 31 };
+    std::set<int>       nums;
+    for (const auto& p : roster.posts) {
+        CHECK(p.num >= 1);
+        CHECK(p.num < 100);
+        CHECK(nums.insert(p.num).second);
+        CHECK_FALSE(retired.contains(p.num));
+        CHECK(Names::IsPostType(p.type));
+    }
+    CHECK(roster.FindPost("intel.head")->num == 9);
+    CHECK(roster.FindPost("detachment.attache")->num == 29);
+    CHECK(roster.FindPost("squad1.mage")->num == 15);
+}
+
+TEST_CASE("Chinese names exist for every unit and post, and only for those", "[preset][l10n]")
+{
+    ValidationReport report;
+    const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
+    std::ifstream    file(Tests::SourceDir() / "localization" / "zh-CN" / "SKSE" / "Plugins" / "SkyrimWarband" / "lang" / "zh-CN" / "data.json");
+    const auto       zh = nlohmann::json::parse(file);
+    for (const auto& u : roster.units) {
+        CHECK(zh.contains("unit." + u.id + ".name"));
+    }
+    for (const auto& p : roster.posts) {
+        CHECK(zh.contains("post." + p.id + ".name"));
+    }
+    for (const auto& [key, value] : zh.items()) {
+        if (key.starts_with("unit.")) {
+            CHECK(roster.FindUnit(key.substr(5, key.size() - 10)) != nullptr);
+        } else if (key.starts_with("post.")) {
+            CHECK(roster.FindPost(key.substr(5, key.size() - 10)) != nullptr);
+        }
     }
 }
-TEST_CASE("Report dialogue: one introduction per post, personal lines by identity", "[preset][dialogue]")
+
+TEST_CASE("Report dialogue: one introduction per post and per post type, personal lines by identity", "[preset][dialogue]")
 {
     ValidationReport report;
     const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
     CHECK_FALSE(report.Has("V13"));
-    std::set<int> nums;
-    for (const auto& p : roster.posts) {
-        CHECK(p.num >= 1);
-        CHECK(p.num <= 127);
-        CHECK(nums.insert(p.num).second);
-    }
 
-    std::ifstream file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
+    std::ifstream file(Tests::SourceDir() / "esp" / "src" / "plugin.json");
     const auto    spec = nlohmann::json::parse(file);
     const auto&   intro = spec["topics"][0];
     const auto&   persona = spec["topics"][1];
     REQUIRE(intro["edid"] == "SW_ReportTopic");
     REQUIRE(persona["edid"] == "SW_ReportPersona");
 
-    // every post except the Commander's has an introduction checking its number; plus the unassigned fallback last
-    std::set<int> covered;
+    // every post except the Commander's has an introduction checking its number; every type except "commander"
+    // one checking its code (posts without a number); the unassigned fallback last
+    std::set<int>         covered;
+    std::set<std::string> types;
+    std::set<int>         ids;
     for (const auto& r : intro["responses"]) {
         CHECK(r["linkTo"] == "SW_ReportPersona");
+        const int id = std::stoi(r["id"].get<std::string>(), nullptr, 16);
+        CHECK(ids.insert(id).second);
+        CHECK(((id >= 0x840 && id <= 0x85F) || (id >= 0x940 && id <= 0x9FF)));
+        const auto key = r["key"].get<std::string>();
         for (const auto& c : r["conditions"]) {
-            if (c["form"] == "SW_Post") {
+            if (c["form"] != "SW_Post") continue;
+            const int value = c["value"].get<int>();
+            covered.insert(value);
+            if (key.starts_with("intro.type.")) {
+                const auto type = key.substr(11);
+                CHECK(Names::PostTypeCode(type) == value);
+                CHECK(Names::IsPostType(type));
+                types.insert(type);
+            } else {
                 const auto* post = roster.FindPost(r["post"].get<std::string>());
                 REQUIRE(post);
-                CHECK(c["value"].get<int>() == post->num);
-                covered.insert(post->num);
+                CHECK(value == post->num);
             }
         }
     }
@@ -131,16 +178,24 @@ TEST_CASE("Report dialogue: one introduction per post, personal lines by identit
             CHECK(covered.contains(p.num));
         }
     }
+    for (const auto& t : Names::kPostTypes) {
+        if (t.name != "commander") {
+            CHECK(types.contains(std::string(t.name)));
+        }
+    }
     CHECK(intro["responses"].back()["key"] == "intro.unassigned");
 
-    // personal lines: one per identity faction of an active preset member, generic last
-    // (members who have not joined, e.g. Serana, carry an identity faction for their not-joined line only)
-    int identities = 0;
-    for (const auto& m : roster.members) {
-        identities += !m.identityFaction.empty() && m.status == MemberStatus::Active ? 1 : 0;
-    }
-    CHECK(static_cast<int>(persona["responses"].size()) == identities + 1);
+    // personal lines: one per identity faction in report_lines.json, generic last
+    std::ifstream linesFile(Tests::SourceDir() / "esp" / "src" / "report_lines.json");
+    const auto    lines = nlohmann::json::parse(linesFile);
+    CHECK(persona["responses"].size() == lines["persona"].size() + 1);
     CHECK(persona["responses"].back()["key"] == "persona.generic");
+    // every identity used by the Prussia plan has a faction in the plugin
+    const auto plan = Tests::Prussia();
+    for (const auto& pm : plan.members) {
+        if (pm.member.identityFaction.empty()) continue;
+        CHECK(std::ranges::any_of(spec["factions"], [&](const nlohmann::json& f) { return f["edid"] == pm.member.identityFaction; }));
+    }
 }
 
 namespace
@@ -170,12 +225,13 @@ namespace
 
 TEST_CASE("Serana: identity faction and the not-joined line", "[preset][dialogue]")
 {
-    ValidationReport report;
-    const auto       roster = Data::LoadPreset(Tests::DataDir(), "default", report);
-    const auto*      serana = roster.FindMember("serana");
-    REQUIRE(serana);
+    const auto plan = Tests::Prussia();
+    const auto it = std::ranges::find_if(plan.members, [](const PlanMember& m) { return m.member.id == "serana"; });
+    REQUIRE(it != plan.members.end());
+    const auto* serana = &it->member;
     CHECK(serana->identityFaction == "SW_ID_Serana");
-    CHECK(serana->status != MemberStatus::Active);
+    CHECK(serana->status == MemberStatus::NotJoined);
+    CHECK(serana->plannedPost == "staff.chief");
 
     std::ifstream file(std::filesystem::path(SW_SOURCE_DIR) / "esp" / "src" / "plugin.json");
     const auto    spec = nlohmann::json::parse(file);

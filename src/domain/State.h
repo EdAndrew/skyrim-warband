@@ -26,8 +26,8 @@ namespace SW::Domain
     };
 
     // SetMode is kept only to display orders from saves made before the simplification.
-    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom,
-        CreateStation, MoveStation, RenameStation, RemoveStation, SetUnitStation, SetMemberStation };   // v0.25 stations (appended)
+    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom, Restructure, ImportPlan,
+        CreateStation, MoveStation, RenameStation, RemoveStation, SetUnitStation, SetMemberStation };   // v0.25 stations (appended after A's kinds)
     enum class OrderStatus { InForce, Revoked, Draft };
     enum class ChangeKind { Initial, Appointed, Transferred, Dismissed, ModeChanged, Granted, Promoted, Demoted, Revoked };
 
@@ -103,11 +103,15 @@ namespace SW::Domain
 
     struct WarbandState
     {
-        static constexpr int kSchemaVersion = 2;  // 2: one post per member, no appointment modes / rank types
+        // 2: one post per member, no appointment modes / rank types
+        // 3 (v0.25): the structure (units, posts) lives in the save; members: active / not joined / left, planned posts
+        static constexpr int kSchemaVersion = 3;
 
         int                      schemaVersion{ kSchemaVersion };
         std::string              presetId;
         std::string              presetVersion;
+        std::vector<Unit>        units;         // structure of this warband (empty = preset structure, e.g. before migration)
+        std::vector<Post>        posts;
         std::vector<Member>      extraMembers;  // enlisted in game, not part of the preset
         std::vector<MemberState> members;
         std::vector<Assignment>  assignments;
@@ -131,11 +135,12 @@ namespace SW::Domain
         friend bool operator==(const WarbandState&, const WarbandState&) = default;
     };
 
-    // First state of a save game: everything from the preset, recorded as Order No. 1 (founding).
+    // First state of a save game: everything from the preset (structure included), recorded as Order No. 1 (founding).
     [[nodiscard]] WarbandState InitialState(const Roster& a_preset, const GameDate& a_today, std::string a_presetId, std::string a_presetVersion);
 
-    // Effective roster = preset structure (units, posts, ladder) + preset and extra members with the state's
-    // statuses, assignments and grants. Members missing from the state count as "not joined".
+    // Effective roster = the state's structure (units, posts; the preset's when the state has none) + preset ladder
+    // + preset and extra members with the state's statuses, assignments and grants. Members missing from the state
+    // count as "not joined"; only active members hold posts.
     [[nodiscard]] Roster Compose(const Roster& a_preset, const WarbandState& a_state, ValidationReport& a_report);
 
     // Preset members that this state does not know yet (preset updated after the save was made).

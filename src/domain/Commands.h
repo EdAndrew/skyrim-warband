@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+#include "domain/Plan.h"
 #include "domain/State.h"
 #include "domain/Types.h"
 #include "domain/Validation.h"
@@ -17,8 +18,9 @@ namespace SW::Domain
     struct AssignCmd    { std::string member; std::string post; };    // appoint or transfer; a full post moves its holder to unassigned
     struct UnassignCmd  { std::string member; };                      // member becomes unassigned
     struct SetRankCmd   { std::string member; std::string rank; };    // any rank (empty = remove); R13 is the Commander's
-    struct EnlistCmd    { std::string member; std::optional<Member> newMember; };
+    struct EnlistCmd    { std::string member; std::optional<Member> newMember; };   // takes up her planned post when it is vacant
     struct DischargeCmd { std::string member; };
+    struct ImportPlanCmd { Plan plan; };                                              // structure + planned members, one order
 
     // v0.25 stations (handlers in domain/StationCommands.h). Marker creation / movement happens in the game layer
     // before the command runs; the command only records the place.
@@ -29,7 +31,7 @@ namespace SW::Domain
     struct SetUnitStationCmd   { std::string unit; std::string station; };           // empty station = inherit from the parent unit
     struct SetMemberStationCmd { std::string member; std::string station; };         // empty station = follow the unit
 
-    using Command = std::variant<AssignCmd, UnassignCmd, SetRankCmd, EnlistCmd, DischargeCmd,
+    using Command = std::variant<AssignCmd, UnassignCmd, SetRankCmd, EnlistCmd, DischargeCmd, ImportPlanCmd,
         CreateStationCmd, MoveStationCmd, RenameStationCmd, RemoveStationCmd, SetUnitStationCmd, SetMemberStationCmd>;
     using Args = std::vector<std::pair<std::string, std::string>>;
 

@@ -4,6 +4,7 @@
 #include "core/Paths.h"
 #include "core/Settings.h"
 #include "data/Loader.h"
+#include "data/PlanImport.h"
 #include "data/StateCodec.h"
 #include "domain/Names.h"
 #include "domain/Stations.h"
@@ -87,6 +88,12 @@ namespace SW::Game
         logger::info("Preset 'default' {}: {} members, {} units, {} posts, {} assignments, {} rank grants, {} ranks", _presetVersion,
             _preset.members.size(), _preset.units.size(), _preset.posts.size(), _preset.assignments.size(), _preset.grants.size(), _preset.ladder.size());
         LogReport(report);
+        {
+            Domain::ValidationReport legacyReport;
+            _legacy = Data::LoadLegacyMembers(Paths::DataDir() / "presets" / "legacy-0.2" / "members.json", legacyReport);
+            logger::info("Legacy v0.2 members (save migration): {}", _legacy.size());
+            LogReport(legacyReport);
+        }
         // Until a save is loaded the panel shows the preset itself.
         auto model = std::make_shared<Model>(_preset, std::move(report));
         model->preset = _preset;
@@ -320,6 +327,8 @@ namespace SW::Game
         _stateLoaded = false;
         _needsInit = true;
         _stateHealth.clear();
+        _migrationOrder = 0;
+        _autoEnlisted.clear();
     }
 
     void Warband::OnSave(SKSE::SerializationInterface* a_intfc)
@@ -355,9 +364,13 @@ namespace SW::Game
 
             Domain::WarbandState     state;
             Domain::ValidationReport report;
-            const auto               result = Data::Decode(text, state, report);
+            const auto               result = Data::Decode(text, state, report, { &_preset, &_legacy });
             LogReport(report);
             if (result == Data::DecodeResult::Ok) {
+                if (report.Has("C07") && !state.orders.empty() && state.orders.back().kind == Domain::OrderKind::Restructure) {
+                    _migrationOrder = state.orders.back().number;   // dated in OnGameLoaded
+                    _stateHealth.push_back({ HealthLevel::Info, "health.structureMigrated", std::to_string(_migrationOrder) });
+                }
                 _state = std::move(state);
                 _stateLoaded = true;
                 _needsInit = false;
@@ -482,6 +495,83 @@ namespace SW::Game
         InjectFactions("data loaded");
         ApplyHelloChance();
         Refresh();
+        StartRecruitWatch();
+    }
+
+    void Warband::StartRecruitWatch()
+    {
+        if (_recruitWatch.exchange(true)) {
+            return;
+        }
+        std::thread([this]() {
+            for (;;) {
+                std::this_thread::sleep_for(std::chrono::seconds(3));
+                if (Settings::Get().recruitOnFollow) {
+                    SKSE::GetTaskInterface()->AddTask([this]() { CheckRecruits(); });
+                }
+            }
+        }).detach();
+        logger::info("Recruit-on-follow watch started (setting: {})", Settings::Get().recruitOnFollow);
+    }
+
+    void Warband::CheckRecruits()
+    {
+        if (_needsInit || !Settings::Get().recruitOnFollow) {
+            return;
+        }
+        const auto model = GetModel();
+        auto*      player = RE::PlayerCharacter::GetSingleton();
+        if (!model || !model->hasState || !player || !player->GetParentCell()) {
+            return;
+        }
+        std::vector<const Domain::Member*> planned;
+        for (const auto& m : model->roster.members) {
+            if (m.status == Domain::MemberStatus::NotJoined && !m.plannedPost.empty() && !m.forms.empty() && !_autoEnlisted.contains(m.id)) {
+                planned.push_back(&m);
+            }
+        }
+        if (planned.empty()) {
+            return;
+        }
+        // bases (and template chain) of every loaded teammate
+        std::unordered_set<const RE::TESNPC*> teammates;
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForEachHighActor([&](RE::Actor* a_actor) {
+                if (!a_actor || a_actor->IsDead() || !a_actor->IsPlayerTeammate()) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                auto add = [&](const RE::TESForm* a_form) {
+                    if (const auto* npc = a_form ? a_form->As<RE::TESNPC>() : nullptr) {
+                        teammates.insert(npc);
+                    }
+                };
+                auto* base = a_actor->GetActorBase();
+                add(base);
+                add(a_actor->GetBaseObject());
+                if (base) {
+                    add(base->faceNPC);
+                    add(base->GetRootFaceNPC());
+                    const RE::TESForm* t = base->baseTemplateForm;
+                    for (int depth = 0; t && depth < 8; ++depth) {
+                        add(t);
+                        const auto* npc = t->As<RE::TESNPC>();
+                        t = npc ? npc->baseTemplateForm : nullptr;
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        if (teammates.empty()) {
+            return;
+        }
+        for (const auto* member : planned) {
+            const auto& npcs = NpcsOf(*member);
+            if (std::ranges::any_of(npcs, [&](RE::TESNPC* a_npc) { return teammates.contains(a_npc); })) {
+                _autoEnlisted.insert(member->id);
+                logger::info("Recruit on follow: {} follows the Commander - enlisting", member->id);
+                Submit(Domain::EnlistCmd{ member->id });
+            }
+        }
     }
 
     void Warband::OnGameLoaded()
@@ -493,6 +583,20 @@ namespace SW::Game
             _stateHealth.push_back({ HealthLevel::Info, "health.stateInitialised", {} });
             _pendingNotice = "notify.initialised";
             logger::info("No warband data in this save: initialised from the preset (Order No. 1, day {:.1f})", today.days);
+        } else if (_migrationOrder > 0) {
+            // the schema 2 -> 3 migration ran while the save was read; the calendar is valid now
+            const auto today = Today();
+            for (auto& o : _state.orders) {
+                if (o.number == _migrationOrder) o.date = today;
+            }
+            for (auto& p : _state.postHistory) {
+                if (p.order == _migrationOrder) p.date = today;
+            }
+            for (auto& r : _state.rankHistory) {
+                if (r.order == _migrationOrder) r.date = today;
+            }
+            logger::info("Save migrated to the v0.25 structure: Order No. {}", _migrationOrder);
+            _migrationOrder = 0;
         } else if (const auto added = Domain::NewPresetMembers(_preset, _state); !added.empty()) {
             _stateHealth.push_back({ HealthLevel::Info, "health.presetNewMembers", std::to_string(added.size()) });
             logger::info("The preset has {} member(s) unknown to this save", added.size());
@@ -537,10 +641,10 @@ namespace SW::Game
             const bool active = member.status == Domain::MemberStatus::Active;
             const auto level = model->ranks.LevelOf(member.id);
             const auto postGrade = static_cast<std::int8_t>(model->posts.GradeOf(member.id));
-            int        postNum = 0;
+            int        postNum = 0;   // generic posts: their number; custom posts (num 0): the code of their type
             if (const auto* a = model->posts.PostOf(member.id)) {
                 if (const auto* post = model->roster.FindPost(a->post)) {
-                    postNum = post->num;
+                    postNum = post->num > 0 ? post->num : Domain::Names::PostTypeCode(post->type);
                 }
             }
             auto*      identity = member.identityFaction.empty() ? nullptr : find(member.identityFaction);

@@ -50,11 +50,25 @@
       "order": 5
     },
     {
+      "id": "infirmary",
+      "name": "Infirmary",
+      "kind": "department",
+      "parent": "admin",
+      "order": 6
+    },
+    {
       "id": "regiment",
       "name": "1st Regiment",
       "kind": "regiment",
       "parent": "hq",
       "order": 2
+    },
+    {
+      "id": "regiment2",
+      "name": "2nd Regiment",
+      "kind": "regiment",
+      "parent": "hq",
+      "order": 3
     },
     {
       "id": "squad1",
@@ -78,10 +92,24 @@
       "order": 3
     },
     {
-      "id": "dragonguard",
-      "name": "Dragonblood Guard",
+      "id": "squad4",
+      "name": "Fourth Combat Squad",
       "kind": "squad",
-      "parent": "hq",
+      "parent": "regiment2",
+      "order": 1
+    },
+    {
+      "id": "squad5",
+      "name": "Fifth Combat Squad",
+      "kind": "squad",
+      "parent": "regiment2",
+      "order": 2
+    },
+    {
+      "id": "squad6",
+      "name": "Sixth Combat Squad",
+      "kind": "squad",
+      "parent": "regiment2",
       "order": 3
     },
     {
@@ -89,8 +117,7 @@
       "name": "Allied Detachment",
       "kind": "detachment",
       "parent": "hq",
-      "order": 4,
-      "location": "Jorrvaskr"
+      "order": 4
     },
     {
       "id": "reserve",

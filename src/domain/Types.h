@@ -13,6 +13,8 @@
 
 namespace SW::Domain
 {
+    // v0.25: Active (in the warband), NotJoined, Left. Designate / Recruiting are only read from old data
+    // and mapped to NotJoined on load.
     enum class MemberStatus { Active, Designate, Recruiting, NotJoined, Left };
     enum class Track { Regular, Smart };  // NFF regular / smart officer
     enum class UnitKind { Command, Council, Department, Regiment, Squad, Detachment };
@@ -27,6 +29,10 @@ namespace SW::Domain
         std::string                  title;
         std::string                  bio;
         std::string                  notes;
+        std::string                  nameZh;   // inline Chinese texts (plan files); empty = use lang data.json / English
+        std::string                  titleZh;
+        std::string                  bioZh;
+        std::string                  plannedPost;  // post she takes up when she joins (if vacant); members who have not joined hold no post
         std::string                  joined;
         std::string                  identityFaction;  // EditorID in SkyrimWarband.esp, e.g. SW_ID_Sofia
         std::vector<FormRef>         forms;            // NPC base forms; several for followers with variants
@@ -42,10 +48,13 @@ namespace SW::Domain
     {
         std::string id;
         std::string name;
+        std::string nameZh;  // inline Chinese name from a plan file (empty = lang data.json)
         std::string parent;  // empty for the root
         std::string location;
         UnitKind    kind{ UnitKind::Department };
         int         order{ 0 };
+
+        friend bool operator==(const Unit&, const Unit&) = default;
     };
 
     struct Post
@@ -53,16 +62,20 @@ namespace SW::Domain
         std::string id;
         std::string unit;
         std::string name;
-        int         num{ 0 };                     // stable number for the SW_Post faction (1-127, 0 = none)
+        std::string nameZh;                       // inline Chinese name from a plan file (empty = lang data.json)
+        std::string type;                         // post type (Names::kPostTypes), drives the generic report line of posts without a number
+        int         num{ 0 };                     // stable number for the SW_Post faction (1-99, 0 = custom post: SW_Post = type code)
         PostGrade   grade{ PostGrade::Soldier };  // drives generic dialogue only
         Role        role{ Role::Other };
         int         slots{ 1 };
         bool        chief{ false };
         bool        auxiliary{ false };  // not counted in the establishment (e.g. reserve)
         int         order{ 0 };
+
+        friend bool operator==(const Post&, const Post&) = default;
     };
 
-    // A member holds at most one post. A member who has not joined yet can hold a post ("not arrived").
+    // A member holds at most one post. Only members in the warband (Active) hold posts.
     struct Assignment
     {
         std::string member;

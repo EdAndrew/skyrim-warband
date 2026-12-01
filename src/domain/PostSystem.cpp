@@ -47,12 +47,6 @@ namespace SW::Domain
         return result;
     }
 
-    bool PostSystem::InPost(const Assignment& a_assignment) const
-    {
-        const auto* member = _roster->FindMember(a_assignment.member);
-        return member && member->status == MemberStatus::Active;
-    }
-
     std::vector<const Assignment*> PostSystem::HoldersOf(std::string_view a_post) const
     {
         std::vector<const Assignment*> result;
@@ -61,7 +55,6 @@ namespace SW::Domain
                 result.push_back(&a);
             }
         }
-        std::ranges::stable_sort(result, [&](const Assignment* a, const Assignment* b) { return InPost(*a) && !InPost(*b); });
         return result;
     }
 
@@ -96,15 +89,8 @@ namespace SW::Domain
                 continue;
             }
             ++count.total;
-            bool filled = false;
-            bool pending = false;
-            for (const auto* holder : HoldersOf(post->id)) {
-                (InPost(*holder) ? filled : pending) = true;
-            }
-            if (filled) {
+            if (!HoldersOf(post->id).empty()) {
                 ++count.filled;
-            } else if (pending) {
-                ++count.notArrived;
             }
         }
         return count;
@@ -116,7 +102,6 @@ namespace SW::Domain
         for (const auto* child : Children(a_unit)) {
             const auto sub = CountOf(child->id);
             count.filled += sub.filled;
-            count.notArrived += sub.notArrived;
             count.total += sub.total;
         }
         return count;

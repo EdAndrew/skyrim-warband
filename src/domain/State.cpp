@@ -29,14 +29,15 @@ namespace SW::Domain
         {
             MemberState ms;
             ms.id = a_member.id;
-            ms.status = a_member.status;
-            if (a_member.status == MemberStatus::Active) {
+            ms.status = a_member.status == MemberStatus::Active || a_member.status == MemberStatus::Left ? a_member.status : MemberStatus::NotJoined;
+            if (ms.status == MemberStatus::Active) {
                 ms.joined = a_today;
             }
+            const bool active = ms.status == MemberStatus::Active;
             a_state.members.push_back(std::move(ms));
 
             for (auto assignment : a_preset.assignments) {
-                if (assignment.member != a_member.id) {
+                if (assignment.member != a_member.id || !active) {   // only members in the warband hold posts
                     continue;
                 }
                 assignment.sinceDays = a_today.days;
@@ -59,6 +60,8 @@ namespace SW::Domain
         WarbandState state;
         state.presetId = std::move(a_presetId);
         state.presetVersion = std::move(a_presetVersion);
+        state.units = a_preset.units;
+        state.posts = a_preset.posts;
         const int order = state.IssueOrder(a_today, OrderKind::Founding,
             { { "preset", state.presetId }, { "members", std::to_string(a_preset.members.size()) } });
         for (const auto& member : a_preset.members) {
@@ -70,22 +73,33 @@ namespace SW::Domain
     Roster Compose(const Roster& a_preset, const WarbandState& a_state, ValidationReport& a_report)
     {
         Roster roster;
-        roster.units = a_preset.units;
-        roster.posts = a_preset.posts;
+        roster.units = a_state.units.empty() ? a_preset.units : a_state.units;
+        roster.posts = a_state.posts.empty() ? a_preset.posts : a_state.posts;
         roster.ladder = a_preset.ladder;
         roster.members = a_preset.members;
         for (const auto& extra : a_state.extraMembers) {
             roster.members.push_back(extra);
         }
+        std::unordered_set<std::string> active;
         for (auto& member : roster.members) {
             const auto* ms = a_state.FindMember(member.id);
             member.status = ms ? ms->status : MemberStatus::NotJoined;
+            if (member.status == MemberStatus::Designate || member.status == MemberStatus::Recruiting) {
+                member.status = MemberStatus::NotJoined;
+            }
+            if (member.status == MemberStatus::Active) {
+                active.insert(member.id);
+            }
         }
-        roster.assignments = a_state.assignments;
+        // only members in the warband hold posts (commands keep it so; this guards old or edited data)
+        for (const auto& a : a_state.assignments) {
+            if (active.contains(a.member)) {
+                roster.assignments.push_back(a);
+            }
+        }
         roster.grants = a_state.grants;
 
-        // Posts and ranks keep their resolved ranges from the preset; validation re-checks references
-        // (a post removed from an updated preset drops its assignments with a V03 error).
+        // Validation re-checks references (a post missing from the structure drops its assignments with a V03 error).
         Validate(roster, a_report);
         return roster;
     }

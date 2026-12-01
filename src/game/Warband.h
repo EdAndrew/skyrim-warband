@@ -1,6 +1,11 @@
 #pragma once
 
+#include <atomic>
+#include <thread>
+#include <unordered_set>
+
 #include "domain/Commands.h"
+#include "domain/Plan.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
 #include "domain/State.h"
@@ -94,6 +99,7 @@ namespace SW::Game
         void GoToStation(std::string a_station);       // teleports the Commander to the station marker
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
+        void StartRecruitWatch();       // once: every few seconds, enlist planned members who follow the player (setting recruitOnFollow)
         void SetHelloChance(int a_percent);   // UI thread: write GLOB SW_HelloChance on the main thread
         void ApplyHelloChance();        // main thread: Settings::helloChance -> SW_HelloChance (globals reset on load)
 
@@ -109,9 +115,14 @@ namespace SW::Game
         bool ExecuteCommand(const Domain::Command& a_command);   // main thread: execute, publish, sync, notify; false = rejected
         void SyncStations();            // main thread: posted members -> SW_StationQuest slots
         void CheckStationMarkers();     // main thread, after load: health warning for lost markers
+        void CheckRecruits();           // main thread
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load
+        std::vector<Domain::PlanMember>         _legacy;              // v0.2 preset members, for the schema 2 -> 3 migration
+        int                                     _migrationOrder{ 0 }; // order recorded by the save migration; dated when the game has loaded
+        std::unordered_set<std::string>         _autoEnlisted;        // recruit-on-follow: members already submitted (main thread)
+        std::atomic<bool>                       _recruitWatch{ false };
         std::string                             _presetVersion;
         Domain::WarbandState                    _state;               // main thread only
         bool                                    _stateLoaded{ false };  // a record was read from the co-save

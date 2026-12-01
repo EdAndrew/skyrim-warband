@@ -1,5 +1,5 @@
 {
-  "_comment": "Content of the '[Warband] Report your post.' dialogue. A reply has two parts: (1) a post introduction chosen by the speaker's current post (SW_Post rank = posts.json num), generated from post and unit names; (2) a personal line chosen by the speaker's identity faction. Edit the texts here, then run tools/esp/gen_report_dialogue.py.",
+  "_comment": "Content of the '[Warband] Report your post.' dialogue. A reply has two parts: (1) a post introduction chosen by the speaker's current post (SW_Post rank = posts.json num), generated from post and unit names; posts without a number (added or renamed by a plan file) write SW_Post = the code of their type and get the generic line of postTypes; (2) a personal line chosen by the speaker's identity faction. Edit the texts here, then run tools/esp/gen_report_dialogue.py. postTypes codes must match src/domain/Names.h kPostTypes.",
   "introTemplate": {
     "en": "{title}, reporting, Commander.",
     "zh": "{title}，向统帅报到！"
@@ -13,10 +13,6 @@
       "en": "Chief of Staff",
       "zh": "总参谋长"
     },
-    "staff.seniorOfficer": {
-      "en": "Senior Staff Officer",
-      "zh": "总参谋部高级参谋"
-    },
     "chancery.secretary": {
       "en": "Confidential Secretary of the Chancery",
       "zh": "行政办公厅机要秘书"
@@ -25,21 +21,21 @@
       "en": "Commander of the 1st Regiment",
       "zh": "第一军团长"
     },
-    "regiment.surgeon": {
-      "en": "Chief Field Surgeon of the 1st Regiment",
-      "zh": "第一军团首席战地军医"
-    },
-    "dragonguard.leader": {
-      "en": "Leader of the Dragonblood Guard",
-      "zh": "龙血重装卫队长"
-    },
     "detachment.attache": {
-      "en": "Attaché to Jorrvaskr",
-      "zh": "驻月瓦斯卡武官"
+      "en": "Attaché of the Allied Detachment",
+      "zh": "外团编制驻外武官"
     },
     "reserve.reservist": {
       "en": "Reservist",
       "zh": "预备役队员"
+    },
+    "regiment2.commander": {
+      "en": "Commander of the 2nd Regiment",
+      "zh": "第二军团长"
+    },
+    "infirmary.chief": {
+      "en": "Chief Healer of the Infirmary",
+      "zh": "战团总医院首席治疗师"
     }
   },
   "roleSuffixZh": {
@@ -112,5 +108,107 @@
   "personaFallback": {
     "en": "Awaiting your orders, Commander.",
     "zh": "随时听候吩咐，统帅。"
+  },
+  "postTypes": {
+    "commander": {
+      "code": 100,
+      "en": "Supreme Commander",
+      "zh": "最高统帅"
+    },
+    "president": {
+      "code": 101,
+      "en": "President of the Council",
+      "zh": "行政院长"
+    },
+    "chiefOfStaff": {
+      "code": 102,
+      "en": "Chief of Staff",
+      "zh": "总参谋长"
+    },
+    "director": {
+      "code": 103,
+      "en": "Director",
+      "zh": "部长"
+    },
+    "secretary": {
+      "code": 104,
+      "en": "Secretary",
+      "zh": "秘书"
+    },
+    "healer": {
+      "code": 105,
+      "en": "Healer",
+      "zh": "治疗师"
+    },
+    "regimentCommander": {
+      "code": 106,
+      "en": "Regiment Commander",
+      "zh": "军团长"
+    },
+    "guard": {
+      "code": 107,
+      "en": "Guard",
+      "zh": "近卫"
+    },
+    "archer": {
+      "code": 108,
+      "en": "Archer",
+      "zh": "远程弓手"
+    },
+    "mage": {
+      "code": 109,
+      "en": "Battle Mage",
+      "zh": "战斗法师"
+    },
+    "attache": {
+      "code": 110,
+      "en": "Attaché",
+      "zh": "武官"
+    },
+    "reservist": {
+      "code": 111,
+      "en": "Reservist",
+      "zh": "预备役队员"
+    },
+    "squadLeader": {
+      "code": 112,
+      "en": "Squad Leader",
+      "zh": "小队长"
+    },
+    "melee": {
+      "code": 113,
+      "en": "Melee Fighter",
+      "zh": "近战手"
+    },
+    "scout": {
+      "code": 114,
+      "en": "Scout",
+      "zh": "斥候"
+    },
+    "staffOfficer": {
+      "code": 115,
+      "en": "Staff Officer",
+      "zh": "参谋"
+    },
+    "clerk": {
+      "code": 116,
+      "en": "Clerk",
+      "zh": "文书"
+    },
+    "quartermaster": {
+      "code": 117,
+      "en": "Quartermaster",
+      "zh": "军需官"
+    },
+    "envoy": {
+      "code": 118,
+      "en": "Envoy",
+      "zh": "联络官"
+    },
+    "other": {
+      "code": 119,
+      "en": "Warband member",
+      "zh": "战团成员"
+    }
   }
 }

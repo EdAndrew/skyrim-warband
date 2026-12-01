@@ -1,7 +1,7 @@
 {
   "id": "default",
-  "name": "Prussia (default preset)",
-  "version": "0.2.0",
+  "name": "Generic warband",
+  "version": "0.25.0",
   "author": "EdAndrew",
-  "description": "The author's own warband: 26 members, one post each. Concurrent roles and titles live in the role-play document only."
+  "description": "Public default: the generic structure (High Command, Administrative Council with six offices, two regiments of three squads, Allied Detachment, Reserve) and the Commander only. Members and their planned posts come from plan files (plans/*.json)."
 }

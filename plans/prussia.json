@@ -1,0 +1,438 @@
+{
+  "format": "skyrim-warband-plan",
+  "version": 1,
+  "id": "prussia",
+  "name": {
+    "en": "The Prussia",
+    "zh": "天际普鲁士"
+  },
+  "description": {
+    "en": "The author's own warband: 25 planned members on the generic structure (22 on the establishment, 3 in the reserve); the attaché serves at Jorrvaskr.",
+    "zh": "作者自己的战团设定：在通用编制上规划 25 人（在编 22 人，预备役 3 人），驻外武官派驻月瓦斯卡。"
+  },
+  "structure": {
+    "base": "generic",
+    "removeUnits": [],
+    "units": [],
+    "posts": [
+      {
+        "id": "detachment.attache",
+        "name": {
+          "en": "Attaché to Jorrvaskr",
+          "zh": "驻月瓦斯卡武官"
+        }
+      }
+    ]
+  },
+  "staffing": {
+    "members": [
+      {
+        "id": "valerica",
+        "name": {
+          "en": "Valerica",
+          "zh": "瓦莱丽卡"
+        },
+        "forms": [
+          "Dawnguard.esm|0x003B8B"
+        ],
+        "nexusId": 33733,
+        "plannedPost": "admin.president",
+        "bio": {
+          "en": "Serana's mother and an ancient Volkihar scholar. The most senior of the warband, she presides over the Administrative Council.",
+          "zh": "瑟拉娜的母亲，沃尔基哈的古老学者。战团中资历最深，主持行政院。"
+        }
+      },
+      {
+        "id": "serana",
+        "name": {
+          "en": "Serana",
+          "zh": "瑟拉娜"
+        },
+        "forms": [
+          "Dawnguard.esm|0x002B6C"
+        ],
+        "identity": "SW_ID_Serana",
+        "plannedPost": "staff.chief",
+        "rank": "R12",
+        "bio": {
+          "en": "A pure-blooded vampire of Clan Volkihar. The post of Chief of Staff is being held for her.",
+          "zh": "沃尔基哈氏族的纯血吸血鬼。总参谋长的位子一直为她留着。"
+        }
+      },
+      {
+        "id": "recorder",
+        "name": {
+          "en": "Recorder",
+          "zh": "记录者"
+        },
+        "forms": [
+          "Recorder Follower Base.esp|0x000D70"
+        ],
+        "identity": "SW_ID_Recorder",
+        "plannedPost": "personnel.head",
+        "rank": "R10",
+        "bio": {
+          "en": "Keeper of the roster. Every order and every name passes through her hands.",
+          "zh": "名册的守护者，每一道命令、每一个名字都经她之手。"
+        }
+      },
+      {
+        "id": "aniya",
+        "name": {
+          "en": "Aniya",
+          "zh": "安妮亚"
+        },
+        "forms": [
+          "Aniya Follower.esp|0x0059D8"
+        ],
+        "identity": "SW_ID_Aniya",
+        "plannedPost": "chancery.secretary",
+        "rank": "R8",
+        "bio": {
+          "en": "Confidential Secretary. She keeps the minutes and the Commander's schedule.",
+          "zh": "机要秘书，负责会议纪要和统帅的日程。"
+        }
+      },
+      {
+        "id": "lenora",
+        "name": {
+          "en": "Lenora",
+          "zh": "勒诺拉"
+        },
+        "nexusId": 104446,
+        "plannedPost": "logistics.head",
+        "bio": {
+          "en": "Candidate for Director of the Quartermaster Office.",
+          "zh": "后勤部部长候选人。"
+        }
+      },
+      {
+        "id": "sofia",
+        "name": {
+          "en": "Sofia",
+          "zh": "索菲亚"
+        },
+        "forms": [
+          "SofiaFollower.esp|0x0012C4"
+        ],
+        "identity": "SW_ID_Sofia",
+        "track": "smart",
+        "plannedPost": "intel.head",
+        "rank": "R8",
+        "bio": {
+          "en": "Talkative and endlessly curious - a born spymaster.",
+          "zh": "话多又好奇——天生的情报头子。"
+        },
+        "notes": {
+          "en": "Her reports may smell of mead. No drinks for Sofia.",
+          "zh": "情报可能掺酒话。严禁给索菲亚塞酒。"
+        }
+      },
+      {
+        "id": "onean",
+        "name": {
+          "en": "Onean",
+          "zh": "奥妮安"
+        },
+        "forms": [
+          "Follower Onean.esp|0x002FA9"
+        ],
+        "identity": "SW_ID_Onean",
+        "plannedPost": "infirmary.chief",
+        "rank": "R8",
+        "bio": {
+          "en": "Chief Healer of the warband's Infirmary.",
+          "zh": "战团总医院首席治疗师。"
+        }
+      },
+      {
+        "id": "ashe",
+        "name": {
+          "en": "Ashe",
+          "zh": "艾希"
+        },
+        "forms": [
+          "Ashe - Fire and Blood.esp|0x005900"
+        ],
+        "identity": "SW_ID_Ashe",
+        "plannedPost": "regiment.commander",
+        "rank": "R9",
+        "bio": {
+          "en": "Commander of the 1st Regiment. She stepped down from Personnel to return to the front line and once led the model squad.",
+          "zh": "第一军团长。卸任人事部常务副部长后主动回到一线，曾任示范队队长。"
+        }
+      },
+      {
+        "id": "aphrodelyn",
+        "name": {
+          "en": "Aphrodelyn",
+          "zh": "阿芙洛黛琳"
+        },
+        "title": {
+          "en": "Dragon Maiden",
+          "zh": "龙娘"
+        },
+        "forms": [
+          "Aphrodelyn.esp|0x00AA21",
+          "Aphrodelyn.esp|0x051851"
+        ],
+        "identity": "SW_ID_Aphrodelyn",
+        "plannedPost": "regiment2.commander",
+        "rank": "R7",
+        "bio": {
+          "en": "Dragonblood warrior who holds the flank with scale and steel; Commander of the 2nd Regiment.",
+          "zh": "以鳞甲与钢铁守住侧翼的龙血战士，第二军团长。"
+        }
+      },
+      {
+        "id": "jordis",
+        "name": {
+          "en": "Jordis",
+          "zh": "茱迪丝"
+        },
+        "forms": [
+          "Skyrim.esm|0x0A2C8F"
+        ],
+        "plannedPost": "squad1.guard",
+        "bio": {
+          "en": "Housecarl of Solitude. Guard and leader of the First Squad.",
+          "zh": "孤独城的私人卫士，第一小队近卫兼队长。"
+        }
+      },
+      {
+        "id": "auri",
+        "name": {
+          "en": "Auri",
+          "zh": "奥璃"
+        },
+        "forms": [
+          "018Auri.esp|0x000D63"
+        ],
+        "identity": "SW_ID_Auri",
+        "plannedPost": "squad1.archer",
+        "rank": "R4",
+        "bio": {
+          "en": "Bosmer archer bound by the Green Pact.",
+          "zh": "恪守绿色契约的木精灵弓手。"
+        }
+      },
+      {
+        "id": "khione",
+        "name": {
+          "en": "Khione",
+          "zh": "吉奥妮"
+        },
+        "nexusId": 67710,
+        "plannedPost": "squad1.mage",
+        "bio": {
+          "en": "Battle mage planned for the First Squad. Not yet with the warband.",
+          "zh": "规划为第一小队战斗法师，尚未入团。"
+        }
+      },
+      {
+        "id": "lydia",
+        "name": {
+          "en": "Lydia",
+          "zh": "莱迪亚"
+        },
+        "forms": [
+          "Skyrim.esm|0x0A2C8E"
+        ],
+        "identity": "SW_ID_Lydia",
+        "plannedPost": "squad2.guard",
+        "rank": "R7",
+        "bio": {
+          "en": "The Commander's first housecarl, who now carries a shield instead of the luggage.",
+          "zh": "统帅的第一位私人卫士，如今替统帅扛的不是行李，而是盾。"
+        }
+      },
+      {
+        "id": "victoria",
+        "name": {
+          "en": "Victoria",
+          "zh": "维多利亚"
+        },
+        "forms": [
+          "Vicky_follower.esp|0x000807"
+        ],
+        "plannedPost": "squad2.archer",
+        "bio": {
+          "en": "Bosmer ranger. Archer of the Second Squad.",
+          "zh": "木精灵游侠，第二小队远程弓手。"
+        }
+      },
+      {
+        "id": "celyria",
+        "name": {
+          "en": "Celyria",
+          "zh": "塞莉娅"
+        },
+        "forms": [
+          "PAN_Celyria.esp|0x000D64"
+        ],
+        "plannedPost": "squad2.mage",
+        "bio": {
+          "en": "Dunmer elemental mage. Battle mage of the Second Squad.",
+          "zh": "暗精灵元素法师，第二小队战斗法师。"
+        }
+      },
+      {
+        "id": "neisa",
+        "name": {
+          "en": "Neisa",
+          "zh": "奈莎"
+        },
+        "forms": [
+          "Follower Neisa.esp|0x001D97"
+        ],
+        "identity": "SW_ID_Neisa",
+        "plannedPost": "squad3.guard",
+        "rank": "R7",
+        "bio": {
+          "en": "Heavy-armoured guard and leader of the Third Squad.",
+          "zh": "重甲近卫，第三小队队长。"
+        }
+      },
+      {
+        "id": "yuki",
+        "name": {
+          "en": "Yuki",
+          "zh": "由希"
+        },
+        "title": {
+          "en": "Warband Darling",
+          "zh": "团宠"
+        },
+        "forms": [
+          "cat1.esp|0x000800"
+        ],
+        "identity": "SW_ID_Yuki",
+        "plannedPost": "squad3.archer",
+        "rank": "R2",
+        "bio": {
+          "en": "Archer of the Third Squad - light armour, stealth and bow - and the keeper of the warband's morale.",
+          "zh": "第三小队远程弓手（轻甲、潜行、弓），也是战团的士气担当。"
+        }
+      },
+      {
+        "id": "secunda",
+        "name": {
+          "en": "Secunda",
+          "zh": "赛库达"
+        },
+        "forms": [
+          "OB01SecundaFollower.esp|0x00590B"
+        ],
+        "plannedPost": "squad3.mage",
+        "bio": {
+          "en": "Breton elemental mage. Battle mage of the Third Squad.",
+          "zh": "布莱顿元素法师，第三小队战斗法师。"
+        }
+      },
+      {
+        "id": "reverie",
+        "name": {
+          "en": "Reverie",
+          "zh": "雷维瑞"
+        },
+        "forms": [
+          "[CV] Reverie Follower.esp|0x000800"
+        ],
+        "plannedPost": "squad4.guard",
+        "bio": {
+          "en": "Nord two-handed warrior. Guard and leader of the Fourth Squad.",
+          "zh": "诺德双手武器战士，第四小队近卫兼队长。"
+        }
+      },
+      {
+        "id": "toccata",
+        "name": {
+          "en": "Toccata",
+          "zh": "托卡塔"
+        },
+        "forms": [
+          "Toccata.esp|0x000D62"
+        ],
+        "plannedPost": "squad4.archer",
+        "bio": {
+          "en": "Nord follower with sword and bow. Archer of the Fourth Squad.",
+          "zh": "使剑与弓的诺德随从，第四小队远程弓手。"
+        }
+      },
+      {
+        "id": "brelyna",
+        "name": {
+          "en": "Brelyna",
+          "zh": "布蕾莉娜"
+        },
+        "forms": [
+          "Skyrim.esm|0x01C196"
+        ],
+        "plannedPost": "squad4.mage",
+        "bio": {
+          "en": "Dunmer apprentice from the College of Winterhold. Battle mage of the Fourth Squad.",
+          "zh": "冬堡学院的暗精灵学徒，第四小队战斗法师。"
+        }
+      },
+      {
+        "id": "altair",
+        "name": {
+          "en": "Altair",
+          "zh": "阿泰尔"
+        },
+        "forms": [
+          "Follower Altair.esp|0x11635C"
+        ],
+        "identity": "SW_ID_Altair",
+        "plannedPost": "detachment.attache",
+        "rank": "R9",
+        "bio": {
+          "en": "Attaché to Jorrvaskr; an honorary major from an allied company.",
+          "zh": "驻月瓦斯卡武官；来自友军的名誉少校。"
+        }
+      },
+      {
+        "id": "remiel",
+        "name": {
+          "en": "Remiel",
+          "zh": "蕾米尔"
+        },
+        "forms": [
+          "HLIORemi.esp|0x005900"
+        ],
+        "nexusId": 14389,
+        "plannedPost": "reserve.reservist",
+        "bio": {
+          "en": "Breton specialist in Dwemer artefacts. Serving in the reserve.",
+          "zh": "布莱顿裔矮人遗迹专家，暂列预备役。"
+        }
+      },
+      {
+        "id": "astara",
+        "name": {
+          "en": "Astara",
+          "zh": "阿斯塔拉"
+        },
+        "nexusId": 93354,
+        "plannedPost": "reserve.reservist",
+        "bio": {
+          "en": "Reservist; once a candidate for quartermaster clerk.",
+          "zh": "预备役队员，原为后勤部文书候选人。"
+        }
+      },
+      {
+        "id": "nena",
+        "name": {
+          "en": "Nena",
+          "zh": "妮娜"
+        },
+        "nexusId": 120224,
+        "plannedPost": "reserve.reservist",
+        "bio": {
+          "en": "Reservist; once a candidate for storekeeper.",
+          "zh": "预备役队员，原为后勤部仓储候选人。"
+        }
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@ An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises y
 
 ## Features
 
-- **Organisation chart** (F1 > Skyrim Warband): units, posts, holders, vacancies, members who have not arrived yet, and an "Unassigned" list.
+- **Organisation chart** (F1 > Skyrim Warband): units, posts, holders, vacancies and an "Unassigned" list. Only members who have joined appear in it.
 - **Roster**: sortable by rank (etiquette order), unit and name; searchable.
 - **Profiles**: post, rank with badge, status, location, live health and combat state for nearby members, portrait (or placeholder), post and rank history.
 - **Personnel and ranks in game**: assign / transfer, leave post, enlist, discharge, set any rank. Every change is a **numbered order** with a confirmation dialogue and an on-screen notification; all orders are listed on the **Orders** page.
@@ -16,7 +16,17 @@ An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises y
 - **Regulations of the Prussia**: an in-world book, available from the Orders page.
 - **Localisation**: English base; Simplified Chinese as a separate translation mod, with a completeness check.
 
-The default preset is the author's own warband (26 followers from various mods). Members whose mods are not installed are shown as "Not installed" and do nothing else.
+The default preset is a blank warband on the **generic structure** (High Command; Administrative Council with General Staff, Personnel, Chancery, Quartermaster, Intelligence and Infirmary; 1st and 2nd Regiment with three 3-member squads each - guard and squad leader, archer, battle mage; Allied Detachment; Reserve) with the Commander as its only member. Recruit followers from the Candidates page, or import a warband plan.
+
+## Warband plans
+
+A plan file (JSON, format `skyrim-warband-plan`) can change the structure and add **planned members**: who they are (NPC forms, names and biographies in English and Chinese), the post planned for them and their initial rank. Planned members have not joined yet: they are listed on the Candidates page and take up their planned post when they are enlisted (if it is vacant). Members already in the warband are never changed by an import.
+
+1. Copy the plan file into `Documents/My Games/Skyrim Special Edition/SKSE/SkyrimWarband/plans/` (create the folder).
+2. In game: F1 > Skyrim Warband > Settings > "Import a warband plan", choose the file, Import. The import is recorded as one numbered order.
+3. Optional: Settings > "Enlist planned members when they follow you" enlists a planned member as soon as she becomes your follower.
+
+`plans/prussia.json` in this repository is the author's own warband (*the Prussia*: 25 followers from various mods). Members whose mods are not installed are shown as "Not installed" and do nothing else. Saves made with v0.2 are migrated to the generic structure when they are loaded (one order lists the members who lost a removed post); import the Prussia plan afterwards to plan the others again.
 
 ## Requirements
 
