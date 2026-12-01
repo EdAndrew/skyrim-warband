@@ -360,21 +360,6 @@
         }
       },
       {
-        "id": "brelyna",
-        "name": {
-          "en": "Brelyna",
-          "zh": "布蕾莉娜"
-        },
-        "forms": [
-          "Skyrim.esm|0x01C196"
-        ],
-        "plannedPost": "squad4.mage",
-        "bio": {
-          "en": "Dunmer apprentice from the College of Winterhold. Battle mage of the Fourth Squad.",
-          "zh": "冬堡学院的暗精灵学徒，第四小队战斗法师。"
-        }
-      },
-      {
         "id": "altair",
         "name": {
           "en": "Altair",

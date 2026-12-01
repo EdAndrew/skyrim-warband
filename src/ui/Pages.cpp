@@ -614,6 +614,9 @@ namespace SW::UI::Pages
                         ImGuiMCP::Bullet();
                         ImGuiMCP::TextDisabled("%s", L10n::T("profile.healthNotNearby"));
                     }
+                    if (Settings::Get().devTools && !live.package.empty()) {
+                        ImGuiMCP::BulletText("AI: %s", live.package.c_str());
+                    }
                     if (!live.location.empty()) {
                         ImGuiMCP::BulletText("%s: %s", L10n::T("profile.location"), live.location.c_str());
                     }

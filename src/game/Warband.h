@@ -34,7 +34,8 @@ namespace SW::Game
         bool        loaded{ false };   // a loaded actor was found (live values below are valid)
         bool        inCombat{ false };
         float       health{ 1.0f };    // current / permanent health, 0..1
-        bool        teammate{ false };  // v0.25: IsPlayerTeammate (also for unloaded actors) -> duty status
+        bool        teammate{ false };  // v0.25: following the player: IsPlayerTeammate, or a Follow-type package (followers with their own follow system)
+        std::string package;        // developer tools: current AI package "Plugin.esp|0x000800" (loaded actors)
     };
 
     enum class HealthLevel { Info, Warning, Error };
@@ -113,7 +114,9 @@ namespace SW::Game
         [[nodiscard]] Domain::GameDate Today() const;
         void Refresh();                 // main thread
         bool ExecuteCommand(const Domain::Command& a_command);   // main thread: execute, publish, sync, notify; false = rejected
-        void SyncStations();            // main thread: posted members -> SW_StationQuest slots
+        // main thread: posted members -> SW_StationQuest slots. moveNow = members whose station an order just changed;
+        // those who are far away, not loaded and not following are moved to the new station at once (setting).
+        void SyncStations(const std::unordered_set<std::string>* a_moveNow = nullptr);
         void CheckStationMarkers();     // main thread, after load: health warning for lost markers
         void CheckRecruits();           // main thread
 

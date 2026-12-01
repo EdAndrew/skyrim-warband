@@ -182,6 +182,11 @@ namespace SW::UI
             }
             ImGuiMCP::TextDisabled("%s", L10n::T("settings.helloChance.help"));
 
+            if (ImGuiMCP::Checkbox(L10n::Label("settings.moveDistant", "moveDistant").c_str(), &settings.moveDistantMembers)) {
+                saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("settings.moveDistant.help"));
+
             // docs/12 section 2.3: planned members who start following are enlisted automatically (off by default)
             if (ImGuiMCP::Checkbox(L10n::Label("settings.recruitOnFollow", "recruitOnFollow").c_str(), &settings.recruitOnFollow)) {
                 saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";

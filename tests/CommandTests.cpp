@@ -83,10 +83,10 @@ TEST_CASE("Import the Prussia plan: one order, planned members not joined, no po
     CHECK(Arg(r, "plan") == "The Prussia");
     CHECK(Arg(r, "planZh") == "天际普鲁士");
     CHECK(Arg(r, "structure") == "1");
-    CHECK(Arg(r, "members") == "25");
+    CHECK(Arg(r, "members") == "24");
     CHECK(Arg(r, "unassigned").empty());
     CHECK(w.state.orders.size() == 2);
-    CHECK(w.state.extraMembers.size() == 25);
+    CHECK(w.state.extraMembers.size() == 24);
     CHECK(w.state.assignments.size() == 1);   // the Commander's post only
     CHECK(w.state.FindMember("serana")->status == MemberStatus::NotJoined);
     CHECK(w.Extra("serana")->plannedPost == "staff.chief");
@@ -117,9 +117,9 @@ TEST_CASE("Importing a plan again updates members who have not joined, without d
     plan.members[0].member.plannedPost = "squad5.mage";   // Valerica
     const auto r = w.Run(ImportPlanCmd{ plan });
     REQUIRE(r.Ok());
-    CHECK(Arg(r, "members") == "24");   // Sofia is in the warband: kept as she is
+    CHECK(Arg(r, "members") == "23");   // Sofia is in the warband: kept as she is
     CHECK(r.Has("cmd.info.planKeeps"));
-    CHECK(w.state.extraMembers.size() == 25);
+    CHECK(w.state.extraMembers.size() == 24);
     CHECK(w.Extra("valerica")->plannedPost == "squad5.mage");
     CHECK(w.PostOf("sofia") == "intel.head");
 }

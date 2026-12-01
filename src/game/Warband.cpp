@@ -18,6 +18,24 @@ namespace SW::Game
 {
     namespace
     {
+        // Followers with their own follow system (e.g. Sofia) are not "player teammates": recognise them by a
+        // Follow-type package on a loaded actor close to the player.
+        bool FollowsPlayer(RE::Actor* a_actor)
+        {
+            if (!a_actor || !a_actor->Is3DLoaded()) {
+                return false;
+            }
+            const auto* pack = a_actor->GetCurrentPackage();
+            if (!pack || pack->packData.packType.get() != RE::PACKAGE_TYPE::kFollow) {
+                return false;
+            }
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            return player && a_actor->GetPosition().GetDistance(player->GetPosition()) < 4000.0f;
+        }
+    }
+
+    namespace
+    {
         long long NowMs()
         {
             return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -136,6 +154,22 @@ namespace SW::Game
             logger::warn("Command ignored: no save loaded");
             return false;
         }
+        // v0.25: stations of every member before the order, to find out whose station it changes
+        const auto stationsOf = [this]() {
+            std::unordered_map<std::string, std::uint32_t> map;
+            if (const auto m = GetModel()) {
+                for (const auto& member : m->roster.members) {
+                    if (member.status != Domain::MemberStatus::Active || member.isPlayer) {
+                        continue;
+                    }
+                    const auto resolved = Domain::ResolveStation(m->roster, _state, member.id);
+                    const auto* station = resolved ? Domain::FindStation(_state, resolved->station) : nullptr;
+                    map[member.id] = station ? station->markerFormId : 0;
+                }
+            }
+            return map;
+        };
+        const auto stationsBefore = stationsOf();
         // v0.25: the marker of a removed station is deleted after the order is issued
         std::uint32_t removedMarker = 0;
         if (const auto* remove = std::get_if<Domain::RemoveStationCmd>(&a_command)) {
@@ -167,7 +201,14 @@ namespace SW::Game
         if (std::holds_alternative<Domain::RemoveStationCmd>(a_command) || std::holds_alternative<Domain::MoveStationCmd>(a_command)) {
             CheckStationMarkers();
         }
-        SyncStations();   // posts, units and stations all change where members live
+        std::unordered_set<std::string> changed;
+        for (const auto& [id, marker] : stationsOf()) {
+            const auto before = stationsBefore.find(id);
+            if (marker != 0 && (before == stationsBefore.end() || before->second != marker)) {
+                changed.insert(id);
+            }
+        }
+        SyncStations(&changed);   // posts, units and stations all change where members live
         Refresh();
         RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, false);
         return true;
@@ -265,7 +306,7 @@ namespace SW::Game
         }
     }
 
-    void Warband::SyncStations()
+    void Warband::SyncStations(const std::unordered_set<std::string>* a_moveNow)
     {
         if (_needsInit) {
             return;
@@ -300,6 +341,33 @@ namespace SW::Game
             postings.push_back({ member.id, actor, station->markerFormId });
         }
         const auto result = StationSync::Apply(postings);
+        if (a_moveNow && !a_moveNow->empty() && Settings::Get().moveDistantMembers) {
+            // Offscreen NPCs rarely path between interiors by themselves: place members whose station changed.
+            int moved = 0;
+            for (const auto& p : postings) {
+                if (!a_moveNow->contains(p.member) || !p.actor) {
+                    continue;
+                }
+                auto* marker = RE::TESForm::LookupByID<RE::TESObjectREFR>(p.marker);
+                if (!marker || p.actor->IsDead() || p.actor->IsInCombat() || p.actor->IsPlayerTeammate() || FollowsPlayer(p.actor)) {
+                    continue;
+                }
+                const bool sameCell = p.actor->GetParentCell() && p.actor->GetParentCell() == marker->GetParentCell();
+                if (p.actor->Is3DLoaded() || sameCell) {
+                    continue;   // visible or already there: the sandbox AI walks her over
+                }
+                p.actor->MoveTo(marker);
+                ++moved;
+                logger::info("Stations: {} moved to her new station", p.member);
+            }
+            if (moved > 0) {
+                for (const auto& p : postings) {
+                    if (p.actor) {
+                        p.actor->EvaluatePackage(true, false);
+                    }
+                }
+            }
+        }
         _state.parkingMarker = StationSync::ParkingMarker();
         for (const auto& id : result.skipped) {
             logger::info("Stations: {} not posted (no actor, lost marker or no free slot)", id);
@@ -808,12 +876,22 @@ namespace SW::Game
                             continue;
                         }
                         auto* actor = actorIt->second;
-                        runtime.presence = actor->IsDead() ? Presence::Dead : actor->IsPlayerTeammate() ? Presence::Following : Presence::Nearby;
+                        const bool following = actor->IsPlayerTeammate() || FollowsPlayer(actor);
+                        runtime.presence = actor->IsDead() ? Presence::Dead : following ? Presence::Following : Presence::Nearby;
                         if (auto* location = actor->GetCurrentLocation()) {
                             runtime.location = location->GetName();
                         }
                         runtime.loaded = true;
-                        runtime.teammate = actor->IsPlayerTeammate();
+                        runtime.teammate = following;
+                        if (Settings::Get().devTools) {
+                            if (const auto* pack = actor->GetCurrentPackage()) {
+                                const auto* file = pack->GetFile(0);
+                                runtime.package = std::format("{}|0x{:06X} (type {})", file ? file->GetFilename() : "?"sv, pack->GetLocalFormID(),
+                                    static_cast<int>(pack->packData.packType.get()));
+                            } else {
+                                runtime.package = "-";
+                            }
+                        }
                         runtime.inCombat = !actor->IsDead() && actor->IsInCombat();
                         if (auto* values = actor->AsActorValueOwner()) {
                             const float max = values->GetPermanentActorValue(RE::ActorValue::kHealth);
@@ -825,7 +903,7 @@ namespace SW::Game
                     // v0.25 duty status: a teammate far away (or not indexed above) still counts as on duty
                     if (!runtime.loaded && member.status == Domain::MemberStatus::Active && snapshot->inGame) {
                         if (auto* actor = StationSync::ActorOf(it->second)) {
-                            runtime.teammate = actor->IsPlayerTeammate();
+                            runtime.teammate = actor->IsPlayerTeammate() || FollowsPlayer(actor);
                         }
                     }
                 }

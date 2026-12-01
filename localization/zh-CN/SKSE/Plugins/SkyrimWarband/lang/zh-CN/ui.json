@@ -356,5 +356,7 @@
   "settings.plans.imported": "已提交，请查看号令簿。",
   "settings.recruitOnFollow": "规划成员成为随从时自动入团",
   "settings.recruitOnFollow.help": "尚未入团但有规划岗位的成员开始跟随你时，自动签发入团号令；规划岗位空缺时她直接就任。",
-  "health.structureMigrated": "此存档已更新为 v0.25 通用编制（第 {arg} 号令）。可在设置中导入编制配置，重新规划成员。"
+  "health.structureMigrated": "此存档已更新为 v0.25 通用编制（第 {arg} 号令）。可在设置中导入编制配置，重新规划成员。",
+  "settings.moveDistant": "驻地变更时立即安置远处的成员",
+  "settings.moveDistant.help": "号令改变了成员的驻地，而她离得很远（未加载、也没在跟随你）时，直接把她安置到新驻地；看得见的成员仍然自己走过去。"
 }

@@ -356,5 +356,7 @@
   "settings.plans.imported": "Submitted. See the Orders page.",
   "settings.recruitOnFollow": "Enlist planned members when they follow you",
   "settings.recruitOnFollow.help": "When a member who has not joined but has a planned post starts following you, an enlistment order is issued and she takes up her planned post if it is vacant.",
-  "health.structureMigrated": "This save was updated to the v0.25 generic structure (Order No. {arg}). Import a warband plan in Settings to plan your members again."
+  "health.structureMigrated": "This save was updated to the v0.25 generic structure (Order No. {arg}). Import a warband plan in Settings to plan your members again.",
+  "settings.moveDistant": "Move distant members to a new station at once",
+  "settings.moveDistant.help": "When an order changes where a member lives and she is far away (not loaded, not following you), she is placed at the new station straight away. Members you can see walk there by themselves."
 }

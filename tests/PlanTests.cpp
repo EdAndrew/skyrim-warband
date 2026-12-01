@@ -33,7 +33,7 @@ TEST_CASE("The Prussia plan parses: generic base, one renamed post, 25 planned m
     CHECK(plan->posts[0].name == "Attaché to Jorrvaskr");
     CHECK(plan->posts[0].nameZh == "驻月瓦斯卡武官");
     CHECK(plan->hasStaffing);
-    REQUIRE(plan->members.size() == 25);
+    REQUIRE(plan->members.size() == 24);
 
     const auto preset = Preset();
     for (const auto& pm : plan->members) {
