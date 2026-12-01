@@ -3,6 +3,7 @@
 #include "core/Settings.h"
 #include "domain/Commands.h"
 #include "domain/Names.h"
+#include "domain/Stations.h"
 #include "game/Candidates.h"
 #include "game/Items.h"
 #include "game/Text.h"
@@ -33,12 +34,27 @@ namespace SW::UI::Pages
         int                    rankChoice = -1;
         constexpr const char*  kConfirmId = "###swConfirm";
 
+        // v0.25 stations
+        std::string selectedUnit;            // organisation tree: a selected unit shows the unit panel instead of the profile
+        int         memberStationChoice = -1;
+        int         unitStationChoice = -1;
+
         void Select(const std::string& a_member)
         {
+            selectedUnit.clear();
             if (selectedMember != a_member) {
                 selectedMember = a_member;
                 assignChoice = -1;
                 rankChoice = -1;
+                memberStationChoice = -1;
+            }
+        }
+
+        void SelectUnit(const std::string& a_unit)
+        {
+            if (selectedUnit != a_unit) {
+                selectedUnit = a_unit;
+                unitStationChoice = -1;
             }
         }
 
@@ -79,7 +95,89 @@ namespace SW::UI::Pages
             return rank ? G::Text::RankTitle(*rank) : std::string(L10n::T("rank.none"));
         }
 
-        std::string StatusText(const Member& a_member, const G::RuntimeSnapshot* a_runtime)
+        // ------------------------------------------------------------ stations and duty status (v0.25)
+        const G::MemberRuntime* RuntimeOf(const G::RuntimeSnapshot* a_runtime, const std::string& a_member)
+        {
+            if (!a_runtime) {
+                return nullptr;
+            }
+            const auto it = a_runtime->members.find(a_member);
+            return it == a_runtime->members.end() ? nullptr : &it->second;
+        }
+
+        std::string StationName(const G::Model& a_model, std::string_view a_station)
+        {
+            const auto* station = FindStation(a_model.state, a_station);
+            return station ? station->name : std::string(a_station);
+        }
+
+        std::string StationSourceText(const G::Model& a_model, const StationCandidate& a_candidate)
+        {
+            if (a_candidate.source == StationSource::Personal) {
+                return L10n::T("duty.source.personal");
+            }
+            const auto* unit = a_model.roster.FindUnit(a_candidate.unit);
+            return L10n::Format("duty.source.unit", { { "unit", unit ? UnitName(*unit) : a_candidate.unit } });
+        }
+
+        // "Posted · Breezehome", "On duty with the Commander", "Not posted" (+ source, + nearby)
+        std::string DutyText(const G::Model& a_model, const Member& a_member, const G::MemberRuntime* a_runtime, bool a_withSource)
+        {
+            const bool  teammate = a_runtime && a_runtime->teammate;
+            const auto  resolved = ResolveStation(a_model.roster, a_model.state, a_member.id);
+            const auto  duty = DutyOf(resolved.has_value(), teammate);
+            std::string text;
+            switch (duty) {
+            case DutyStatus::OnDuty:
+                text = L10n::T("duty.onDuty");
+                break;
+            case DutyStatus::Posted:
+                text = L10n::Format("duty.posted", { { "station", StationName(a_model, resolved->station) } });
+                if (a_withSource) {
+                    text += "  (" + StationSourceText(a_model, *resolved) + ")";
+                }
+                break;
+            default:
+                text = L10n::T("duty.notPosted");
+                break;
+            }
+            if (duty != DutyStatus::OnDuty && a_runtime && a_runtime->presence == G::Presence::Nearby) {
+                text += std::string("  ·  ") + L10n::T("status.nearby");
+            }
+            return text;
+        }
+
+        // Tooltip for the last item: the whole candidate list, the first valid entry marked.
+        void CandidateTooltip(const G::Model& a_model, const Member& a_member)
+        {
+            if (!ImGuiMCP::IsItemHovered() || !ImGuiMCP::BeginTooltip()) {
+                return;
+            }
+            ImGuiMCP::Text("%s", L10n::T("duty.candidates"));
+            bool found = false;
+            for (const auto& c : CandidateList(a_model.roster, a_model.state, a_member.id)) {
+                std::string level;
+                if (c.source == StationSource::Personal) {
+                    level = L10n::T("duty.cand.personal");
+                } else {
+                    const auto* unit = a_model.roster.FindUnit(c.unit);
+                    level = unit ? UnitName(*unit) : c.unit;
+                }
+                const auto value = c.station.empty() ? std::string(L10n::T("duty.cand.none")) : StationName(a_model, c.station);
+                const bool winner = !found && !c.station.empty();
+                found = found || winner;
+                const auto line = std::format("{} {}: {}", winner ? ">" : " ", level, value);
+                if (winner) {
+                    ImGuiMCP::Text("%s", line.c_str());
+                } else {
+                    ImGuiMCP::TextDisabled("%s", line.c_str());
+                }
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("duty.cand.followHint"));
+            ImGuiMCP::EndTooltip();
+        }
+
+        std::string StatusText(const Member& a_member, const G::RuntimeSnapshot* a_runtime, const G::Model* a_model = nullptr, bool a_withSource = false)
         {
             if (a_member.isPlayer) {
                 return L10n::T("status.player");
@@ -99,6 +197,9 @@ namespace SW::UI::Pages
             }
             if (a_member.status != MemberStatus::Active) {
                 return EnumText("status", a_member.status);
+            }
+            if (a_model && a_model->hasState && runtime->presence != G::Presence::Dead) {
+                return DutyText(*a_model, a_member, runtime, a_withSource);   // v0.25 duty status
             }
             switch (runtime->presence) {
             case G::Presence::Dead:
@@ -151,6 +252,18 @@ namespace SW::UI::Pages
             openConfirm = true;
         }
 
+        // Station orders that need a marker placed or moved first go through Warband (main thread).
+        void SubmitPending(const Command& a_command)
+        {
+            if (const auto* create = std::get_if<CreateStationCmd>(&a_command)) {
+                G::Warband::Get().CreateStationHere(create->name);
+            } else if (const auto* move = std::get_if<MoveStationCmd>(&a_command)) {
+                G::Warband::Get().MoveStationHere(move->station);
+            } else {
+                G::Warband::Get().Submit(a_command);
+            }
+        }
+
         void RenderConfirm(const G::Model& a_model)
         {
             const auto title = std::string(L10n::T("confirm.title")) + kConfirmId;
@@ -172,7 +285,7 @@ namespace SW::UI::Pages
             const bool ok = pendingResult.Ok() && pending.has_value();
             ImGuiMCP::BeginDisabled(!ok);
             if (ImGuiMCP::Button(L10n::Label("confirm.sign", "sign").c_str())) {
-                G::Warband::Get().Submit(*pending);
+                SubmitPending(*pending);
                 pending.reset();
                 ImGuiMCP::CloseCurrentPopup();
             }
@@ -392,6 +505,49 @@ namespace SW::UI::Pages
             ImGuiMCP::Dummy({ kPortraitSize, kPortraitSize });
         }
 
+        // ------------------------------------------------------------ personal station (v0.25)
+        void RenderMemberStation(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime, const Member& a_member)
+        {
+            ImGuiMCP::Bullet();
+            ImGuiMCP::Text("%s:", L10n::T("profile.station"));
+            ImGuiMCP::SameLine();
+            const auto& stations = a_model.state.stations;
+            if (stations.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("station.noneYet"));
+                return;
+            }
+            const auto personal = MemberStationOf(a_model.state, a_member.id);
+            const int  count = static_cast<int>(stations.size()) + 1;   // 0 = follow the unit
+            if (memberStationChoice < 0 || memberStationChoice >= count) {
+                memberStationChoice = 0;
+                for (int i = 1; i < count; ++i) {
+                    if (stations[i - 1].id == personal) memberStationChoice = i;
+                }
+            }
+            const auto label = [&](int i) { return i == 0 ? std::string(L10n::T("station.followUnit")) : stations[i - 1].name; };
+            ImGuiMCP::SetNextItemWidth(200.0f);
+            if (ImGuiMCP::BeginCombo("##memberStation", label(memberStationChoice).c_str())) {
+                for (int i = 0; i < count; ++i) {
+                    if (ImGuiMCP::Selectable((label(i) + "##ms" + std::to_string(i)).c_str(), i == memberStationChoice)) {
+                        memberStationChoice = i;
+                    }
+                }
+                ImGuiMCP::EndCombo();
+            }
+            ImGuiMCP::SameLine();
+            ImGuiMCP::BeginDisabled(memberStationChoice == 0);
+            if (ImGuiMCP::Button(L10n::Label("action.assignStation", "assignStation").c_str()) && memberStationChoice > 0) {
+                Stage(a_model, a_runtime, SetMemberStationCmd{ a_member.id, stations[memberStationChoice - 1].id });
+            }
+            ImGuiMCP::EndDisabled();
+            if (!personal.empty()) {
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::Button(L10n::Label("action.clearStation", "clearStation").c_str())) {
+                    Stage(a_model, a_runtime, SetMemberStationCmd{ a_member.id, std::string{} });
+                }
+            }
+        }
+
         // ------------------------------------------------------------ profile panel
         void RenderProfile(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
         {
@@ -430,7 +586,13 @@ namespace SW::UI::Pages
 
             ImGuiMCP::Spacing();
             ImGuiMCP::Text("%s", L10n::T("profile.other"));
-            ImGuiMCP::BulletText("%s: %s", L10n::T("profile.status"), StatusText(*member, a_runtime).c_str());
+            ImGuiMCP::BulletText("%s: %s", L10n::T("profile.status"), StatusText(*member, a_runtime, &a_model, true).c_str());
+            if (a_model.hasState && !member->isPlayer) {
+                if (member->status == MemberStatus::Active) {
+                    CandidateTooltip(a_model, *member);
+                }
+                RenderMemberStation(a_model, a_runtime, *member);
+            }
             if (!member->isPlayer) {
                 ImGuiMCP::BulletText("%s: %s", L10n::T("profile.track"), EnumText("track", member->track));
             }
@@ -530,11 +692,32 @@ namespace SW::UI::Pages
                     label += "  " + L10n::Format("org.absent", { { "n", std::to_string(count.total) } });
                 }
             }
-            ImGuiMCP::ImGuiTreeNodeFlags flags = ImGuiMCP::ImGuiTreeNodeFlags_SpanAvailWidth;
+            // v0.25: the unit's station, its own or inherited (grey)
+            std::string inherited;
+            if (a_model.hasState) {
+                if (const auto own = UnitStationOf(a_model.state, a_unit.id); !own.empty()) {
+                    label += "  ·  " + StationName(a_model, own);
+                } else if (const auto from = ResolveUnitStation(a_model.roster, a_model.state, a_unit.id)) {
+                    inherited = "·  " + StationName(a_model, from->station);
+                }
+            }
+            // a click on the row selects the unit; the arrow (or a double click) opens it
+            ImGuiMCP::ImGuiTreeNodeFlags flags = ImGuiMCP::ImGuiTreeNodeFlags_OpenOnArrow | ImGuiMCP::ImGuiTreeNodeFlags_OpenOnDoubleClick;
             if (a_depth < 2) {
                 flags |= ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen;
             }
-            if (!ImGuiMCP::TreeNodeEx((label + "##unit." + a_unit.id).c_str(), flags)) {
+            if (a_unit.id == selectedUnit) {
+                flags |= ImGuiMCP::ImGuiTreeNodeFlags_Selected;
+            }
+            const bool open = ImGuiMCP::TreeNodeEx((label + "##unit." + a_unit.id).c_str(), flags);
+            if (ImGuiMCP::IsItemClicked() && !ImGuiMCP::IsItemToggledOpen()) {
+                SelectUnit(a_unit.id);
+            }
+            if (!inherited.empty()) {
+                ImGuiMCP::SameLine();
+                ImGuiMCP::TextDisabled("%s", inherited.c_str());
+            }
+            if (!open) {
                 return;
             }
             for (const auto* post : a_model.posts.PostsOf(a_unit.id)) {
@@ -550,6 +733,69 @@ namespace SW::UI::Pages
                 RenderUnit(a_model, *child, a_depth + 1);
             }
             ImGuiMCP::TreePop();
+        }
+
+        // Unit panel (v0.25): shown instead of the profile when a unit row is selected.
+        void RenderUnitPanel(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
+        {
+            const auto* unit = a_model.roster.FindUnit(selectedUnit);
+            if (!unit) {
+                selectedUnit.clear();
+                ImGuiMCP::TextDisabled("%s", L10n::T("profile.selectHint"));
+                RenderConfirm(a_model);
+                return;
+            }
+            ImGuiMCP::SeparatorText(UnitName(*unit).c_str());
+            const auto* chief = a_model.posts.ChiefOf(unit->id);
+            ImGuiMCP::BulletText("%s: %s", L10n::T("unit.panel.chief"), chief ? MemberName(*chief).c_str() : L10n::T("org.vacant"));
+            const auto count = a_model.posts.CountOf(unit->id);
+            ImGuiMCP::BulletText("%s: %d/%d", L10n::T("unit.panel.headcount"), count.filled, count.total);
+
+            const auto  own = UnitStationOf(a_model.state, unit->id);
+            const auto  from = ResolveUnitStation(a_model.roster, a_model.state, unit->id);
+            std::string line;
+            if (!own.empty()) {
+                line = StationName(a_model, own);
+            } else if (from) {
+                const auto* source = a_model.roster.FindUnit(from->unit);
+                line = L10n::Format("unit.panel.inherited", { { "station", StationName(a_model, from->station) }, { "unit", source ? UnitName(*source) : from->unit } });
+            } else {
+                line = L10n::T("unit.panel.noStation");
+            }
+            ImGuiMCP::BulletText("%s: %s", L10n::T("unit.panel.station"), line.c_str());
+
+            if (a_model.hasState) {
+                const auto& stations = a_model.state.stations;
+                if (stations.empty()) {
+                    ImGuiMCP::TextDisabled("%s", L10n::T("station.noneYet"));
+                } else {
+                    const int options = static_cast<int>(stations.size()) + 1;   // 0 = inherit (root: none)
+                    if (unitStationChoice < 0 || unitStationChoice >= options) {
+                        unitStationChoice = 0;
+                        for (int i = 1; i < options; ++i) {
+                            if (stations[i - 1].id == own) unitStationChoice = i;
+                        }
+                    }
+                    const auto label = [&](int i) {
+                        return i > 0 ? stations[i - 1].name : std::string(L10n::T(unit->parent.empty() ? "station.none" : "station.inherit"));
+                    };
+                    ImGuiMCP::SetNextItemWidth(220.0f);
+                    if (ImGuiMCP::BeginCombo("##unitStation", label(unitStationChoice).c_str())) {
+                        for (int i = 0; i < options; ++i) {
+                            if (ImGuiMCP::Selectable((label(i) + "##us" + std::to_string(i)).c_str(), i == unitStationChoice)) {
+                                unitStationChoice = i;
+                            }
+                        }
+                        ImGuiMCP::EndCombo();
+                    }
+                    ImGuiMCP::SameLine();
+                    if (ImGuiMCP::Button(L10n::Label("action.setStation", "setStation").c_str())) {
+                        Stage(a_model, a_runtime, SetUnitStationCmd{ unit->id, unitStationChoice > 0 ? stations[unitStationChoice - 1].id : std::string{} });
+                    }
+                }
+                ImGuiMCP::TextDisabled("%s", L10n::T("unit.panel.hint"));
+            }
+            RenderConfirm(a_model);
         }
 
         // Members in the warband without a post: listed under the tree so they can be selected and reassigned.
@@ -621,7 +867,11 @@ namespace SW::UI::Pages
             }
             RenderUnassigned(*model);
             ImGuiMCP::TableNextColumn();
-            RenderProfile(*model, runtime.get());
+            if (!selectedUnit.empty()) {
+                RenderUnitPanel(*model, runtime.get());
+            } else {
+                RenderProfile(*model, runtime.get());
+            }
             ImGuiMCP::EndTable();
         }
     }
@@ -716,7 +966,7 @@ namespace SW::UI::Pages
                 ImGuiMCP::TableNextColumn();
                 ImGuiMCP::Text("%s", unit ? UnitName(*unit).c_str() : "-");
                 ImGuiMCP::TableNextColumn();
-                ImGuiMCP::Text("%s", StatusText(*member, runtime.get()).c_str());
+                ImGuiMCP::Text("%s", StatusText(*member, runtime.get(), model.get()).c_str());
             }
             ImGuiMCP::EndTable();
         }
@@ -909,6 +1159,168 @@ namespace SW::UI::Pages
             ImGuiMCP::EndTable();
         }
         ImGuiMCP::TextDisabled("%s", L10n::Format("cand.count", { { "n", std::to_string(shown) }, { "total", std::to_string(list->items.size()) } }).c_str());
+        RenderConfirm(*model);
+    }
+    // ------------------------------------------------------------ stations (v0.25)
+    namespace
+    {
+        char        newStationName[128] = "";
+        std::string newStationDefault;   // last default copied into the name field
+        std::string renamingStation;     // row that shows the rename field
+        char        renameBuffer[128] = "";
+
+        void CopyText(char* a_buffer, std::size_t a_size, const std::string& a_text)
+        {
+            std::size_t n = std::min(a_text.size(), a_size - 1);
+            while (n > 0 && n < a_text.size() && (static_cast<unsigned char>(a_text[n]) & 0xC0) == 0x80) {
+                --n;   // do not cut a UTF-8 sequence
+            }
+            std::memcpy(a_buffer, a_text.data(), n);
+            a_buffer[n] = '\0';
+        }
+
+        struct StationCount
+        {
+            int posted{ 0 };
+            int duty{ 0 };
+        };
+
+        // Active members (installed, not fallen) resolving to each station: posted there / following the Commander.
+        std::unordered_map<std::string, StationCount> CountStations(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
+        {
+            std::unordered_map<std::string, StationCount> counts;
+            for (const auto& m : a_model.roster.members) {
+                if (m.status != MemberStatus::Active || m.isPlayer) {
+                    continue;
+                }
+                const auto* live = RuntimeOf(a_runtime, m.id);
+                if (a_runtime && (!live || !live->installed || live->presence == G::Presence::Dead)) {
+                    continue;
+                }
+                if (const auto resolved = ResolveStation(a_model.roster, a_model.state, m.id)) {
+                    auto& c = counts[resolved->station];
+                    (live && live->teammate ? c.duty : c.posted) += 1;
+                }
+            }
+            return counts;
+        }
+    }
+
+    void __stdcall Stations()
+    {
+        std::shared_ptr<const G::Model>           model;
+        std::shared_ptr<const G::RuntimeSnapshot> runtime;
+        if (!Prepare(model, runtime)) {
+            return;
+        }
+        if (!model->hasState) {
+            ImGuiMCP::TextDisabled("%s", L10n::T("orders.noSave"));
+            return;
+        }
+        ImGuiMCP::TextWrapped("%s", L10n::T("stations.hint"));
+        ImGuiMCP::Spacing();
+
+        // new station: the name follows the current location until the player edits it
+        const std::string def = runtime ? (runtime->playerLocation.empty() ? runtime->playerCell : runtime->playerLocation) : std::string{};
+        if ((newStationName[0] == '\0' || newStationDefault == newStationName) && def != newStationName) {
+            CopyText(newStationName, sizeof(newStationName), def);
+        }
+        newStationDefault = def;
+        ImGuiMCP::SetNextItemWidth(260.0f);
+        ImGuiMCP::InputTextWithHint("##newStation", L10n::T("stations.name"), newStationName, sizeof(newStationName));
+        ImGuiMCP::SameLine();
+        if (ImGuiMCP::Button(L10n::Label("stations.create", "stCreate").c_str())) {
+            StationPlace place;
+            if (runtime) {
+                place.location = runtime->playerLocation;
+                place.cell = runtime->playerCell;
+            }
+            Stage(*model, runtime.get(), CreateStationCmd{ newStationName, place });
+        }
+        ImGuiMCP::Spacing();
+
+        const auto& stations = model->state.stations;
+        if (stations.empty()) {
+            ImGuiMCP::TextDisabled("%s", L10n::T("stations.empty"));
+            RenderConfirm(*model);
+            return;
+        }
+        const auto  counts = CountStations(*model, runtime.get());
+        const auto* root = RootUnit(model->roster);
+        const auto  hq = root ? UnitStationOf(model->state, root->id) : std::string{};
+
+        const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg | ImGuiMCP::ImGuiTableFlags_Resizable;
+        if (ImGuiMCP::BeginTable("##stations", 5, flags)) {
+            ImGuiMCP::TableSetupColumn(L10n::T("stations.col.name"));
+            ImGuiMCP::TableSetupColumn(L10n::T("stations.col.place"));
+            ImGuiMCP::TableSetupColumn(L10n::T("stations.col.units"));
+            ImGuiMCP::TableSetupColumn(L10n::T("stations.col.members"));
+            ImGuiMCP::TableSetupColumn(L10n::T("stations.col.actions"));
+            ImGuiMCP::TableHeadersRow();
+            for (const auto& st : stations) {
+                ImGuiMCP::TableNextRow();
+                ImGuiMCP::TableNextColumn();
+                ImGuiMCP::Text("%s", st.name.c_str());
+                if (st.id == hq) {
+                    ImGuiMCP::SameLine();
+                    ImGuiMCP::TextDisabled("%s", L10n::T("stations.hq"));
+                }
+                ImGuiMCP::TableNextColumn();
+                const auto place = st.location.empty() ? st.cell : (st.cell.empty() || st.cell == st.location ? st.location : st.location + " (" + st.cell + ")");
+                ImGuiMCP::Text("%s", place.empty() ? "-" : place.c_str());
+                ImGuiMCP::TableNextColumn();
+                std::string units;
+                for (const auto& [unitId, stationId] : model->state.unitStations) {
+                    if (stationId != st.id) continue;
+                    const auto* unit = model->roster.FindUnit(unitId);
+                    units += (units.empty() ? "" : L10n::T("list.separator")) + (unit ? UnitName(*unit) : unitId);
+                }
+                ImGuiMCP::TextWrapped("%s", units.empty() ? "-" : units.c_str());
+                ImGuiMCP::TableNextColumn();
+                const auto it = counts.find(st.id);
+                const auto c = it == counts.end() ? StationCount{} : it->second;
+                ImGuiMCP::Text("%s", L10n::Format("stations.count", { { "posted", std::to_string(c.posted) }, { "duty", std::to_string(c.duty) } }).c_str());
+                ImGuiMCP::TableNextColumn();
+                if (renamingStation == st.id) {
+                    ImGuiMCP::SetNextItemWidth(160.0f);
+                    ImGuiMCP::InputText(("##rename." + st.id).c_str(), renameBuffer, sizeof(renameBuffer));
+                    ImGuiMCP::SameLine();
+                    if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.renameOk")) + "##ok." + st.id).c_str())) {
+                        Stage(*model, runtime.get(), RenameStationCmd{ st.id, renameBuffer });
+                        renamingStation.clear();
+                    }
+                    ImGuiMCP::SameLine();
+                    if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.cancel")) + "##cancel." + st.id).c_str())) {
+                        renamingStation.clear();
+                    }
+                    continue;
+                }
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.move")) + "##move." + st.id).c_str())) {
+                    StationPlace here;
+                    if (runtime) {
+                        here.location = runtime->playerLocation;
+                        here.cell = runtime->playerCell;
+                    }
+                    Stage(*model, runtime.get(), MoveStationCmd{ st.id, here });
+                }
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.rename")) + "##rename." + st.id).c_str())) {
+                    renamingStation = st.id;
+                    CopyText(renameBuffer, sizeof(renameBuffer), st.name);
+                }
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.remove")) + "##remove." + st.id).c_str())) {
+                    Stage(*model, runtime.get(), RemoveStationCmd{ st.id });
+                }
+                ImGuiMCP::SameLine();
+                if (ImGuiMCP::SmallButton((std::string(L10n::T("stations.goto")) + "##goto." + st.id).c_str())) {
+                    G::Warband::Get().GoToStation(st.id);
+                }
+            }
+            ImGuiMCP::EndTable();
+        }
+        ImGuiMCP::Spacing();
+        ImGuiMCP::TextDisabled("%s", L10n::T("stations.unitHint"));
         RenderConfirm(*model);
     }
 }

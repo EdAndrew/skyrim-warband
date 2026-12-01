@@ -20,7 +20,17 @@ namespace SW::Domain
     struct EnlistCmd    { std::string member; std::optional<Member> newMember; };
     struct DischargeCmd { std::string member; };
 
-    using Command = std::variant<AssignCmd, UnassignCmd, SetRankCmd, EnlistCmd, DischargeCmd>;
+    // v0.25 stations (handlers in domain/StationCommands.h). Marker creation / movement happens in the game layer
+    // before the command runs; the command only records the place.
+    struct CreateStationCmd    { std::string name; StationPlace place; };            // the first station also becomes the root unit's
+    struct MoveStationCmd      { std::string station; StationPlace place; };
+    struct RenameStationCmd    { std::string station; std::string name; };
+    struct RemoveStationCmd    { std::string station; };                             // units / members pointing to it lose that entry
+    struct SetUnitStationCmd   { std::string unit; std::string station; };           // empty station = inherit from the parent unit
+    struct SetMemberStationCmd { std::string member; std::string station; };         // empty station = follow the unit
+
+    using Command = std::variant<AssignCmd, UnassignCmd, SetRankCmd, EnlistCmd, DischargeCmd,
+        CreateStationCmd, MoveStationCmd, RenameStationCmd, RemoveStationCmd, SetUnitStationCmd, SetMemberStationCmd>;
     using Args = std::vector<std::pair<std::string, std::string>>;
 
     struct CommandIssue

@@ -1,10 +1,13 @@
 #include "data/StateCodec.h"
 
+#include <algorithm>
+#include <cctype>
 #include <format>
 
 #include <nlohmann/json.hpp>
 
 #include "domain/Names.h"
+#include "domain/Stations.h"
 
 namespace SW::Data
 {
@@ -163,6 +166,18 @@ namespace SW::Data
             rankHistory.push_back({ { "order", r.order }, { "date", Date(r.date) }, { "member", r.member }, { "from", r.from }, { "to", r.to }, { "change", Names::ToName(r.change) } });
         }
         doc["rankHistory"] = rankHistory;
+
+        // v0.25 stations
+        json stations = json::array();
+        for (const auto& st : s.stations) {
+            stations.push_back({ { "id", st.id }, { "name", st.name }, { "marker", st.markerFormId }, { "location", st.location }, { "cell", st.cell },
+                { "pos", json::array({ st.x, st.y, st.z }) } });
+        }
+        doc["stations"] = stations;
+        doc["unitStations"] = Args(s.unitStations);
+        doc["memberStations"] = Args(s.memberStations);
+        doc["parkingMarker"] = s.parkingMarker;
+        doc["nextStation"] = s.nextStation;
         return doc.dump();
     }
 
@@ -263,6 +278,33 @@ namespace SW::Data
                 r.change = Enum(o, "change", Names::kChangeKind, ChangeKind::Initial, a_report);
                 s.rankHistory.push_back(std::move(r));
             }
+            // v0.25 stations: absent in older co-saves (= empty); bad entries are skipped
+            for (const auto& o : Array(doc, "stations")) {
+                Station st;
+                st.id = Str(o, "id");
+                st.name = Str(o, "name");
+                st.markerFormId = o.contains("marker") && o["marker"].is_number_integer() ? o["marker"].get<std::uint32_t>() : 0;
+                st.location = Str(o, "location");
+                st.cell = Str(o, "cell");
+                if (const auto& pos = Array(o, "pos"); pos.size() == 3 && pos[0].is_number() && pos[1].is_number() && pos[2].is_number()) {
+                    st.x = pos[0].get<float>();
+                    st.y = pos[1].get<float>();
+                    st.z = pos[2].get<float>();
+                }
+                if (!st.id.empty() && !FindStation(s, st.id)) {
+                    s.stations.push_back(std::move(st));
+                }
+            }
+            for (const auto* key : { "unitStations", "memberStations" }) {
+                auto& target = std::string_view(key) == "unitStations" ? s.unitStations : s.memberStations;
+                for (const auto& pair : Array(doc, key)) {
+                    if (pair.is_array() && pair.size() == 2 && pair[0].is_string() && pair[1].is_string()) {
+                        target.emplace_back(pair[0].get<std::string>(), pair[1].get<std::string>());
+                    }
+                }
+            }
+            s.parkingMarker = doc.contains("parkingMarker") && doc["parkingMarker"].is_number_integer() ? doc["parkingMarker"].get<std::uint32_t>() : 0;
+            s.nextStation = Int(doc, "nextStation", 1);
         } catch (const std::exception& e) {
             a_report.Add(Severity::Error, "C03", "co-save", std::string("unexpected structure: ") + e.what());
             return DecodeResult::Invalid;
@@ -271,6 +313,12 @@ namespace SW::Data
         // keep order numbers monotonic even if nextOrder was damaged
         for (const auto& o : s.orders) {
             s.nextOrder = std::max(s.nextOrder, o.number + 1);
+        }
+        // station ids are never reused
+        for (const auto& st : s.stations) {
+            if (st.id.size() > 2 && st.id.size() < 11 && st.id.starts_with("st") && std::all_of(st.id.begin() + 2, st.id.end(), [](unsigned char ch) { return std::isdigit(ch); })) {
+                s.nextStation = std::max(s.nextStation, std::stoi(st.id.substr(2)) + 1);
+            }
         }
         a_state = std::move(s);
         return DecodeResult::Ok;

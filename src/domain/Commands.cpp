@@ -1,6 +1,9 @@
 #include "domain/Commands.h"
 
 #include <algorithm>
+#include <type_traits>
+
+#include "domain/StationCommands.h"
 
 namespace SW::Domain
 {
@@ -257,6 +260,17 @@ namespace SW::Domain
             auto& ms = StateOf(s, cmd.member);
             ms.status = MemberStatus::Left;
             ms.left = c.today;
+        }
+
+        // v0.25 station commands: handled in Stations.cpp
+        template <class T>
+        concept StationCommand = std::is_same_v<T, CreateStationCmd> || std::is_same_v<T, MoveStationCmd> || std::is_same_v<T, RenameStationCmd> ||
+                                 std::is_same_v<T, RemoveStationCmd> || std::is_same_v<T, SetUnitStationCmd> || std::is_same_v<T, SetMemberStationCmd>;
+
+        template <StationCommand T>
+        void Run(Ctx& c, WarbandState& s, const T& cmd, bool apply)
+        {
+            StationCommands::Run(c.roster, s, c.today, cmd, apply, c.result);
         }
 
         CommandResult Dispatch(WarbandState& a_state, const Roster& a_preset, const Command& a_command, const GameDate& a_today, bool a_apply)
