@@ -3,6 +3,7 @@
 #include "core/Settings.h"
 #include "domain/Names.h"
 #include "domain/RankSystem.h"
+#include "domain/Stations.h"
 #include "l10n/Localization.h"
 
 namespace SW::Game::Text
@@ -52,6 +53,29 @@ namespace SW::Game::Text
             if (a_key == "rank" || a_key == "fromRank") {
                 return RankTitle(a_model, a_value);
             }
+            // v0.25 stations
+            if (a_key == "station" || a_key == "fromStation") {
+                const auto* station = FindStation(a_model.state, a_value);
+                return station ? station->name : a_value;
+            }
+            if (a_key == "unit" || a_key == "hqUnit") {
+                const auto* unit = a_model.roster.FindUnit(a_value);
+                return unit ? UnitName(*unit) : a_value;
+            }
+            if (a_key == "unitList" || a_key == "memberList") {
+                std::string out;
+                std::size_t start = 0;
+                while (start <= a_value.size()) {
+                    const auto end = a_value.find(',', start);
+                    const auto id = a_value.substr(start, end == std::string::npos ? std::string::npos : end - start);
+                    const auto* unit = a_key == "unitList" ? a_model.roster.FindUnit(id) : nullptr;
+                    const auto  text = a_key == "unitList" ? (unit ? UnitName(*unit) : id) : MemberName(a_model, id);
+                    out += (out.empty() ? "" : L10n::T("list.separator")) + text;
+                    if (end == std::string::npos) break;
+                    start = end + 1;
+                }
+                return out;
+            }
             if (a_key == "mode" || a_key == "fromMode") {
                 return L10n::T("mode." + a_value);
             }
@@ -73,13 +97,17 @@ namespace SW::Game::Text
         Args Resolve(const Model& a_model, const Args& a_args)
         {
             std::string name;
+            std::string stationName;
             for (const auto& [k, v] : a_args) {
                 if (k == "name") name = v;
+                if (k == "stationName") stationName = v;
             }
             Args out;
             for (const auto& [k, v] : a_args) {
                 if (k == "member" && !name.empty() && !a_model.roster.FindMember(v)) {
                     out.emplace_back(k, name);   // new member, not in the roster yet
+                } else if (k == "station" && !stationName.empty() && !FindStation(a_model.state, v)) {
+                    out.emplace_back(k, stationName);   // station removed later (or not created yet in a preview)
                 } else {
                     out.emplace_back(k, ArgValue(a_model, k, v));
                 }
@@ -142,10 +170,26 @@ namespace SW::Game::Text
 
     std::string OrderText(const Model& a_model, OrderKind a_kind, const Args& a_args)
     {
-        auto text = L10n::Format("order." + std::string(Names::ToName(a_kind)), Resolve(a_model, a_args));
+        auto key = "order." + std::string(Names::ToName(a_kind));
+        if ((a_kind == OrderKind::SetUnitStation || a_kind == OrderKind::SetMemberStation) &&
+            std::ranges::none_of(a_args, [](const auto& a) { return a.first == "station"; })) {
+            key += ".clear";   // back to the inherited station
+        }
+        const auto resolved = Resolve(a_model, a_args);
+        auto       text = L10n::Format(key, resolved);
         for (const auto& [k, v] : a_args) {
             if (k == "displaced") {
                 text += L10n::Format("order.displaced", { { "member", MemberName(a_model, v) } });
+            }
+        }
+        // v0.25 stations: optional sentences
+        for (const auto& [k, v] : resolved) {
+            if (k == "hqUnit") {
+                text += L10n::Format("order.createStation.hq", { { "unit", v } });
+            } else if (k == "unitList") {
+                text += L10n::Format("order.removeStation.units", { { "units", v } });
+            } else if (k == "memberList") {
+                text += L10n::Format("order.removeStation.members", { { "members", v } });
             }
         }
         return text;

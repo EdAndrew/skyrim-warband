@@ -3,6 +3,7 @@
 // Dynamic warband state (v0.2): what changed in this save game since the preset.
 // Stored in the SKSE co-save; the preset JSON is never modified.
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -25,7 +26,8 @@ namespace SW::Domain
     };
 
     // SetMode is kept only to display orders from saves made before the simplification.
-    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom };
+    enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom,
+        CreateStation, MoveStation, RenameStation, RemoveStation, SetUnitStation, SetMemberStation };   // v0.25 stations (appended)
     enum class OrderStatus { InForce, Revoked, Draft };
     enum class ChangeKind { Initial, Appointed, Transferred, Dismissed, ModeChanged, Granted, Promoted, Demoted, Revoked };
 
@@ -73,6 +75,32 @@ namespace SW::Domain
         friend bool operator==(const MemberState&, const MemberState&) = default;
     };
 
+    // v0.25 stations: a runtime XMarker where members live while they are not following the Commander.
+    struct StationPlace
+    {
+        std::uint32_t markerFormId{ 0 };   // runtime reference (FF......), saved with the game
+        std::string   location;            // location name for display, may be empty
+        std::string   cell;                // cell name or editor id for display
+        float         x{ 0.0f }, y{ 0.0f }, z{ 0.0f };
+
+        friend bool operator==(const StationPlace&, const StationPlace&) = default;
+    };
+
+    struct Station
+    {
+        std::string   id;     // "st1", "st2", ... never reused
+        std::string   name;   // free text, defaults to the location name
+        std::uint32_t markerFormId{ 0 };
+        std::string   location;
+        std::string   cell;
+        float         x{ 0.0f }, y{ 0.0f }, z{ 0.0f };
+
+        void                       SetPlace(const StationPlace& a_place);
+        [[nodiscard]] StationPlace Place() const;
+
+        friend bool operator==(const Station&, const Station&) = default;
+    };
+
     struct WarbandState
     {
         static constexpr int kSchemaVersion = 2;  // 2: one post per member, no appointment modes / rank types
@@ -88,6 +116,14 @@ namespace SW::Domain
         std::vector<PostRecord>  postHistory;
         std::vector<RankRecord>  rankHistory;
         int                      nextOrder{ 1 };
+
+        // v0.25 stations (absent in older co-saves = empty). The headquarters station is simply the
+        // unitStations entry of the root unit.
+        std::vector<Station>                             stations;
+        std::vector<std::pair<std::string, std::string>> unitStations;     // unit id -> station id
+        std::vector<std::pair<std::string, std::string>> memberStations;   // member id -> personal station id
+        std::uint32_t                                    parkingMarker{ 0 };   // StationSync parking marker
+        int                                              nextStation{ 1 };
 
         [[nodiscard]] const MemberState* FindMember(std::string_view a_id) const;
         int                              IssueOrder(const GameDate& a_date, OrderKind a_kind, std::vector<std::pair<std::string, std::string>> a_args);

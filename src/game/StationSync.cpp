@@ -146,6 +146,20 @@ namespace SW::Game::StationSync
 
     void SetParkingMarker(std::uint32_t a_marker) { parking = a_marker; }
 
+    void ResyncSlots()
+    {
+        lastFilled.assign(kSlots, nullptr);
+        auto* quest = Quest();
+        if (!quest) {
+            return;
+        }
+        for (int i = 0; i < kSlots; ++i) {
+            if (auto* alias = Alias(quest, static_cast<std::uint32_t>(i))) {
+                lastFilled[i] = alias->GetActorReference();
+            }
+        }
+    }
+
     ApplyResult Apply(const std::vector<Posting>& a_postings)
     {
         ApplyResult result;

@@ -40,6 +40,10 @@ namespace SW::Game::StationSync
     [[nodiscard]] std::uint32_t ParkingMarker();
     void                        SetParkingMarker(std::uint32_t a_marker);
 
+    // After a game load: replace the remembered slot holders (pointers from the previous session may be stale)
+    // with the actors currently in the quest's member aliases.
+    void ResyncSlots();
+
     // Makes the slots match the postings (slot order = posting order); unused slots are parked.
     ApplyResult Apply(const std::vector<Posting>& a_postings);
 

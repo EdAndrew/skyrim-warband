@@ -61,7 +61,7 @@ namespace SW::Domain::Names
         { "supreme", RankCategory::Supreme },
     } };
 
-    inline constexpr Table<OrderKind, 13> kOrderKind{ {
+    inline constexpr Table<OrderKind, 19> kOrderKind{ {
         { "founding", OrderKind::Founding },
         { "appoint", OrderKind::Appoint },
         { "transfer", OrderKind::Transfer },
@@ -75,6 +75,12 @@ namespace SW::Domain::Names
         { "revokeRank", OrderKind::RevokeRank },
         { "mergePreset", OrderKind::MergePreset },
         { "custom", OrderKind::Custom },
+        { "createStation", OrderKind::CreateStation },
+        { "moveStation", OrderKind::MoveStation },
+        { "renameStation", OrderKind::RenameStation },
+        { "removeStation", OrderKind::RemoveStation },
+        { "setUnitStation", OrderKind::SetUnitStation },
+        { "setMemberStation", OrderKind::SetMemberStation },
     } };
     inline constexpr Table<OrderStatus, 3> kOrderStatus{ {
         { "inForce", OrderStatus::InForce },

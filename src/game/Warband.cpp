@@ -6,8 +6,10 @@
 #include "data/Loader.h"
 #include "data/StateCodec.h"
 #include "domain/Names.h"
+#include "domain/Stations.h"
 #include "game/BaseFormFactions.h"
 #include "game/FormLookup.h"
+#include "game/StationSync.h"
 #include "game/Text.h"
 #include "l10n/Localization.h"
 
@@ -118,32 +120,188 @@ namespace SW::Game
 
     void Warband::Submit(Domain::Command a_command)
     {
-        SKSE::GetTaskInterface()->AddTask([this, command = std::move(a_command)]() {
-            if (_needsInit) {
-                logger::warn("Command ignored: no save loaded");
-                return;
+        SKSE::GetTaskInterface()->AddTask([this, command = std::move(a_command)]() { (void)ExecuteCommand(command); });
+    }
+
+    bool Warband::ExecuteCommand(const Domain::Command& a_command)
+    {
+        if (_needsInit) {
+            logger::warn("Command ignored: no save loaded");
+            return false;
+        }
+        // v0.25: the marker of a removed station is deleted after the order is issued
+        std::uint32_t removedMarker = 0;
+        if (const auto* remove = std::get_if<Domain::RemoveStationCmd>(&a_command)) {
+            if (const auto* station = Domain::FindStation(_state, remove->station)) {
+                removedMarker = station->markerFormId;
             }
-            const auto result = Domain::Execute(_state, _preset, command, Today());
-            Publish(_state, true);
-            const auto model = GetModel();
-            if (!result.Ok()) {
-                std::string reason;
-                for (const auto& issue : result.issues) {
-                    if (issue.severity == Domain::Severity::Error) {
-                        reason = Text::IssueText(*model, issue);
-                        break;
-                    }
+        }
+        const auto result = Domain::Execute(_state, _preset, a_command, Today());
+        Publish(_state, true);
+        const auto model = GetModel();
+        if (!result.Ok()) {
+            std::string reason;
+            for (const auto& issue : result.issues) {
+                if (issue.severity == Domain::Severity::Error) {
+                    reason = Text::IssueText(*model, issue);
+                    break;
                 }
-                logger::warn("Command rejected: {}", reason);
-                RE::SendHUDMessage::ShowHUDMessage(L10n::Format("notify.rejected", { { "reason", reason } }).c_str(), nullptr, false);
+            }
+            logger::warn("Command rejected: {}", reason);
+            RE::SendHUDMessage::ShowHUDMessage(L10n::Format("notify.rejected", { { "reason", reason } }).c_str(), nullptr, false);
+            return false;
+        }
+        const auto text = std::format("{}: {}", Text::OrderNumber(result.orderNumber), Text::OrderText(*model, result.kind, result.args));
+        logger::info("Order No. {} issued ({})", result.orderNumber, Domain::Names::ToName(result.kind));
+        InjectFactions("order");
+        if (removedMarker) {
+            StationSync::DeleteMarker(removedMarker);
+        }
+        if (std::holds_alternative<Domain::RemoveStationCmd>(a_command) || std::holds_alternative<Domain::MoveStationCmd>(a_command)) {
+            CheckStationMarkers();
+        }
+        SyncStations();   // posts, units and stations all change where members live
+        Refresh();
+        RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, false);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- v0.25 stations
+    namespace
+    {
+        Domain::StationPlace ToPlace(const StationSync::MarkerInfo& a_info)
+        {
+            return { a_info.formId, a_info.location, a_info.cell, a_info.x, a_info.y, a_info.z };
+        }
+
+        std::string PlayerLocationName()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (auto* location = player ? player->GetCurrentLocation() : nullptr; location && location->GetName() && *location->GetName()) {
+                return location->GetName();
+            }
+            if (auto* cell = player ? player->GetParentCell() : nullptr; cell && cell->GetName() && *cell->GetName()) {
+                return cell->GetName();
+            }
+            return {};
+        }
+    }
+
+    void Warband::CreateStationHere(std::string a_name)
+    {
+        SKSE::GetTaskInterface()->AddTask([this, name = std::move(a_name)]() {
+            if (_needsInit) {
                 return;
             }
-            const auto text = std::format("{}: {}", Text::OrderNumber(result.orderNumber), Text::OrderText(*model, result.kind, result.args));
-            logger::info("Order No. {} issued ({})", result.orderNumber, Domain::Names::ToName(result.kind));
-            InjectFactions("order");
-            Refresh();
-            RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, false);
+            Domain::CreateStationCmd cmd{ name.empty() ? PlayerLocationName() : name, {} };
+            if (!Domain::Check(_state, _preset, cmd, Today()).Ok()) {
+                (void)ExecuteCommand(cmd);   // reports the reason, places nothing
+                return;
+            }
+            const auto info = StationSync::CreateMarkerAtPlayer();
+            if (!info) {
+                RE::SendHUDMessage::ShowHUDMessage(L10n::T("notify.stationMarkerFailed"), nullptr, false);
+                return;
+            }
+            cmd.place = ToPlace(*info);
+            if (!ExecuteCommand(cmd)) {
+                StationSync::DeleteMarker(info->formId);
+            }
         });
+    }
+
+    void Warband::MoveStationHere(std::string a_station)
+    {
+        SKSE::GetTaskInterface()->AddTask([this, id = std::move(a_station)]() {
+            if (_needsInit) {
+                return;
+            }
+            Domain::MoveStationCmd cmd{ id, {} };
+            const auto* station = Domain::FindStation(_state, id);
+            if (!station || !Domain::Check(_state, _preset, cmd, Today()).Ok()) {
+                (void)ExecuteCommand(cmd);
+                return;
+            }
+            StationSync::MarkerInfo info;
+            if (!StationSync::MoveMarkerToPlayer(station->markerFormId, &info)) {
+                // the marker is lost (R23): place a new one, the order records its form id
+                const auto created = StationSync::CreateMarkerAtPlayer();
+                if (!created) {
+                    RE::SendHUDMessage::ShowHUDMessage(L10n::T("notify.stationMarkerFailed"), nullptr, false);
+                    return;
+                }
+                logger::info("Station {}: marker {:08X} was lost, replaced by {:08X}", id, station->markerFormId, created->formId);
+                info = *created;
+            }
+            cmd.place = ToPlace(info);
+            (void)ExecuteCommand(cmd);
+        });
+    }
+
+    void Warband::GoToStation(std::string a_station)
+    {
+        SKSE::GetTaskInterface()->AddTask([this, id = std::move(a_station)]() {
+            if (const auto* station = Domain::FindStation(_state, id)) {
+                StationSync::MovePlayerTo(station->markerFormId);
+            }
+        });
+    }
+
+    void Warband::CheckStationMarkers()
+    {
+        std::erase_if(_stateHealth, [](const HealthItem& a) { return a.key == "health.stationLost"; });
+        for (const auto& station : _state.stations) {
+            if (!StationSync::Describe(station.markerFormId)) {
+                logger::warn("Station {} ({}): marker {:08X} not found", station.id, station.name, station.markerFormId);
+                _stateHealth.push_back({ HealthLevel::Warning, "health.stationLost", station.name });
+            }
+        }
+    }
+
+    void Warband::SyncStations()
+    {
+        if (_needsInit) {
+            return;
+        }
+        if (_state.stations.empty() && _state.parkingMarker == 0) {
+            return;   // stations never used in this save: leave the quest alone (no parking marker either)
+        }
+        const auto model = GetModel();
+        if (!model) {
+            return;
+        }
+        std::vector<StationSync::Posting> postings;
+        int                               notPlaced = 0;
+        for (const auto& member : model->roster.members) {
+            if (member.status != Domain::MemberStatus::Active || member.isPlayer) {
+                continue;
+            }
+            const auto resolved = Domain::ResolveStation(model->roster, _state, member.id);
+            const auto* station = resolved ? Domain::FindStation(_state, resolved->station) : nullptr;
+            if (!station || !station->markerFormId) {
+                continue;
+            }
+            const auto& npcs = NpcsOf(member);
+            auto*       actor = npcs.empty() ? nullptr : StationSync::ActorOf(npcs);
+            if (!actor) {
+                ++notPlaced;   // not installed or no persistent actor
+                continue;
+            }
+            if (actor->IsDead()) {
+                continue;
+            }
+            postings.push_back({ member.id, actor, station->markerFormId });
+        }
+        const auto result = StationSync::Apply(postings);
+        _state.parkingMarker = StationSync::ParkingMarker();
+        for (const auto& id : result.skipped) {
+            logger::info("Stations: {} not posted (no actor, lost marker or no free slot)", id);
+        }
+        std::erase_if(_stateHealth, [](const HealthItem& a) { return a.key == "health.stationSlotsFull"; });
+        if (static_cast<int>(postings.size()) > StationSync::SlotCount()) {
+            _stateHealth.push_back({ HealthLevel::Warning, "health.stationSlotsFull", std::to_string(postings.size() - StationSync::SlotCount()) });
+        }
+        logger::info("Stations: {} member(s) posted, {} without actor", result.filled, notPlaced);
     }
 
     void Warband::InstallCoSave()
@@ -342,6 +500,11 @@ namespace SW::Game
         Publish(_state, true);
         InjectFactions("game loaded");
         ApplyHelloChance();
+        // v0.25 stations: the slots are saved with the game; rebuild them from the co-save state
+        StationSync::SetParkingMarker(_state.parkingMarker);
+        StationSync::ResyncSlots();
+        CheckStationMarkers();
+        SyncStations();
         Refresh();
         if (!_pendingNotice.empty()) {
             RE::SendHUDMessage::ShowHUDMessage(L10n::T(_pendingNotice), nullptr, false);
@@ -485,6 +648,12 @@ namespace SW::Game
         auto* player = RE::PlayerCharacter::GetSingleton();
         snapshot->inGame = player && player->GetParentCell();
         snapshot->today = Today();
+        if (snapshot->inGame) {
+            snapshot->playerLocation = PlayerLocationName();
+            if (auto* cell = player->GetParentCell()) {
+                snapshot->playerCell = cell->GetName() && *cell->GetName() ? cell->GetName() : cell->GetFormEditorID();
+            }
+        }
 
         // loaded actors by base form
         std::unordered_map<const RE::TESNPC*, RE::Actor*> loaded;
@@ -540,6 +709,7 @@ namespace SW::Game
                             runtime.location = location->GetName();
                         }
                         runtime.loaded = true;
+                        runtime.teammate = actor->IsPlayerTeammate();
                         runtime.inCombat = !actor->IsDead() && actor->IsInCombat();
                         if (auto* values = actor->AsActorValueOwner()) {
                             const float max = values->GetPermanentActorValue(RE::ActorValue::kHealth);
@@ -547,6 +717,12 @@ namespace SW::Game
                             runtime.health = actor->IsDead() ? 0.0f : max > 0.0f ? std::clamp(cur / max, 0.0f, 1.0f) : 1.0f;
                         }
                         break;
+                    }
+                    // v0.25 duty status: a teammate far away (or not indexed above) still counts as on duty
+                    if (!runtime.loaded && member.status == Domain::MemberStatus::Active && snapshot->inGame) {
+                        if (auto* actor = StationSync::ActorOf(it->second)) {
+                            runtime.teammate = actor->IsPlayerTeammate();
+                        }
                     }
                 }
                 snapshot->members.emplace(member.id, std::move(runtime));

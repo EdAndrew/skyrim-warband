@@ -29,6 +29,7 @@ namespace SW::Game
         bool        loaded{ false };   // a loaded actor was found (live values below are valid)
         bool        inCombat{ false };
         float       health{ 1.0f };    // current / permanent health, 0..1
+        bool        teammate{ false };  // v0.25: IsPlayerTeammate (also for unloaded actors) -> duty status
     };
 
     enum class HealthLevel { Info, Warning, Error };
@@ -46,6 +47,8 @@ namespace SW::Game
         std::vector<HealthItem>                         health;
         bool                                             inGame{ false };
         Domain::GameDate                                 today;   // game date at the last refresh (for previews on the UI thread)
+        std::string                                      playerLocation;   // v0.25: default station name / preview
+        std::string                                      playerCell;
     };
 
     // Immutable snapshot shown by the UI: preset structure composed with the save game's state.
@@ -85,6 +88,11 @@ namespace SW::Game
         void Submit(Domain::Command a_command);   // UI thread: execute on the main thread, issue the order, notify
         [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
+        // v0.25 stations (UI thread: queued to the main thread). Markers are placed / moved before the order is issued.
+        void CreateStationHere(std::string a_name);    // empty name = current location name
+        void MoveStationHere(std::string a_station);
+        void GoToStation(std::string a_station);       // teleports the Commander to the station marker
+
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
         void SetHelloChance(int a_percent);   // UI thread: write GLOB SW_HelloChance on the main thread
         void ApplyHelloChance();        // main thread: Settings::helloChance -> SW_HelloChance (globals reset on load)
@@ -98,6 +106,9 @@ namespace SW::Game
         void Publish(Domain::WarbandState a_state, bool a_hasState);   // compose and publish a new model
         [[nodiscard]] Domain::GameDate Today() const;
         void Refresh();                 // main thread
+        bool ExecuteCommand(const Domain::Command& a_command);   // main thread: execute, publish, sync, notify; false = rejected
+        void SyncStations();            // main thread: posted members -> SW_StationQuest slots
+        void CheckStationMarkers();     // main thread, after load: health warning for lost markers
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load

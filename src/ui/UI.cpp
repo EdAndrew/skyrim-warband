@@ -395,6 +395,7 @@ namespace SW::UI
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.roster"), Pages::Roster);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orders"), Pages::Orders);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
+        SKSEMenuFramework::AddSectionItem(L10n::T("menu.stations"), Pages::Stations);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
         if (Settings::Get().devTools) {
