@@ -38,6 +38,11 @@ namespace SW::Spikes
     [[nodiscard]] std::string StationStatus();
 
     // ---------------------------------------------------------------- S-13 generated records
+    // ---------------------------------------------------------------- S-31 / S-32 v0.31 probes
+    void InstallDialogueProbes();      // call after kDataLoaded when devTools is on
+    [[nodiscard]] std::string DialogueProbeText();
+    void ClearDialogueProbes();
+
     void GiveS13Book();                 // adds SWS_SpecimenBook to the player
     void SetS13Global(int a_index, float a_value);   // 0 = SWS_HelloChance, 1 = SWS_Flag
     [[nodiscard]] std::string S13Status();

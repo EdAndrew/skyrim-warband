@@ -17,6 +17,7 @@ namespace
             SW::Game::Candidates::InstallCrosshair();
             if (SW::Settings::Get().devTools) {
                 SW::Spikes::InstallCrosshairWatcher();
+                SW::Spikes::InstallDialogueProbes();   // S-31 / S-32
             }
             if (SW::Settings::Get().devTools) {
                 SW::Game::BaseFormFactions::RunSpikeInjection("data loaded");

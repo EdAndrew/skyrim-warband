@@ -318,6 +318,14 @@ namespace SW::UI
 
             ImGuiMCP::Spacing();
             RenderTranslationStatus();
+
+            ImGuiMCP::Spacing();
+            ImGuiMCP::SeparatorText("S-31 / S-32 dialogue probes");
+            ImGuiMCP::TextWrapped("%s", "Topic selection and gold transfers are logged here while Developer Tools is on. Select the existing report topic, then hire a paid follower.");
+            if (ImGuiMCP::Button("Clear probe log")) {
+                Spikes::ClearDialogueProbes();
+            }
+            ImGuiMCP::TextWrapped("%s", Spikes::DialogueProbeText().c_str());
         }
         // ------------------------------------------------------------ v0.2 spikes (S-11, S-12, S-14, S-16)
         char s12Npc[96] = "SofiaFollower.esp|0x0012C4";
