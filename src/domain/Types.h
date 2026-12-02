@@ -20,7 +20,9 @@ namespace SW::Domain
     enum class UnitKind { Command, Council, Department, Regiment, Squad, Detachment };
     enum class PostGrade : std::uint8_t { Unassigned = 0, Soldier, Officer, Squad, Department, Council, Supreme };
     enum class Role { Command, Staff, Melee, Mage, Healer, Ranged, Scout, Clerk, Storekeeper, Other };
-    enum class RankCategory { Enlisted, Nco, CompanyOfficer, FieldOfficer, General, Supreme };
+    // v0.31: five Lore categories for the nine-rank ladder. Old names (companyOfficer, fieldOfficer,
+    // general) are still accepted when reading JSON, see Names::kRankCategory.
+    enum class RankCategory { Enlisted, Nco, Officer, SeniorOfficer, Supreme };
 
     struct Member
     {

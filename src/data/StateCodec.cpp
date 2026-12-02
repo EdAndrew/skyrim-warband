@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "domain/Names.h"
+#include "domain/RankSystem.h"
 #include "domain/Stations.h"
 
 namespace SW::Data
@@ -110,6 +111,38 @@ namespace SW::Data
             return o.contains(k) && o[k].is_array() ? o[k] : empty;
         }
 
+        // ------------------------------------------------------------ v0.31: 13 -> 9 rank codes
+        // Touches grants, rank history and the rank arguments of orders. Dates and members are untouched.
+        int MigrateLoreRanks(json& a_doc)
+        {
+            int changed = 0;
+            const auto remap = [&](json& o, const char* a_key) {
+                if (!o.is_object()) return;
+                auto it = o.find(a_key);
+                if (it == o.end() || !it->is_string()) return;
+                const auto to = RankSystem::LoreRank(it->get<std::string>());
+                if (!to.empty()) { *it = std::string(to); ++changed; }
+            };
+            const auto each = [&](const char* a_array, auto&& a_fn) {
+                if (a_doc.contains(a_array) && a_doc[a_array].is_array()) {
+                    for (auto& o : a_doc[a_array]) a_fn(o);
+                }
+            };
+            each("grants", [&](json& o) { remap(o, "rank"); });
+            each("rankHistory", [&](json& o) { remap(o, "from"); remap(o, "to"); });
+            each("orders", [&](json& o) {
+                if (!o.contains("args") || !o["args"].is_array()) return;
+                for (auto& pair : o["args"]) {
+                    if (!pair.is_array() || pair.size() != 2 || !pair[0].is_string() || !pair[1].is_string()) continue;
+                    const auto key = pair[0].get<std::string>();
+                    if (key != "rank" && key != "fromRank" && key != "toRank") continue;
+                    const auto to = RankSystem::LoreRank(pair[1].get<std::string>());
+                    if (!to.empty()) { pair[1] = std::string(to); ++changed; }
+                }
+            });
+            return changed;
+        }
+
         // ------------------------------------------------------------ migrations: v(n) -> v(n+1) on the raw JSON
         bool Migrate(json& a_doc, ValidationReport& a_report)
         {
@@ -134,6 +167,12 @@ namespace SW::Data
                 }
                 version = 2;
             }
+            if (version < 4) {
+                const int changed = MigrateLoreRanks(a_doc);
+                a_doc["loreVersion"] = 1;
+                a_report.Add(Severity::Info, "C09", "co-save", std::format("ranks remapped to the nine-rank ladder ({} code(s))", changed));
+                if (version == 3) version = 4;   // 1 / 2 stay: the structure migration is decided from schema < 3
+            }
             a_doc["schema"] = version;
             return true;
         }
@@ -143,6 +182,7 @@ namespace SW::Data
     {
         json doc;
         doc["schema"] = WarbandState::kSchemaVersion;
+        doc["loreVersion"] = 1;
         doc["preset"] = { { "id", s.presetId }, { "version", s.presetVersion } };
         doc["nextOrder"] = s.nextOrder;
 
@@ -224,7 +264,8 @@ namespace SW::Data
             a_report.Add(Severity::Error, "C01", "co-save", "record is not valid JSON");
             return DecodeResult::BadJson;
         }
-        const int schema = doc.value("schema", 0);
+        const int  schema = doc.value("schema", 0);
+        const bool loreMigrated = schema < 4;   // this load remaps a 13-rank save
         if (schema > WarbandState::kSchemaVersion) {
             a_report.Add(Severity::Error, "C02", "co-save", "made by a newer version (schema " + std::to_string(schema) + ")");
             return DecodeResult::TooNew;
@@ -395,6 +436,10 @@ namespace SW::Data
         }
         if (structureMissing) {
             MigrateStructureV3(s, a_sources, a_report);
+        }
+        if (loreMigrated) {
+            const GameDate date = s.orders.empty() ? GameDate{} : s.orders.back().date;
+            s.IssueOrder(date, OrderKind::LoreMigration, {});
         }
         s.schemaVersion = WarbandState::kSchemaVersion;
         a_state = std::move(s);

@@ -17,7 +17,7 @@
 namespace SW::Data
 {
     inline constexpr std::string_view kPlanFormat = "skyrim-warband-plan";
-    inline constexpr int              kPlanVersion = 1;
+    inline constexpr int              kPlanVersion = 2;
 
     [[nodiscard]] std::optional<Domain::Plan> ParsePlan(const nlohmann::json& a_doc, Domain::ValidationReport& a_report);
     [[nodiscard]] std::optional<Domain::Plan> ReadPlan(const std::filesystem::path& a_file, Domain::ValidationReport& a_report);

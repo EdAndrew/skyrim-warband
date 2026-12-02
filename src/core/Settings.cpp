@@ -18,7 +18,6 @@ namespace SW
         }
         try {
             language = a_json.value("language", language);
-            rankScheme = a_json.value("rankScheme", rankScheme);
             debugLog = a_json.value("debugLog", debugLog);
             devTools = a_json.value("devTools", devTools);
             helloChance = std::clamp(a_json.value("helloChance", helloChance), 0, 100);
@@ -45,7 +44,7 @@ namespace SW
                 Apply(*user);
             }
         }
-        logger::info("Settings: language={}, rankScheme={}, debugLog={}, devTools={}, helloChance={}, recruitOnFollow={}", language, rankScheme, debugLog, devTools,
+        logger::info("Settings: language={}, debugLog={}, devTools={}, helloChance={}, recruitOnFollow={}", language, debugLog, devTools,
             helloChance, recruitOnFollow);
     }
 
@@ -57,7 +56,6 @@ namespace SW
         }
         const nlohmann::json json{
             { "language", language },
-            { "rankScheme", rankScheme },
             { "debugLog", debugLog },
             { "devTools", devTools },
             { "helloChance", helloChance },

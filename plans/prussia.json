@@ -1,6 +1,6 @@
 {
   "format": "skyrim-warband-plan",
-  "version": 1,
+  "version": 2,
   "id": "prussia",
   "name": {
     "en": "The Prussia",
@@ -53,7 +53,7 @@
         ],
         "identity": "SW_ID_Serana",
         "plannedPost": "staff.chief",
-        "rank": "R12",
+        "rank": "R8",
         "bio": {
           "en": "A pure-blooded vampire of Clan Volkihar. The post of Chief of Staff is being held for her.",
           "zh": "沃尔基哈氏族的纯血吸血鬼。总参谋长的位子一直为她留着。"
@@ -70,7 +70,7 @@
         ],
         "identity": "SW_ID_Recorder",
         "plannedPost": "personnel.head",
-        "rank": "R10",
+        "rank": "R7",
         "bio": {
           "en": "Keeper of the roster. Every order and every name passes through her hands.",
           "zh": "名册的守护者，每一道命令、每一个名字都经她之手。"
@@ -87,7 +87,7 @@
         ],
         "identity": "SW_ID_Aniya",
         "plannedPost": "chancery.secretary",
-        "rank": "R8",
+        "rank": "R5",
         "bio": {
           "en": "Confidential Secretary. She keeps the minutes and the Commander's schedule.",
           "zh": "机要秘书，负责会议纪要和统帅的日程。"
@@ -118,7 +118,7 @@
         "identity": "SW_ID_Sofia",
         "track": "smart",
         "plannedPost": "intel.head",
-        "rank": "R8",
+        "rank": "R5",
         "bio": {
           "en": "Talkative and endlessly curious - a born spymaster.",
           "zh": "话多又好奇——天生的情报头子。"
@@ -139,7 +139,7 @@
         ],
         "identity": "SW_ID_Onean",
         "plannedPost": "infirmary.chief",
-        "rank": "R8",
+        "rank": "R5",
         "bio": {
           "en": "Chief Healer of the warband's Infirmary.",
           "zh": "战团总医院首席治疗师。"
@@ -156,7 +156,7 @@
         ],
         "identity": "SW_ID_Ashe",
         "plannedPost": "regiment.commander",
-        "rank": "R9",
+        "rank": "R6",
         "bio": {
           "en": "Commander of the 1st Regiment. She stepped down from Personnel to return to the front line and once led the model squad.",
           "zh": "第一军团长。卸任人事部常务副部长后主动回到一线，曾任示范队队长。"
@@ -178,7 +178,7 @@
         ],
         "identity": "SW_ID_Aphrodelyn",
         "plannedPost": "regiment2.commander",
-        "rank": "R7",
+        "rank": "R4",
         "bio": {
           "en": "Dragonblood warrior who holds the flank with scale and steel; Commander of the 2nd Regiment.",
           "zh": "以鳞甲与钢铁守住侧翼的龙血战士，第二军团长。"
@@ -210,7 +210,7 @@
         ],
         "identity": "SW_ID_Auri",
         "plannedPost": "squad1.archer",
-        "rank": "R4",
+        "rank": "R2",
         "bio": {
           "en": "Bosmer archer bound by the Green Pact.",
           "zh": "恪守绿色契约的木精灵弓手。"
@@ -240,7 +240,7 @@
         ],
         "identity": "SW_ID_Lydia",
         "plannedPost": "squad2.guard",
-        "rank": "R7",
+        "rank": "R4",
         "bio": {
           "en": "The Commander's first housecarl, who now carries a shield instead of the luggage.",
           "zh": "统帅的第一位私人卫士，如今替统帅扛的不是行李，而是盾。"
@@ -287,7 +287,7 @@
         ],
         "identity": "SW_ID_Neisa",
         "plannedPost": "squad3.guard",
-        "rank": "R7",
+        "rank": "R4",
         "bio": {
           "en": "Heavy-armoured guard and leader of the Third Squad.",
           "zh": "重甲近卫，第三小队队长。"
@@ -308,7 +308,7 @@
         ],
         "identity": "SW_ID_Yuki",
         "plannedPost": "squad3.archer",
-        "rank": "R2",
+        "rank": "R1",
         "bio": {
           "en": "Archer of the Third Squad - light armour, stealth and bow - and the keeper of the warband's morale.",
           "zh": "第三小队远程弓手（轻甲、潜行、弓），也是战团的士气担当。"
@@ -370,7 +370,7 @@
         ],
         "identity": "SW_ID_Altair",
         "plannedPost": "detachment.attache",
-        "rank": "R9",
+        "rank": "R6",
         "bio": {
           "en": "Attaché to Jorrvaskr; an honorary major from an allied company.",
           "zh": "驻月瓦斯卡武官；来自友军的名誉少校。"

@@ -27,7 +27,7 @@ namespace SW::Domain
 
     // SetMode is kept only to display orders from saves made before the simplification.
     enum class OrderKind { Founding, Appoint, Transfer, Dismiss, SetMode, Enlist, Discharge, GrantRank, Promote, Demote, RevokeRank, MergePreset, Custom, Restructure, ImportPlan,
-        CreateStation, MoveStation, RenameStation, RemoveStation, SetUnitStation, SetMemberStation };   // v0.25 stations (appended after A's kinds)
+        CreateStation, MoveStation, RenameStation, RemoveStation, SetUnitStation, SetMemberStation, LoreMigration };  // v0.31 Lore migration (appended)
     enum class OrderStatus { InForce, Revoked, Draft };
     enum class ChangeKind { Initial, Appointed, Transferred, Dismissed, ModeChanged, Granted, Promoted, Demoted, Revoked };
 
@@ -105,7 +105,8 @@ namespace SW::Domain
     {
         // 2: one post per member, no appointment modes / rank types
         // 3 (v0.25): the structure (units, posts) lives in the save; members: active / not joined / left, planned posts
-        static constexpr int kSchemaVersion = 3;
+        // 4 (v0.31): nine-rank Lore ladder, rank codes inside the save are remapped on load
+        static constexpr int kSchemaVersion = 4;
 
         int                      schemaVersion{ kSchemaVersion };
         std::string              presetId;

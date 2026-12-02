@@ -92,8 +92,8 @@ TEST_CASE("Import the Prussia plan: one order, planned members not joined, no po
     CHECK(w.Extra("serana")->plannedPost == "staff.chief");
     CHECK(w.Extra("serana")->nameZh == "瑟拉娜");
     CHECK(w.Extra("valerica")->plannedPost == "admin.president");
-    CHECK(w.RankOf("serana") == "R12");
-    CHECK(w.RankOf("ashe") == "R9");
+    CHECK(w.RankOf("serana") == "R8");
+    CHECK(w.RankOf("ashe") == "R6");
     CHECK(w.RankOf("jordis").empty());
 
     // the renamed attaché post uses the generic line of its type (num 0)
@@ -169,7 +169,7 @@ TEST_CASE("Assign to an occupied post moves the holder to unassigned", "[command
     CHECK(r.Has("cmd.info.displaces"));
     CHECK(w.PostOf("yuki") == "intel.head");
     CHECK(w.PostOf("sofia").empty());
-    CHECK(w.RankOf("yuki") == "R2");
+    CHECK(w.RankOf("yuki") == "R1");
 }
 
 TEST_CASE("Assign: errors and the Commander's seat", "[commands]")
@@ -194,18 +194,18 @@ TEST_CASE("Unassign leaves the member unassigned", "[commands]")
     CHECK(w.Run(UnassignCmd{ "commander" }).Has("cmd.err.commander"));
 }
 
-TEST_CASE("Set rank: any rank up or down, remove, R13 reserved", "[commands]")
+TEST_CASE("Set rank: any rank up or down, remove, R9 reserved", "[commands]")
 {
     World w;
-    auto  up = w.Run(SetRankCmd{ "auri", "R10" });
+    auto  up = w.Run(SetRankCmd{ "auri", "R7" });
     REQUIRE(up.Ok());
     CHECK(up.kind == OrderKind::Promote);
-    auto down = w.Run(SetRankCmd{ "auri", "R2" });
+    auto down = w.Run(SetRankCmd{ "auri", "R1" });
     REQUIRE(down.Ok());
     CHECK(down.kind == OrderKind::Demote);
-    CHECK(w.RankOf("auri") == "R2");
-    CHECK(w.Run(SetRankCmd{ "auri", "R2" }).Has("cmd.err.sameRank"));
-    CHECK(w.Run(SetRankCmd{ "auri", "R13" }).Has("cmd.err.supremeOnly"));
+    CHECK(w.RankOf("auri") == "R1");
+    CHECK(w.Run(SetRankCmd{ "auri", "R1" }).Has("cmd.err.sameRank"));
+    CHECK(w.Run(SetRankCmd{ "auri", "R9" }).Has("cmd.err.supremeOnly"));
     CHECK(w.Run(SetRankCmd{ "auri", "R99" }).Has("cmd.err.unknownRank"));
     auto first = w.Run(SetRankCmd{ "toccata", "R1" });
     REQUIRE(first.Ok());
@@ -304,7 +304,7 @@ TEST_CASE("Plan import warns about unknown posts, ranks and NPCs already on the 
     b.member.id = "inigo";
     b.member.name = "Inigo";
     b.member.plannedPost = "nowhere";
-    b.rank = "R13";
+    b.rank = "R9";
     plan.members = { a, b };
     const auto r = w.Run(ImportPlanCmd{ plan });
     REQUIRE(r.Ok());

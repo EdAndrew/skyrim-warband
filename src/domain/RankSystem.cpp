@@ -1,6 +1,7 @@
 #include "domain/RankSystem.h"
 
 #include <format>
+#include <utility>
 
 namespace SW::Domain
 {
@@ -47,9 +48,40 @@ namespace SW::Domain
         return rank ? std::optional<int>(rank->level) : std::nullopt;
     }
 
-    std::string RankSystem::TitleKey(std::string_view a_code, std::string_view a_scheme)
+    std::string RankSystem::TitleKey(std::string_view a_code)
     {
-        return std::format("rank.{}.{}", a_scheme, a_code);
+        return std::format("rank.{}", a_code);
+    }
+
+    std::string_view RankSystem::LoreRank(std::string_view a_code)
+    {
+        static constexpr std::pair<std::string_view, std::string_view> kMap[] = {
+            { "R13", "R9" }, { "R12", "R8" }, { "R11", "R7" }, { "R10", "R7" },
+            { "R9", "R6" },  { "R8", "R5" },  { "R7", "R4" },  { "R6", "R3" },
+            { "R5", "R3" },  { "R4", "R2" },  { "R3", "R2" },  { "R2", "R1" },
+        };
+        for (const auto& [from, to] : kMap) {
+            if (a_code == from) return to;
+        }
+        return {};
+    }
+
+    std::string RankSystem::Badge(const RankDef& a_rank)
+    {
+        // Symbols count 1..2 within a category; Supreme is fixed. Clamped so malformed ladder
+        // data can never build a huge string (the old 13-rank offset formula underflowed here).
+        const auto count = [&](int a_base) -> std::size_t {
+            const int n = a_rank.level - a_base + 1;
+            return static_cast<std::size_t>(n < 1 ? 1 : (n > 2 ? 2 : n));
+        };
+        switch (a_rank.category) {
+        case RankCategory::Enlisted:       return std::string(count(1), '|');
+        case RankCategory::Nco:           return std::string(count(3), '^');
+        case RankCategory::Officer:       return std::string(count(5), 'o');
+        case RankCategory::SeniorOfficer: return std::string(count(7), 'O');
+        case RankCategory::Supreme:       return "***";
+        }
+        return {};
     }
 
     bool RankSystem::EtiquetteLess(const Member& a_lhs, const Member& a_rhs) const

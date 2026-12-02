@@ -49,7 +49,7 @@ TEST_CASE("Composed roster equals the preset before any change", "[state]")
     CHECK(roster.members.size() == 1);
     RankSystem ranks(roster);
     PostSystem posts(roster);
-    CHECK(ranks.RankOf("commander")->code == "R13");
+    CHECK(ranks.RankOf("commander")->code == "R9");
     CHECK(posts.ChiefOf("hq")->id == "commander");
     CHECK(posts.OwnCountOf("squad4").filled == 0);
     CHECK(posts.OwnCountOf("squad4").total == 3);
@@ -171,10 +171,12 @@ TEST_CASE("Schema 1 saves migrate: concurrent posts dropped, then schema 3 witho
     REQUIRE(state.assignments.size() == 1);   // lydia is not a member of this save: no post
     CHECK(state.assignments[0].post == "intel.head");
     CHECK(state.units.empty());               // no structure given: the preset's is used
-    CHECK(state.grants[0].rank == "R9");
-    CHECK(state.orders.size() == 2);
+    CHECK(state.grants[0].rank == "R6");
+    CHECK(report.Has("C09"));
+    CHECK(state.orders.size() == 3);          // + the Lore migration order
     CHECK(state.orders[1].kind == OrderKind::SetMode);
-    CHECK(state.nextOrder == 3);
+    CHECK(state.orders.back().kind == OrderKind::LoreMigration);
+    CHECK(state.nextOrder == 4);
 }
 
 TEST_CASE("Codec rejects broken or future data without throwing", "[codec]")
@@ -201,6 +203,6 @@ TEST_CASE("Codec tolerates unknown enum values and repairs order numbering", "[c
     CHECK(report.Has("C04"));
     CHECK(state.members[0].status == MemberStatus::Active);
     CHECK(state.members[1].status == MemberStatus::NotJoined);   // v0.2 status read as not joined
-    CHECK(state.nextOrder == 8);
+    CHECK(state.nextOrder == 9);   // + the Lore migration order
     CHECK(state.orders[0].args[0].second == "default");
 }

@@ -52,16 +52,20 @@ namespace SW::Domain::Names
         { "storekeeper", Role::Storekeeper },
         { "other", Role::Other },
     } };
-    inline constexpr Table<RankCategory, 6> kRankCategory{ {
+    // New names come first so ToName() always writes the v0.31 key. The three legacy names remain
+    // readable for old ladder.json / co-save data but are never written out again.
+    inline constexpr Table<RankCategory, 8> kRankCategory{ {
         { "enlisted", RankCategory::Enlisted },
         { "nco", RankCategory::Nco },
-        { "companyOfficer", RankCategory::CompanyOfficer },
-        { "fieldOfficer", RankCategory::FieldOfficer },
-        { "general", RankCategory::General },
+        { "officer", RankCategory::Officer },
+        { "seniorOfficer", RankCategory::SeniorOfficer },
         { "supreme", RankCategory::Supreme },
+        { "companyOfficer", RankCategory::Officer },
+        { "fieldOfficer", RankCategory::SeniorOfficer },
+        { "general", RankCategory::SeniorOfficer },
     } };
 
-    inline constexpr Table<OrderKind, 21> kOrderKind{ {
+    inline constexpr Table<OrderKind, 22> kOrderKind{ {
         { "founding", OrderKind::Founding },
         { "appoint", OrderKind::Appoint },
         { "transfer", OrderKind::Transfer },
@@ -83,6 +87,7 @@ namespace SW::Domain::Names
         { "removeStation", OrderKind::RemoveStation },
         { "setUnitStation", OrderKind::SetUnitStation },
         { "setMemberStation", OrderKind::SetMemberStation },
+        { "loreMigration", OrderKind::LoreMigration },
     } };
     inline constexpr Table<OrderStatus, 3> kOrderStatus{ {
         { "inForce", OrderStatus::InForce },

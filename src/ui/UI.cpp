@@ -36,11 +36,6 @@ namespace SW::UI
         // ------------------------------------------------------------ Settings
         std::string saveMessageKey;
 
-        std::string RankSchemeName(std::string_view a_scheme)
-        {
-            return L10n::T(std::string("rank.scheme.") + std::string(a_scheme));
-        }
-
         std::string dataMessageKey;
 
         // ------------------------------------------------------------ warband plans (docs/12 section 11.3), UI thread
@@ -153,16 +148,6 @@ namespace SW::UI
                     if (ImGuiMCP::Selectable((language.name + "##" + language.code).c_str(), settings.language == language.code)) {
                         settings.language = language.code;
                         L10n::Apply(settings.language);
-                    }
-                }
-                ImGuiMCP::EndCombo();
-            }
-
-            static constexpr std::array<std::string_view, 3> kSchemes{ "A", "B", "C" };
-            if (ImGuiMCP::BeginCombo(L10n::Label("settings.rankScheme", "rankScheme").c_str(), RankSchemeName(settings.rankScheme).c_str())) {
-                for (const auto scheme : kSchemes) {
-                    if (ImGuiMCP::Selectable((RankSchemeName(scheme) + "##" + std::string(scheme)).c_str(), settings.rankScheme == scheme)) {
-                        settings.rankScheme = scheme;
                     }
                 }
                 ImGuiMCP::EndCombo();

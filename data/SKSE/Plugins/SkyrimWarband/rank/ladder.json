@@ -23,46 +23,26 @@
     {
       "code": "R5",
       "level": 5,
-      "category": "nco"
+      "category": "officer"
     },
     {
       "code": "R6",
       "level": 6,
-      "category": "companyOfficer"
+      "category": "officer"
     },
     {
       "code": "R7",
       "level": 7,
-      "category": "companyOfficer"
+      "category": "seniorOfficer"
     },
     {
       "code": "R8",
       "level": 8,
-      "category": "companyOfficer"
+      "category": "seniorOfficer"
     },
     {
       "code": "R9",
       "level": 9,
-      "category": "fieldOfficer"
-    },
-    {
-      "code": "R10",
-      "level": 10,
-      "category": "fieldOfficer"
-    },
-    {
-      "code": "R11",
-      "level": 11,
-      "category": "fieldOfficer"
-    },
-    {
-      "code": "R12",
-      "level": 12,
-      "category": "general"
-    },
-    {
-      "code": "R13",
-      "level": 13,
       "category": "supreme"
     }
   ]

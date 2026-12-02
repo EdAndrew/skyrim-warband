@@ -137,17 +137,19 @@ TEST_CASE("Schema 2 save migrates to the generic structure and keeps everybody",
     REQUIRE(Data::Decode(sample.Text(), state, report, { &preset, &legacy }) == Data::DecodeResult::Ok);
     CHECK(report.Has("C07"));
     CHECK_FALSE(report.Has("C08"));
-    CHECK(state.schemaVersion == 3);
+    CHECK(state.schemaVersion == 4);
+    CHECK(report.Has("C09"));
     CHECK(state.units == preset.units);
     CHECK(state.posts == preset.posts);
 
     // one order, dated like the last order (the game re-dates it on load)
-    REQUIRE(state.orders.size() == 4);
-    const auto& order = state.orders.back();
+    REQUIRE(state.orders.size() == 5);
+    const auto& order = state.orders[3];   // structure migration; the last one is the Lore migration
     CHECK(order.kind == OrderKind::Restructure);
     CHECK(order.number == 4);
     CHECK(order.date == kSaved);
-    CHECK(state.nextOrder == 5);
+    CHECK(state.orders.back().kind == OrderKind::LoreMigration);
+    CHECK(state.nextOrder == 6);
     std::set<std::string> unassigned;
     for (const auto& [k, v] : order.args) {
         if (k != "unassigned") continue;
@@ -216,18 +218,19 @@ TEST_CASE("Schema 2 save migrates to the generic structure and keeps everybody",
         CHECK(roster.FindMember(lm.member.id) != nullptr);
     }
     RankSystem ranks(roster);
-    CHECK(ranks.RankOf("serana")->code == "R12");
-    CHECK(ranks.RankOf("yuki")->code == "R2");
+    CHECK(ranks.RankOf("serana")->code == "R8");
+    CHECK(ranks.RankOf("yuki")->code == "R1");
     PostSystem posts(roster);
     CHECK(posts.ChiefOf("squad1")->id == "ashe");
     CHECK(posts.ChiefOf("regiment2")->id == "aphrodelyn");
     CHECK(posts.HoldersOf("staff.chief").empty());   // Serana planned, not holding
 
-    // a migrated save re-encodes as schema 3 and decodes unchanged
+    // a migrated save re-encodes as schema 4 and decodes unchanged
     WarbandState     back;
     ValidationReport again;
     REQUIRE(Data::Decode(Data::Encode(state), back, again, { &preset, &legacy }) == Data::DecodeResult::Ok);
     CHECK_FALSE(again.Has("C07"));
+    CHECK_FALSE(again.Has("C09"));
     CHECK(back == state);
 }
 

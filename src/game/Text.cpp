@@ -173,7 +173,7 @@ namespace SW::Game::Text
         return L10n::Format("post.full", { { "post", PostName(*post) }, { "unit", UnitName(*unit) } });
     }
 
-    std::string RankTitle(const RankDef& a_rank) { return L10n::T(RankSystem::TitleKey(a_rank.code, Settings::Get().rankScheme)); }
+    std::string RankTitle(const RankDef& a_rank) { return L10n::T(RankSystem::TitleKey(a_rank.code)); }
 
     std::string RankTitle(const Model& a_model, std::string_view a_code)
     {

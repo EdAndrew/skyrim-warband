@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "domain/Names.h"
+#include "domain/RankSystem.h"
 
 namespace SW::Data
 {
@@ -225,6 +226,13 @@ namespace SW::Data
             plan.hasStaffing = true;
             if (const auto* members = ArrayOf(*it, "members")) {
                 plan.members = ParseMembers(*members, a_report);
+                if (version < 2) {
+                    // v0.31: a v1 plan carries 13-rank codes; convert them to the nine-rank ladder.
+                    for (auto& m : plan.members) {
+                        if (const auto to = RankSystem::LoreRank(m.rank); !to.empty()) m.rank = std::string(to);
+                    }
+                    a_report.Add(Severity::Info, "P06", "plan", "v1 plan: ranks converted to the nine-rank ladder");
+                }
             }
         }
         return plan;

@@ -63,7 +63,7 @@ TEST_CASE("Etiquette order: rank, time in rank, join date, id", "[ranks]")
     CHECK(list[1]->id == "b");
     CHECK(list[2]->id == "a");
     CHECK(list[3]->id == "d");  // unranked last
-    CHECK(RankSystem::TitleKey("R8", "B") == "rank.B.R8");
+    CHECK(RankSystem::TitleKey("R8") == "rank.R8");
 }
 
 TEST_CASE("The default preset is the generic structure with the Commander only", "[preset]")
@@ -76,14 +76,14 @@ TEST_CASE("The default preset is the generic structure with the Commander only",
         }
     }
     CHECK(roster.members.size() == 1);
-    CHECK(roster.ladder.size() == 13);
+    CHECK(roster.ladder.size() == 9);
     CHECK(roster.units.size() == 18);
     CHECK(roster.posts.size() == 30);
     CHECK(roster.FindUnit("dragonguard") == nullptr);
 
     RankSystem ranks(roster);
     PostSystem posts(roster);
-    CHECK(ranks.RankOf("commander")->code == "R13");
+    CHECK(ranks.RankOf("commander")->code == "R9");
     CHECK(posts.ChiefOf("hq")->id == "commander");
     CHECK(posts.ChiefOf("admin") == nullptr);
     CHECK(posts.CountOf("hq").total == 29);   // establishment (the reserve is not counted)
@@ -313,4 +313,44 @@ TEST_CASE("V13 duplicate post numbers are rejected", "[validation]")
     CHECK(report.Count(Severity::Error) == 2);
     CHECK(roster.FindPost("dept.clerk")->num == 0);
     CHECK(roster.FindPost("dept.scout")->num == 0);
+}
+TEST_CASE("v0.31: nine Lore ranks and their badges", "[ranks]")
+{
+    struct Case { int level; RankCategory category; const char* badge; };
+    constexpr Case cases[] = {
+        { 1, RankCategory::Enlisted, "|" },
+        { 2, RankCategory::Enlisted, "||" },
+        { 3, RankCategory::Nco, "^" },
+        { 4, RankCategory::Nco, "^^" },
+        { 5, RankCategory::Officer, "o" },
+        { 6, RankCategory::Officer, "oo" },
+        { 7, RankCategory::SeniorOfficer, "O" },
+        { 8, RankCategory::SeniorOfficer, "OO" },
+        { 9, RankCategory::Supreme, "***" },
+    };
+    for (const auto& c : cases) {
+        RankDef r{ .code = "R" + std::to_string(c.level), .level = c.level, .category = c.category };
+        CHECK(RankSystem::Badge(r) == c.badge);
+    }
+    // A malformed level must never build a huge string.
+    RankDef bad{ .code = "R7", .level = -100, .category = RankCategory::SeniorOfficer };
+    CHECK(RankSystem::Badge(bad) == "O");
+}
+
+TEST_CASE("v0.31: 13-rank codes map onto the nine-rank ladder", "[ranks][migration]")
+{
+    CHECK(RankSystem::LoreRank("R13") == "R9");
+    CHECK(RankSystem::LoreRank("R12") == "R8");
+    CHECK(RankSystem::LoreRank("R11") == "R7");
+    CHECK(RankSystem::LoreRank("R10") == "R7");
+    CHECK(RankSystem::LoreRank("R9") == "R6");
+    CHECK(RankSystem::LoreRank("R8") == "R5");
+    CHECK(RankSystem::LoreRank("R7") == "R4");
+    CHECK(RankSystem::LoreRank("R6") == "R3");
+    CHECK(RankSystem::LoreRank("R5") == "R3");
+    CHECK(RankSystem::LoreRank("R4") == "R2");
+    CHECK(RankSystem::LoreRank("R3") == "R2");
+    CHECK(RankSystem::LoreRank("R2") == "R1");
+    CHECK(RankSystem::LoreRank("R1").empty());
+    CHECK(RankSystem::LoreRank("R99").empty());
 }

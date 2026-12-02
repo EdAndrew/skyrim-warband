@@ -3,6 +3,7 @@
 #include "core/Settings.h"
 #include "domain/Commands.h"
 #include "domain/Names.h"
+#include "domain/RankSystem.h"
 #include "domain/Stations.h"
 #include "game/Candidates.h"
 #include "game/Items.h"
@@ -69,25 +70,6 @@ namespace SW::UI::Pages
         const char* EnumText(std::string_view a_prefix, E a_value)
         {
             return L10n::T(std::string(a_prefix) + "." + std::string(Names::ToName(a_value)));
-        }
-
-        std::string Badge(const RankDef& a_rank)
-        {
-            switch (a_rank.category) {
-            case RankCategory::Enlisted:
-                return std::string(static_cast<std::size_t>(a_rank.level), '|');
-            case RankCategory::Nco:
-                return std::string(static_cast<std::size_t>(a_rank.level - 2), '^');
-            case RankCategory::CompanyOfficer:
-                return std::string(static_cast<std::size_t>(a_rank.level - 5), 'o');
-            case RankCategory::FieldOfficer:
-                return std::string(static_cast<std::size_t>(a_rank.level - 8), 'O');
-            case RankCategory::General:
-                return "*";
-            case RankCategory::Supreme:
-                return "***";
-            }
-            return {};
         }
 
         std::string RankText(const G::Model& a_model, const Member& a_member)
@@ -488,8 +470,9 @@ namespace SW::UI::Pages
                 a_pick.clear();
                 picked = true;
             }
-            static constexpr RankCategory kOrder[] = { RankCategory::Supreme, RankCategory::General, RankCategory::FieldOfficer,
-                RankCategory::CompanyOfficer, RankCategory::Nco, RankCategory::Enlisted };
+            // v0.31: five Lore categories, highest first.
+            static constexpr RankCategory kOrder[] = { RankCategory::Supreme, RankCategory::SeniorOfficer,
+                RankCategory::Officer, RankCategory::Nco, RankCategory::Enlisted };
             for (const auto category : kOrder) {
                 if (category == RankCategory::Supreme && !a_commander) {
                     continue;
@@ -679,7 +662,7 @@ namespace SW::UI::Pages
             ImGuiMCP::ImDrawListManager::AddText(draw, ImGuiMCP::GetFont(), bigSize, at, ImGuiMCP::GetColorU32(ImGuiMCP::ImGuiCol_Text), initial.c_str());
 
             if (const auto* rank = a_model.ranks.RankOf(a_member.id)) {
-                const auto badge = Badge(*rank);
+                const auto badge = RankSystem::Badge(*rank);
                 const auto size = ImGuiMCP::CalcTextSize(badge.c_str());
                 const ImGuiMCP::ImVec2 bp{ p.x + (kPortraitSize - size.x) * 0.5f, q.y - size.y - 6.0f };
                 ImGuiMCP::ImDrawListManager::AddText(draw, bp, ImGuiMCP::GetColorU32(kMuted), badge.c_str());
@@ -775,7 +758,7 @@ namespace SW::UI::Pages
             ImGuiMCP::Spacing();
             ImGuiMCP::Text("%s", L10n::T("profile.rank"));
             if (const auto* rank = a_model.ranks.RankOf(member->id)) {
-                ImGuiMCP::BulletText("[%s]  %s  (%s)", Badge(*rank).c_str(), G::Text::RankTitle(*rank).c_str(), EnumText("rankCategory", rank->category));
+                ImGuiMCP::BulletText("[%s]  %s  (%s)", RankSystem::Badge(*rank).c_str(), G::Text::RankTitle(*rank).c_str(), EnumText("rankCategory", rank->category));
             } else {
                 ImGuiMCP::BulletText("%s", L10n::T("rank.none"));
             }

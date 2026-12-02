@@ -47,7 +47,7 @@ TEST_CASE("The Prussia plan parses: generic base, one renamed post, 25 planned m
     const auto find = [&](std::string_view a_id) { return &*std::ranges::find_if(plan->members, [&](const PlanMember& m) { return m.member.id == a_id; }); };
     CHECK(find("valerica")->member.plannedPost == "admin.president");
     CHECK(find("ashe")->member.plannedPost == "regiment.commander");
-    CHECK(find("ashe")->rank == "R9");
+    CHECK(find("ashe")->rank == "R6");
     CHECK(find("aphrodelyn")->member.forms.size() == 2);
     CHECK(find("aphrodelyn")->member.titleZh == "龙娘");
     CHECK(find("khione")->member.forms.empty());
@@ -87,7 +87,7 @@ TEST_CASE("Plan parsing reports problems and keeps the rest", "[plan]")
     CHECK(plan->members[1].member.nameZh == "乙");
     CHECK(plan->members[1].member.bioZh == "简介");
     CHECK(plan->members[1].member.identityFaction == "SW_ID_Sofia");
-    CHECK(plan->members[1].rank == "R3");
+    CHECK(plan->members[1].rank == "R2");
     CHECK(issues.Has("P02"));
     CHECK(issues.Has("P03"));
     CHECK(issues.Has("P04"));
@@ -182,7 +182,7 @@ TEST_CASE("Plan files are listed from a folder; legacy members load", "[plan]")
     const auto serana = std::ranges::find_if(legacy, [](const PlanMember& m) { return m.member.id == "serana"; });
     REQUIRE(serana != legacy.end());
     CHECK(serana->member.plannedPost == "staff.chief");
-    CHECK(serana->rank == "R12");
+    CHECK(serana->rank == "R12");  // legacy-0.2 table keeps its original 13-rank codes
     const auto yuki = std::ranges::find_if(legacy, [](const PlanMember& m) { return m.member.id == "yuki"; });
     CHECK(yuki->member.plannedPost == "intel.scout");   // v0.2 post id, mapped by the migration
 }
