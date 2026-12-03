@@ -139,6 +139,9 @@
     "INFO:SW_HelloTopic:hello.soldier": "0x0008B4",
     "SW_NotJoinedTopic": "0x0008B5",
     "SW_NotJoinedBranch": "0x0008B6",
-    "INFO:SW_NotJoinedTopic:notJoined.serana": "0x0008B7"
+    "INFO:SW_NotJoinedTopic:notJoined.serana": "0x0008B7",
+    "SW_JoinTopic": "0x000A00",
+    "SW_JoinBranch": "0x000A01",
+    "INFO:SW_JoinTopic:join.accept": "0x000A02"
   }
 }

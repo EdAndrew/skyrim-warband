@@ -2238,6 +2238,42 @@
           ]
         }
       ]
+    },
+    {
+      "edid": "SW_JoinTopic",
+      "id": "0xA00",
+      "quest": "SW_DialogueQuest",
+      "branch": {
+        "edid": "SW_JoinBranch",
+        "id": "0xA01"
+      },
+      "prompt": {
+        "en": "[Warband] Join my warband?",
+        "zh": "【战团】加入我的战团？"
+      },
+      "firstInfoId": "0xA02",
+      "priority": 50,
+      "responses": [
+        {
+          "key": "join.accept",
+          "id": "0xA02",
+          "text": {
+            "en": "I'm with you. Put me where you need me.",
+            "zh": "成，我跟你干。把我编在哪儿？"
+          },
+          "conditions": [
+            {
+              "func": "GetPlayerTeammate",
+              "value": 1
+            },
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 0
+            }
+          ]
+        }
+      ]
     }
   ],
   "packages": [
