@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.31.0 - 2026-12-04
+
+Narrative enlistment and the warband's own names. First release of the narrative theme.
+
+### Added
+- **Enlistment in conversation**: a follower who is not yet in the warband gets the topic "[Warband] Join my warband?". Choosing it enlists her (a numbered order, an on-screen notice, and she takes up her planned post). The topic is only offered to people who are following you; dogs, horses and summons never see it.
+- **Fee refund**: a member who is charged again to follow you (paid mercenaries such as Jenassa, once the vanilla grace period after a dismissal has passed) gets the fee back, with a notice. Purchases, meals and training are never refunded; discharged NPCs pay the normal price. Setting: "Refund members' re-hire fees" (on by default).
+- **Advanced mode** (Settings, off by default): shows the Candidates page with one-click enlistment, as a cheat tool. Takes effect at once, no restart.
+- Orders now say how a member came in: "joins the warband at the Captain's invitation" or "is enlisted through Advanced mode".
+- New members enlisted in conversation get their English name (base-game NPCs) and an ASCII id; the in-game name is used for the Chinese interface.
+
+### Changed
+- **The warband has its own names** (Skyrim Warband, not the Prussia): Headquarters, the Stewardry, the War Room, the Office of Personnel, the Chancery, the Commissary, the Intelligence Office, the Infirmary; 1st and 2nd Company; posts Captain, Steward, Master of Plans, Personnel / Commissary / Intelligence Officer, Chief Healer, Company Commander, Shieldguard, Ranged, Battlemage. Dialogue, the regulations book and all interface texts follow. Unit, post and rank ids are unchanged.
+- **Nine ranks instead of thirteen**: Guard, Senior Guard, Guard Captain, Warden, Centurion, Commander, Marshal, Lieutenant, Captain, in five categories (Enlisted, NCO, Officer, Senior officer, Supreme). The three rank title schemes (modern / Legion / Prussian) are gone; there is one set of titles.
+- Greetings by rank tier use the new ladder (ranks 1-4, 5-6, 7-9).
+- Enlisting is no longer a button on profiles or the planned-members list: invite her in conversation, or use Advanced mode.
+
+### Removed
+- "Enlist planned members when they follow you" and its background check (it contradicted "the member has to agree").
+- The v0.2 technical spike page and its code.
+
+### Upgrading from 0.2.0
+- **Saves are upgraded when loaded and cannot be read by 0.2.0 afterwards.** Keep a backup of your saves before installing. On the first load every rank is converted to the nine-rank ladder (dates are kept), unit and post names follow the new names, and one order records the change.
+- Rank conversion: 13 -> 9, 12 -> 8, 11 and 10 -> 7, 9 -> 6, 8 -> 5, 7 -> 4, 6 and 5 -> 3, 4 and 3 -> 2, 2 and 1 -> 1.
+- Warband plan files: format 2. Version 1 files still import and their ranks are converted. `plans/prussia.json` is updated.
+- The Chinese translation mod must be updated to 0.31.0 together with the main mod.
+- Setting `rankScheme` and `recruitOnFollow` are ignored; new settings `advancedMode` and `feeWaiver`.
+
 ## 0.2.0 - 2026-12-01
 
 Personnel and ranks become dynamic. Released on GitHub only.

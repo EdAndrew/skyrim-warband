@@ -1,32 +1,34 @@
 # Skyrim Warband
 
-An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises your followers into a **warband** - the *Prussia* - with units, posts, ranks, numbered orders and in-character dialogue.
+An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises your followers into a **warband** - the *Skyrim Warband* - with units, posts, ranks, numbered orders and in-character dialogue.
 
-> Status: **v0.2.0** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, follower candidates and warband dialogue. Released on GitHub only for now.
+> Status: **v0.31.0** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, enlistment by invitation in conversation, and warband dialogue. Released on GitHub only for now.
+>
+> **Upgrading from 0.2.0:** saves are converted when loaded (thirteen ranks become nine) and cannot be read by 0.2.0 afterwards - back them up first. See the changelog.
 
 ## Features
 
 - **Organisation chart** (F1 > Skyrim Warband): units, posts, holders, vacancies and an "Unassigned" list. Only members who have joined appear in it.
 - **Roster**: sortable by rank (etiquette order), unit and name; searchable.
 - **Profiles**: post, rank with badge, status, location, live health and combat state for nearby members, portrait (or placeholder), post and rank history.
-- **Personnel and ranks in game**: assign / transfer, leave post, enlist, discharge, set any rank. Every change is a **numbered order** with a confirmation dialogue and an on-screen notification; all orders are listed on the **Orders** page.
+- **Personnel and ranks in game**: assign / transfer, leave post, discharge, set any of the nine ranks. Every change is a **numbered order** with a confirmation dialogue and an on-screen notification; all orders are listed on the **Orders** page.
 - **Saved per save game** (SKSE co-save). The default preset is the starting point of every save.
-- **Candidates**: followers and NPCs added by mods (or all named NPCs) with English search and the NPC under your crosshair - enlist anyone with one click.
+- **Enlistment in conversation**: make an NPC your follower the usual way (hire, or ask her to follow), then choose "[Warband] Join my warband?". She has to agree; there is no enlist button. A member who is charged again to follow you gets the fee refunded (Settings).
+- **Advanced mode** (Settings, off by default): shows the **Candidates** page - followers and NPCs added by mods, with English search and the NPC under your crosshair - for one-click enlistment, as a cheat tool.
 - **Dialogue**: "[Warband] Report your post." - a post introduction for the member's current post, followed by her personal line. Optional unvoiced greetings by rank (off by default).
-- **Regulations of the Prussia**: an in-world book, available from the Orders page.
+- **Regulations of the Skyrim Warband**: an in-world book, available from the Orders page.
 - **Localisation**: English base; Simplified Chinese as a separate translation mod, with a completeness check.
 
-The default preset is a blank warband on the **generic structure** (High Command; Administrative Council with General Staff, Personnel, Chancery, Quartermaster, Intelligence and Infirmary; 1st and 2nd Regiment with three 3-member squads each - guard and squad leader, archer, battle mage; Allied Detachment; Reserve) with the Commander as its only member. Recruit followers from the Candidates page, or import a warband plan.
+The default preset is a blank warband on the **generic structure** (Headquarters; the Stewardry with the War Room, the Office of Personnel, the Chancery, the Commissary, the Intelligence Office and the Infirmary; 1st and 2nd Company with three 3-member squads each - shieldguard and squad leader, ranged, battlemage; Allied Detachment; Reserve) with the Captain as its only member. Invite followers in conversation, or import a warband plan.
 
 ## Warband plans
 
-A plan file (JSON, format `skyrim-warband-plan`) can change the structure and add **planned members**: who they are (NPC forms, names and biographies in English and Chinese), the post planned for them and their initial rank. Planned members have not joined yet: they are listed on the Candidates page and take up their planned post when they are enlisted (if it is vacant). Members already in the warband are never changed by an import.
+A plan file (JSON, format `skyrim-warband-plan`) can change the structure and add **planned members**: who they are (NPC forms, names and biographies in English and Chinese), the post planned for them and their initial rank. Planned members have not joined yet: they take up their planned post when they join in conversation (if it is vacant). Members already in the warband are never changed by an import.
 
 1. Copy the plan file into `Documents/My Games/Skyrim Special Edition/SKSE/SkyrimWarband/plans/` (create the folder).
 2. In game: F1 > Skyrim Warband > Settings > "Import a warband plan", choose the file, Import. The import is recorded as one numbered order.
-3. Optional: Settings > "Enlist planned members when they follow you" enlists a planned member as soon as she becomes your follower.
 
-`plans/prussia.json` in this repository is the author's own warband (*the Prussia*: 25 followers from various mods). Members whose mods are not installed are shown as "Not installed" and do nothing else. Saves made with v0.2 are migrated to the generic structure when they are loaded (one order lists the members who lost a removed post); import the Prussia plan afterwards to plan the others again.
+`plans/prussia.json` in this repository is the author's own warband (25 followers from various mods; the author calls it *the Prussia*). Members whose mods are not installed are shown as "Not installed" and do nothing else. Saves made with v0.2 are migrated when they are loaded: the structure becomes the generic one (one order lists the members who lost a removed post), ranks are converted to the nine-rank ladder; import the plan afterwards to plan the others again.
 
 ## Requirements
 
@@ -40,8 +42,8 @@ A plan file (JSON, format `skyrim-warband-plan`) can change the structure and ad
 
 ## Installation (Mod Organizer 2)
 
-1. Install SkyrimWarband-0.2.0.zip with "Install a new mod from an archive".
-2. For Chinese: also install SkyrimWarband-zh-CN-0.2.0.zip and place it **below** the main mod (higher priority). Set EnableChinese = true in SKSEMenuFramework.ini.
+1. Install SkyrimWarband-0.31.0.zip with "Install a new mod from an archive".
+2. For Chinese: also install SkyrimWarband-zh-CN-0.31.0.zip and place it **below** the main mod (higher priority). Set EnableChinese = true in SKSEMenuFramework.ini.
 3. Enable SkyrimWarband.esp (ESL-flagged, needs only Skyrim.esm).
 4. In game, press F1 and open "Skyrim Warband".
 
