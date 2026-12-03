@@ -18,6 +18,30 @@ namespace SW::UI
 {
     namespace
     {
+        // v0.31: the Candidates page is a cheat tool, hidden unless Advanced mode is on.
+        // The menu framework supports adding/removing entries at runtime, so the setting takes
+        // effect immediately - no restart needed.
+        bool candidatesRegistered{ false };
+
+        void SyncCandidatesPage()
+        {
+            const bool want = Settings::Get().advancedMode;
+            if (want == candidatesRegistered) {
+                return;
+            }
+            const std::string section = L10n::T("menu.section");
+            SKSEMenuFramework::SetSection(section);
+            if (want) {
+                SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
+                logger::info("Candidates page registered (advanced mode on)");
+            } else {
+                const std::string path = section + "/" + L10n::T("menu.candidates");
+                const bool ok = SKSEMenuFramework::DeleteSection(path);
+                logger::info("Candidates page removed (advanced mode off): {}", ok);
+            }
+            candidatesRegistered = want;
+        }
+
         // ------------------------------------------------------------ Overview
         void __stdcall RenderOverview()
         {
@@ -174,6 +198,7 @@ namespace SW::UI
 
             if (ImGuiMCP::Checkbox(L10n::Label("settings.advancedMode", "advancedMode").c_str(), &settings.advancedMode)) {
                 saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
+                SyncCandidatesPage();   // takes effect at once, no restart
             }
             ImGuiMCP::TextDisabled("%s", L10n::T("settings.advancedMode.help"));
 
@@ -512,9 +537,7 @@ namespace SW::UI
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orgTree"), Pages::OrgTree);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.roster"), Pages::Roster);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orders"), Pages::Orders);
-        if (Settings::Get().advancedMode) {   // v0.31: hidden by default, registered at startup
-            SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
-        }
+        SyncCandidatesPage();   // v0.31: registers the Candidates page when advanced mode is on
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.stations"), Pages::Stations);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);

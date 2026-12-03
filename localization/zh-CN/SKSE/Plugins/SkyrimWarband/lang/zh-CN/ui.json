@@ -16,7 +16,7 @@
   "settings.debugLog": "详细日志",
   "notify.feeWaived": "自己人，内部调动不花钱：退还 {gold} 金币（{member}）。",
   "settings.advancedMode": "高级模式",
-  "settings.advancedMode.help": "开启后显示候选人页（可一键入团，作弊工具）。改后需重启游戏。",
+  "settings.advancedMode.help": "开启后立即显示候选人页（可一键入团，作弊工具）；关闭后立即隐藏，无需重启。",
   "settings.feeWaiver": "报销在团成员的重新雇佣费",
   "settings.feeWaiver.help": "在团成员重新跟随被收取雇佣费时，战团把这笔钱退回；已出团者按行价付费。",
   "cand.joinHint": "如要让她入团：先让她成为你的随从，再在对话里邀请。",

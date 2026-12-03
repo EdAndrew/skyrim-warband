@@ -16,7 +16,7 @@
   "settings.debugLog": "Verbose logging",
   "notify.feeWaived": "One of our own: refunded {gold} gold ({member}).",
   "settings.advancedMode": "Advanced mode",
-  "settings.advancedMode.help": "Shows the Candidates page (one-click enlist, a cheat tool). Restart the game after changing this.",
+  "settings.advancedMode.help": "Shows the Candidates page (one-click enlist, a cheat tool) immediately; turn it off to hide it again. No restart needed.",
   "settings.feeWaiver": "Refund members' re-hire fees",
   "settings.feeWaiver.help": "When a member is charged to follow again, the warband refunds it; discharged NPCs pay the normal price.",
   "cand.joinHint": "To enlist her: make her your follower first, then invite her in dialogue.",
