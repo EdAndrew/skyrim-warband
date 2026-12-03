@@ -3,5 +3,5 @@
   "name": "Generic warband",
   "version": "0.25.0",
   "author": "EdAndrew",
-  "description": "Public default: the generic structure (High Command, Administrative Council with six offices, two regiments of three squads, Allied Detachment, Reserve) and the Commander only. Members and their planned posts come from plan files (plans/*.json)."
+  "description": "Public default: the generic structure (Headquarters, The Stewardry with six offices, two companies of three squads, Allied Detachment, Reserve) and the Captain only. Members and their planned posts come from plan files (plans/*.json)."
 }

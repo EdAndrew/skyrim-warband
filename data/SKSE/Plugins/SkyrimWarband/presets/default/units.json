@@ -2,70 +2,70 @@
   "units": [
     {
       "id": "hq",
-      "name": "High Command",
+      "name": "Headquarters",
       "kind": "command",
       "parent": "",
       "order": 0
     },
     {
       "id": "admin",
-      "name": "Administrative Council",
+      "name": "The Stewardry",
       "kind": "council",
       "parent": "hq",
       "order": 1
     },
     {
       "id": "staff",
-      "name": "General Staff",
+      "name": "The War Room",
       "kind": "department",
       "parent": "admin",
       "order": 1
     },
     {
       "id": "personnel",
-      "name": "Personnel Office",
+      "name": "The Office of Personnel",
       "kind": "department",
       "parent": "admin",
       "order": 2
     },
     {
       "id": "chancery",
-      "name": "Chancery",
+      "name": "The Chancery",
       "kind": "department",
       "parent": "admin",
       "order": 3
     },
     {
       "id": "logistics",
-      "name": "Quartermaster Office",
+      "name": "The Commissary",
       "kind": "department",
       "parent": "admin",
       "order": 4
     },
     {
       "id": "intel",
-      "name": "Intelligence Office",
+      "name": "The Intelligence Office",
       "kind": "department",
       "parent": "admin",
       "order": 5
     },
     {
       "id": "infirmary",
-      "name": "Infirmary",
+      "name": "The Infirmary",
       "kind": "department",
       "parent": "admin",
       "order": 6
     },
     {
       "id": "regiment",
-      "name": "1st Regiment",
+      "name": "1st Company",
       "kind": "regiment",
       "parent": "hq",
       "order": 2
     },
     {
       "id": "regiment2",
-      "name": "2nd Regiment",
+      "name": "2nd Company",
       "kind": "regiment",
       "parent": "hq",
       "order": 3

@@ -15,7 +15,7 @@ namespace SW::Game::Text
     [[nodiscard]] std::string MemberName(const Model& a_model, std::string_view a_id);
     [[nodiscard]] std::string UnitName(const Domain::Unit& a_unit);
     [[nodiscard]] std::string PostName(const Domain::Post& a_post);
-    [[nodiscard]] std::string PostFullName(const Model& a_model, std::string_view a_post);  // "Director, Intelligence Office" / "军情部部长"
+    [[nodiscard]] std::string PostFullName(const Model& a_model, std::string_view a_post);  // "Director, Intelligence Office" / "情报官"
     [[nodiscard]] std::string RankTitle(const Domain::RankDef& a_rank);
     [[nodiscard]] std::string RankTitle(const Model& a_model, std::string_view a_code);
 

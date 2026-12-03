@@ -2,10 +2,10 @@
   "members": [
     {
       "id": "commander",
-      "name": "The Commander",
+      "name": "The Captain",
       "isPlayer": true,
       "status": "active",
-      "bio": "Founder and Supreme Commander of the warband."
+      "bio": "Founder and Captain of the warband."
     }
   ]
 }

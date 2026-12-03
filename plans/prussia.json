@@ -38,8 +38,8 @@
         "nexusId": 33733,
         "plannedPost": "admin.president",
         "bio": {
-          "en": "Serana's mother and an ancient Volkihar scholar. The most senior of the warband, she presides over the Administrative Council.",
-          "zh": "瑟拉娜的母亲，沃尔基哈的古老学者。战团中资历最深，主持行政院。"
+          "en": "Serana's mother and an ancient Volkihar scholar. The most senior of the warband, she presides over the The Stewardry.",
+          "zh": "瑟拉娜的母亲，沃尔基哈的古老学者。战团中资历最深，主持总务处。"
         }
       },
       {
@@ -56,7 +56,7 @@
         "rank": "R8",
         "bio": {
           "en": "A pure-blooded vampire of Clan Volkihar. The post of Chief of Staff is being held for her.",
-          "zh": "沃尔基哈氏族的纯血吸血鬼。总参谋长的位子一直为她留着。"
+          "zh": "沃尔基哈氏族的纯血吸血鬼。作战官的位子一直为她留着。"
         }
       },
       {
@@ -89,8 +89,8 @@
         "plannedPost": "chancery.secretary",
         "rank": "R5",
         "bio": {
-          "en": "Confidential Secretary. She keeps the minutes and the Commander's schedule.",
-          "zh": "机要秘书，负责会议纪要和统帅的日程。"
+          "en": "Confidential Secretary. She keeps the minutes and the Captain's schedule.",
+          "zh": "机要秘书，负责会议纪要和团长的日程。"
         }
       },
       {
@@ -103,7 +103,7 @@
         "plannedPost": "logistics.head",
         "bio": {
           "en": "Candidate for Director of the Quartermaster Office.",
-          "zh": "后勤部部长候选人。"
+          "zh": "后勤官候选人。"
         }
       },
       {
@@ -142,7 +142,7 @@
         "rank": "R5",
         "bio": {
           "en": "Chief Healer of the warband's Infirmary.",
-          "zh": "战团总医院首席治疗师。"
+          "zh": "医务处首席治疗者。"
         }
       },
       {
@@ -158,8 +158,8 @@
         "plannedPost": "regiment.commander",
         "rank": "R6",
         "bio": {
-          "en": "Commander of the 1st Regiment. She stepped down from Personnel to return to the front line and once led the model squad.",
-          "zh": "第一军团长。卸任人事部常务副部长后主动回到一线，曾任示范队队长。"
+          "en": "Company Commander of the 1st Company. She stepped down from Personnel to return to the front line and once led the model squad.",
+          "zh": "第一大队长。卸任人事处常务副部长后主动回到一线，曾任示范队队长。"
         }
       },
       {
@@ -180,8 +180,8 @@
         "plannedPost": "regiment2.commander",
         "rank": "R4",
         "bio": {
-          "en": "Dragonblood warrior who holds the flank with scale and steel; Commander of the 2nd Regiment.",
-          "zh": "以鳞甲与钢铁守住侧翼的龙血战士，第二军团长。"
+          "en": "Dragonblood warrior who holds the flank with scale and steel; Company Commander of the 2nd Company.",
+          "zh": "以鳞甲与钢铁守住侧翼的龙血战士，第二大队长。"
         }
       },
       {
@@ -242,8 +242,8 @@
         "plannedPost": "squad2.guard",
         "rank": "R4",
         "bio": {
-          "en": "The Commander's first housecarl, who now carries a shield instead of the luggage.",
-          "zh": "统帅的第一位私人卫士，如今替统帅扛的不是行李，而是盾。"
+          "en": "The Captain's first housecarl, who now carries a shield instead of the luggage.",
+          "zh": "团长的第一位私人卫士，如今替团长扛的不是行李，而是盾。"
         }
       },
       {
@@ -402,7 +402,7 @@
         "plannedPost": "reserve.reservist",
         "bio": {
           "en": "Reservist; once a candidate for quartermaster clerk.",
-          "zh": "预备役队员，原为后勤部文书候选人。"
+          "zh": "预备役队员，原为后勤处文书候选人。"
         }
       },
       {
@@ -415,7 +415,7 @@
         "plannedPost": "reserve.reservist",
         "bio": {
           "en": "Reservist; once a candidate for storekeeper.",
-          "zh": "预备役队员，原为后勤部仓储候选人。"
+          "zh": "预备役队员，原为后勤处仓储候选人。"
         }
       }
     ]

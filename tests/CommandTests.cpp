@@ -13,7 +13,7 @@ namespace
 {
     const GameDate kDay{ 100.0f, 201, 7, 17 };
 
-    // Public default preset (the Commander only) + the Prussia plan imported (Order No. 2): 25 planned members.
+    // Public default preset (the Captain only) + the Prussia plan imported (Order No. 2): 25 planned members.
     struct World
     {
         Roster       preset;
@@ -87,7 +87,7 @@ TEST_CASE("Import the Prussia plan: one order, planned members not joined, no po
     CHECK(Arg(r, "unassigned").empty());
     CHECK(w.state.orders.size() == 2);
     CHECK(w.state.extraMembers.size() == 24);
-    CHECK(w.state.assignments.size() == 1);   // the Commander's post only
+    CHECK(w.state.assignments.size() == 1);   // the Captain's post only
     CHECK(w.state.FindMember("serana")->status == MemberStatus::NotJoined);
     CHECK(w.Extra("serana")->plannedPost == "staff.chief");
     CHECK(w.Extra("serana")->nameZh == "瑟拉娜");
@@ -172,7 +172,7 @@ TEST_CASE("Assign to an occupied post moves the holder to unassigned", "[command
     CHECK(w.RankOf("yuki") == "R1");
 }
 
-TEST_CASE("Assign: errors and the Commander's seat", "[commands]")
+TEST_CASE("Assign: errors and the Captain's seat", "[commands]")
 {
     World w;
     w.Enlist({ "sofia" });
