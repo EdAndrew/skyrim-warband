@@ -1,6 +1,7 @@
 #include "core/Settings.h"
 #include "game/BaseFormFactions.h"
 #include "game/Candidates.h"
+#include "game/DialogueWatch.h"
 #include "game/Spikes.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -14,6 +15,7 @@ namespace
         case SKSE::MessagingInterface::kDataLoaded:
             logger::info("Game data loaded");
             SW::Game::Warband::Get().OnDataLoaded();
+            SW::Game::DialogueWatch::Install();   // v0.31: "join my warband" topic -> EnlistCmd
             SW::Game::Candidates::InstallCrosshair();
             if (SW::Settings::Get().devTools) {
                 SW::Spikes::InstallCrosshairWatcher();
