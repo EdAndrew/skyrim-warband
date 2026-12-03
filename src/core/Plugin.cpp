@@ -2,6 +2,7 @@
 #include "game/BaseFormFactions.h"
 #include "game/Candidates.h"
 #include "game/DialogueWatch.h"
+#include "game/FeeWaiver.h"
 #include "game/Spikes.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -16,6 +17,7 @@ namespace
             logger::info("Game data loaded");
             SW::Game::Warband::Get().OnDataLoaded();
             SW::Game::DialogueWatch::Install();   // v0.31: "join my warband" topic -> EnlistCmd
+            SW::Game::FeeWaiver::Install();       // v0.31: refund a member's re-hire fee
             SW::Game::Candidates::InstallCrosshair();
             if (SW::Settings::Get().devTools) {
                 SW::Spikes::InstallCrosshairWatcher();

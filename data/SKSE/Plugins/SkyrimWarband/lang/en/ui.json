@@ -14,6 +14,7 @@
   "settings.language": "Interface language",
   "settings.language.auto": "Auto (follow the game: {game})",
   "settings.debugLog": "Verbose logging",
+  "notify.feeWaived": "One of our own: refunded {gold} gold ({member}).",
   "settings.advancedMode": "Advanced mode",
   "settings.advancedMode.help": "Shows the Candidates page (one-click enlist, a cheat tool). Restart the game after changing this.",
   "settings.feeWaiver": "Refund members' re-hire fees",

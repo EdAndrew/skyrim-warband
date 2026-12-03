@@ -2104,13 +2104,13 @@
         }
       ]
     },
-    {
+        {
       "edid": "SW_HelloTopic",
       "id": "0x8B1",
       "kind": "hello",
       "quest": "SW_DialogueQuest",
       "firstInfoId": "0x8B2",
-      "_comment": "Greetings by rank tier (SW_Rank = rank level - 1). Off by default: SW_HelloChance = 0, set from the Settings page.",
+      "_comment": "Greetings by rank tier (SW_Rank = rank level - 1). v0.31 nine-rank ladder: 0-3 / 4-5 / 6-8. Off by default: SW_HelloChance = 0.",
       "responses": [
         {
           "key": "hello.senior",
@@ -2131,7 +2131,7 @@
               "func": "GetFactionRank",
               "form": "SW_Rank",
               "op": ">=",
-              "value": 8
+              "value": 6
             },
             {
               "func": "GetRandomPercent",
@@ -2159,13 +2159,13 @@
               "func": "GetFactionRank",
               "form": "SW_Rank",
               "op": ">=",
-              "value": 5
+              "value": 4
             },
             {
               "func": "GetFactionRank",
               "form": "SW_Rank",
               "op": "<=",
-              "value": 7
+              "value": 5
             },
             {
               "func": "GetRandomPercent",
@@ -2193,7 +2193,7 @@
               "func": "GetFactionRank",
               "form": "SW_Rank",
               "op": "<=",
-              "value": 4
+              "value": 3
             },
             {
               "func": "GetRandomPercent",

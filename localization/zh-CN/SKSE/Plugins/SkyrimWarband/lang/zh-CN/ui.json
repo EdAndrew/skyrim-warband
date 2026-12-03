@@ -14,6 +14,7 @@
   "settings.language": "界面语言",
   "settings.language.auto": "自动（跟随游戏：{game}）",
   "settings.debugLog": "详细日志",
+  "notify.feeWaived": "自己人，内部调动不花钱：退还 {gold} 金币（{member}）。",
   "settings.advancedMode": "高级模式",
   "settings.advancedMode.help": "开启后显示候选人页（可一键入团，作弊工具）。改后需重启游戏。",
   "settings.feeWaiver": "报销在团成员的重新雇佣费",
