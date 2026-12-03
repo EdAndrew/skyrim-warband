@@ -381,7 +381,6 @@ namespace SW::Game
         _needsInit = true;
         _stateHealth.clear();
         _migrationOrder = 0;
-        _autoEnlisted.clear();
     }
 
     void Warband::OnSave(SKSE::SerializationInterface* a_intfc)
@@ -548,23 +547,6 @@ namespace SW::Game
         InjectFactions("data loaded");
         ApplyHelloChance();
         Refresh();
-        StartRecruitWatch();
-    }
-
-    void Warband::StartRecruitWatch()
-    {
-        if (_recruitWatch.exchange(true)) {
-            return;
-        }
-        std::thread([this]() {
-            for (;;) {
-                std::this_thread::sleep_for(std::chrono::seconds(3));
-                if (Settings::Get().recruitOnFollow) {
-                    SKSE::GetTaskInterface()->AddTask([this]() { CheckRecruits(); });
-                }
-            }
-        }).detach();
-        logger::info("Recruit-on-follow watch started (setting: {})", Settings::Get().recruitOnFollow);
     }
 
     void Warband::OnStationExemptChanged()
@@ -577,66 +559,6 @@ namespace SW::Game
     {
         const auto& list = Settings::Get().stationExempt;
         return std::ranges::find(list, a_member) != list.end();
-    }
-
-    void Warband::CheckRecruits()
-    {
-        if (_needsInit || !Settings::Get().recruitOnFollow) {
-            return;
-        }
-        const auto model = GetModel();
-        auto*      player = RE::PlayerCharacter::GetSingleton();
-        if (!model || !model->hasState || !player || !player->GetParentCell()) {
-            return;
-        }
-        std::vector<const Domain::Member*> planned;
-        for (const auto& m : model->roster.members) {
-            if (m.status == Domain::MemberStatus::NotJoined && !m.plannedPost.empty() && !m.forms.empty() && !_autoEnlisted.contains(m.id)) {
-                planned.push_back(&m);
-            }
-        }
-        if (planned.empty()) {
-            return;
-        }
-        // bases (and template chain) of every loaded teammate
-        std::unordered_set<const RE::TESNPC*> teammates;
-        if (auto* lists = RE::ProcessLists::GetSingleton()) {
-            lists->ForEachHighActor([&](RE::Actor* a_actor) {
-                if (!a_actor || a_actor->IsDead() || !a_actor->IsPlayerTeammate()) {
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                auto add = [&](const RE::TESForm* a_form) {
-                    if (const auto* npc = a_form ? a_form->As<RE::TESNPC>() : nullptr) {
-                        teammates.insert(npc);
-                    }
-                };
-                auto* base = a_actor->GetActorBase();
-                add(base);
-                add(a_actor->GetBaseObject());
-                if (base) {
-                    add(base->faceNPC);
-                    add(base->GetRootFaceNPC());
-                    const RE::TESForm* t = base->baseTemplateForm;
-                    for (int depth = 0; t && depth < 8; ++depth) {
-                        add(t);
-                        const auto* npc = t->As<RE::TESNPC>();
-                        t = npc ? npc->baseTemplateForm : nullptr;
-                    }
-                }
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
-        if (teammates.empty()) {
-            return;
-        }
-        for (const auto* member : planned) {
-            const auto& npcs = NpcsOf(*member);
-            if (std::ranges::any_of(npcs, [&](RE::TESNPC* a_npc) { return teammates.contains(a_npc); })) {
-                _autoEnlisted.insert(member->id);
-                logger::info("Recruit on follow: {} follows the Commander - enlisting", member->id);
-                Submit(Domain::EnlistCmd{ member->id });
-            }
-        }
     }
 
     void Warband::OnGameLoaded()

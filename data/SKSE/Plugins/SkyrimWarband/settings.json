@@ -3,5 +3,6 @@
   "debugLog": false,
   "devTools": false,
   "helloChance": 0,
-  "recruitOnFollow": false
+  "advancedMode": false,
+  "feeWaiver": true
 }

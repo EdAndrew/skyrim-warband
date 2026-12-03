@@ -21,7 +21,8 @@ namespace SW
             debugLog = a_json.value("debugLog", debugLog);
             devTools = a_json.value("devTools", devTools);
             helloChance = std::clamp(a_json.value("helloChance", helloChance), 0, 100);
-            recruitOnFollow = a_json.value("recruitOnFollow", recruitOnFollow);
+            advancedMode = a_json.value("advancedMode", advancedMode);
+            feeWaiver = a_json.value("feeWaiver", feeWaiver);
             moveDistantMembers = a_json.value("moveDistantMembers", moveDistantMembers);
             if (a_json.contains("stationExempt") && a_json["stationExempt"].is_array()) {
                 stationExempt.clear();
@@ -44,8 +45,8 @@ namespace SW
                 Apply(*user);
             }
         }
-        logger::info("Settings: language={}, debugLog={}, devTools={}, helloChance={}, recruitOnFollow={}", language, debugLog, devTools,
-            helloChance, recruitOnFollow);
+        logger::info("Settings: language={}, debugLog={}, devTools={}, helloChance={}, advancedMode={}, feeWaiver={}", language, debugLog,
+            devTools, helloChance, advancedMode, feeWaiver);
     }
 
     bool Settings::Save() const
@@ -59,7 +60,8 @@ namespace SW
             { "debugLog", debugLog },
             { "devTools", devTools },
             { "helloChance", helloChance },
-            { "recruitOnFollow", recruitOnFollow },
+            { "advancedMode", advancedMode },
+            { "feeWaiver", feeWaiver },
             { "moveDistantMembers", moveDistantMembers },
             { "stationExempt", stationExempt }
         };

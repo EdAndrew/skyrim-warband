@@ -102,7 +102,6 @@ namespace SW::Game
         void GoToStation(std::string a_station);       // teleports the Commander to the station marker
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
-        void StartRecruitWatch();       // once: every few seconds, enlist planned members who follow the player (setting recruitOnFollow)
         void SetHelloChance(int a_percent);   // UI thread: write GLOB SW_HelloChance on the main thread
         void ApplyHelloChance();        // main thread: Settings::helloChance -> SW_HelloChance (globals reset on load)
 
@@ -120,15 +119,12 @@ namespace SW::Game
         // those who are far away, not loaded and not following are moved to the new station at once (setting).
         void SyncStations(const std::unordered_set<std::string>* a_moveNow = nullptr);
         void CheckStationMarkers();     // main thread, after load: health warning for lost markers
-        void CheckRecruits();           // main thread
         [[nodiscard]] bool IsExempt(const std::string& a_member) const;
 
         std::shared_ptr<const Model>           _model;
         Domain::Roster                          _preset;              // validated preset, never changes after Load
         std::vector<Domain::PlanMember>         _legacy;              // v0.2 preset members, for the schema 2 -> 3 migration
         int                                     _migrationOrder{ 0 }; // order recorded by the save migration; dated when the game has loaded
-        std::unordered_set<std::string>         _autoEnlisted;        // recruit-on-follow: members already submitted (main thread)
-        std::atomic<bool>                       _recruitWatch{ false };
         std::string                             _presetVersion;
         Domain::WarbandState                    _state;               // main thread only
         bool                                    _stateLoaded{ false };  // a record was read from the co-save

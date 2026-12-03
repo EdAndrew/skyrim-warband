@@ -566,8 +566,8 @@ namespace SW::UI::Pages
                     if (ImGuiMCP::Button(L10n::Label("action.discharge", "discharge").c_str())) {
                         Stage(a_model, a_runtime, DischargeCmd{ a_member.id });
                     }
-                } else if (ImGuiMCP::Button(L10n::Label("action.enlist", "enlist").c_str())) {
-                    Stage(a_model, a_runtime, EnlistCmd{ a_member.id });
+                } else {
+                    ImGuiMCP::TextDisabled("%s", L10n::T("cand.joinHint"));
                 }
             }
         }
@@ -1315,10 +1315,7 @@ namespace SW::UI::Pages
                 ImGuiMCP::TableNextColumn();
                 RenderStatus(StatusOf(*m, a_runtime));
                 ImGuiMCP::TableNextColumn();
-                if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##pl." + m->id).c_str())) {
-                    Select(m->id);
-                    Stage(a_model, a_runtime, EnlistCmd{ m->id });
-                }
+                ImGuiMCP::TextDisabled("%s", L10n::T("cand.joinHint"));
             }
             ImGuiMCP::EndTable();
         }

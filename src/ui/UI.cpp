@@ -172,11 +172,15 @@ namespace SW::UI
             }
             ImGuiMCP::TextDisabled("%s", L10n::T("settings.moveDistant.help"));
 
-            // docs/12 section 2.3: planned members who start following are enlisted automatically (off by default)
-            if (ImGuiMCP::Checkbox(L10n::Label("settings.recruitOnFollow", "recruitOnFollow").c_str(), &settings.recruitOnFollow)) {
+            if (ImGuiMCP::Checkbox(L10n::Label("settings.advancedMode", "advancedMode").c_str(), &settings.advancedMode)) {
                 saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
             }
-            ImGuiMCP::TextDisabled("%s", L10n::T("settings.recruitOnFollow.help"));
+            ImGuiMCP::TextDisabled("%s", L10n::T("settings.advancedMode.help"));
+
+            if (ImGuiMCP::Checkbox(L10n::Label("settings.feeWaiver", "feeWaiver").c_str(), &settings.feeWaiver)) {
+                saveMessageKey = settings.Save() ? "settings.saved" : "settings.saveFailed";
+            }
+            ImGuiMCP::TextDisabled("%s", L10n::T("settings.feeWaiver.help"));
 
             if (ImGuiMCP::Button(L10n::Label("settings.save", "save").c_str())) {
                 const bool ok = settings.Save();
@@ -508,7 +512,9 @@ namespace SW::UI
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orgTree"), Pages::OrgTree);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.roster"), Pages::Roster);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.orders"), Pages::Orders);
-        SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
+        if (Settings::Get().advancedMode) {   // v0.31: hidden by default, registered at startup
+            SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
+        }
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.stations"), Pages::Stations);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.overview"), RenderOverview);
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
