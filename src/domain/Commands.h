@@ -18,7 +18,8 @@ namespace SW::Domain
     struct AssignCmd    { std::string member; std::string post; };    // appoint or transfer; a full post moves its holder to unassigned
     struct UnassignCmd  { std::string member; };                      // member becomes unassigned
     struct SetRankCmd   { std::string member; std::string rank; };    // any rank (empty = remove); R9 is the Captain's
-    struct EnlistCmd    { std::string member; std::optional<Member> newMember; };   // takes up her planned post when it is vacant
+    // takes up her planned post when it is vacant; source = "dialogue" (invited in conversation) or "advanced" (Candidates page)
+    struct EnlistCmd    { std::string member; std::optional<Member> newMember; std::string source; };
     struct DischargeCmd { std::string member; };
     struct ImportPlanCmd { Plan plan; };                                              // structure + planned members, one order
 

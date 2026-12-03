@@ -169,7 +169,6 @@ namespace SW::Data
             }
             if (version < 4) {
                 const int changed = MigrateLoreRanks(a_doc);
-                a_doc["loreVersion"] = 1;
                 a_report.Add(Severity::Info, "C09", "co-save", std::format("ranks remapped to the nine-rank ladder ({} code(s))", changed));
                 if (version == 3) version = 4;   // 1 / 2 stay: the structure migration is decided from schema < 3
             }
@@ -182,7 +181,6 @@ namespace SW::Data
     {
         json doc;
         doc["schema"] = WarbandState::kSchemaVersion;
-        doc["loreVersion"] = 1;
         doc["preset"] = { { "id", s.presetId }, { "version", s.presetVersion } };
         doc["nextOrder"] = s.nextOrder;
 

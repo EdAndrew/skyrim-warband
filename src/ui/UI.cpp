@@ -20,25 +20,30 @@ namespace SW::UI
         // v0.31: the Candidates page is a cheat tool, hidden unless Advanced mode is on.
         // The menu framework supports adding/removing entries at runtime, so the setting takes
         // effect immediately - no restart needed.
-        bool candidatesRegistered{ false };
+        // The menu path the page was registered under (empty = not registered). The title is resolved in the
+        // language of that moment, so removal must use this exact path, not the current language's title.
+        std::string candidatesPath;
 
         void SyncCandidatesPage()
         {
             const bool want = Settings::Get().advancedMode;
-            if (want == candidatesRegistered) {
+            if (want == !candidatesPath.empty()) {
                 return;
             }
-            const std::string section = L10n::T("menu.section");
-            SKSEMenuFramework::SetSection(section);
             if (want) {
-                SKSEMenuFramework::AddSectionItem(L10n::T("menu.candidates"), Pages::Candidates);
-                logger::info("Candidates page registered (advanced mode on)");
+                const std::string section = L10n::T("menu.section");
+                const std::string title = L10n::T("menu.candidates");
+                SKSEMenuFramework::SetSection(section);
+                SKSEMenuFramework::AddSectionItem(title, Pages::Candidates);
+                candidatesPath = section + "/" + title;
+                logger::info("Candidates page registered (advanced mode on): {}", candidatesPath);
+            } else if (SKSEMenuFramework::DeleteSection(candidatesPath)) {
+                logger::info("Candidates page removed (advanced mode off): {}", candidatesPath);
+                candidatesPath.clear();
             } else {
-                const std::string path = section + "/" + L10n::T("menu.candidates");
-                const bool ok = SKSEMenuFramework::DeleteSection(path);
-                logger::info("Candidates page removed (advanced mode off): {}", ok);
+                // Still registered: keep the path so the next toggle does not add a second copy.
+                logger::warn("Candidates page could not be removed: {}", candidatesPath);
             }
-            candidatesRegistered = want;
         }
 
         // ------------------------------------------------------------ Overview

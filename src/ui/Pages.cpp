@@ -1240,7 +1240,7 @@ namespace SW::UI::Pages
             } else if (member) {
                 if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##c" + a_c.form).c_str())) {
                     Select(member->id);
-                    Stage(a_model, a_runtime, EnlistCmd{ member->id });
+                    Stage(a_model, a_runtime, EnlistCmd{ member->id, std::nullopt, "advanced" });
                 }
             } else if (ImGuiMCP::SmallButton((std::string(L10n::T("action.enlist")) + "##c" + a_c.form).c_str())) {
                 Member m;
@@ -1251,7 +1251,7 @@ namespace SW::UI::Pages
                     m.forms.push_back(*ref);
                 }
                 Select(m.id);
-                Stage(a_model, a_runtime, EnlistCmd{ "", m });
+                Stage(a_model, a_runtime, EnlistCmd{ "", m, "advanced" });
             }
         }
     }

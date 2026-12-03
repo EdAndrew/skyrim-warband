@@ -344,3 +344,18 @@ TEST_CASE("Commands survive a co-save round trip", "[commands]")
     CHECK(back == w.state);
     CHECK(back.nextOrder == 6);
 }
+TEST_CASE("Enlistment records where it came from", "[commands]")
+{
+    World w;
+    const auto invited = w.Run(EnlistCmd{ "serana", std::nullopt, "dialogue" });
+    REQUIRE(invited.Ok());
+    CHECK(Arg(invited, "source") == "dialogue");
+
+    const auto cheat = w.Run(EnlistCmd{ "ashe", std::nullopt, "advanced" });
+    REQUIRE(cheat.Ok());
+    CHECK(Arg(cheat, "source") == "advanced");
+
+    const auto plain = w.Run(EnlistCmd{ "sofia" });   // no source: the order carries no extra argument
+    REQUIRE(plain.Ok());
+    CHECK(Arg(plain, "source").empty());
+}

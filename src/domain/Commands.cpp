@@ -248,6 +248,9 @@ namespace SW::Domain
             if (!takes.empty()) {
                 c.result.args.emplace_back("post", takes);
             }
+            if (!cmd.source.empty()) {
+                c.result.args.emplace_back("source", cmd.source);   // the order text says how she came in
+            }
             if (!apply) return;
             const int order = s.IssueOrder(c.today, c.result.kind, c.result.args);
             c.result.orderNumber = order;

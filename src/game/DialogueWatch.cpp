@@ -10,6 +10,7 @@
 #include "domain/Commands.h"
 #include "domain/FormRef.h"
 #include "domain/MemberId.h"
+#include "game/Candidates.h"
 #include "game/FormLookup.h"
 #include "game/MemberResolver.h"
 #include "game/Text.h"
@@ -92,7 +93,7 @@ namespace SW::Game::DialogueWatch
                     logger::info("DialogueWatch: {} is already in the warband", member->id);
                     return;
                 }
-                Warband::Get().Submit(Domain::EnlistCmd{ member->id });
+                Warband::Get().Submit(Domain::EnlistCmd{ member->id, std::nullopt, "dialogue" });
                 logger::info("DialogueWatch: enlisted existing member {}", member->id);
                 return;
             }
@@ -102,15 +103,18 @@ namespace SW::Game::DialogueWatch
             const std::string name = display && *display ? display : "Follower";
             const auto        form = MemberResolver::StableFormOf(actor);
 
+            // Base-game NPCs have an English name on record; mod NPCs only have the game's own name.
+            const auto english = form ? Candidates::EnglishNameOf(form->ToString()) : std::string{};
+
             Domain::Member m;
             if (form) {
                 m.forms.push_back(*form);
             }
-            m.id = Domain::MakeMemberId(model->roster, name, form ? form->localId : actor->GetActorBase()->GetLocalFormID());
-            m.name = name;
-            m.nameZh = name;   // a Chinese game shows the in-game name as-is
+            m.name = english.empty() ? name : english;
+            m.nameZh = name;   // shown in a Chinese interface
+            m.id = Domain::MakeMemberId(model->roster, m.name, form ? form->localId : actor->GetActorBase()->GetLocalFormID());
             m.bio = L10n::Format("cand.bio", { { "plugin", form ? form->plugin : "?"s } });
-            Warband::Get().Submit(Domain::EnlistCmd{ "", m });
+            Warband::Get().Submit(Domain::EnlistCmd{ "", m, "dialogue" });
             logger::info("DialogueWatch: enlisted new member {} ({}, form {})", m.id, m.name, form ? form->ToString() : "none");
         }
 

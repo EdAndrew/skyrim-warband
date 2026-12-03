@@ -29,6 +29,9 @@ namespace SW::Game::Candidates
     void                                      RequestScan();  // UI thread, throttled; runs on the main thread
     [[nodiscard]] std::shared_ptr<const List> Get();
 
+    // English name of a base-game NPC from names/base_en.json ("Plugin.esp|0x00XXXX"); empty when unknown.
+    [[nodiscard]] std::string EnglishNameOf(const std::string& a_form);
+
     // Last NPC under the crosshair (any NPC, also non-candidates).
     void                                           InstallCrosshair();
     [[nodiscard]] std::optional<Candidate>         LastTargeted(float* a_secondsAgo = nullptr);

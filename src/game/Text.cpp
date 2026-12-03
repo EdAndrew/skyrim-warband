@@ -211,6 +211,12 @@ namespace SW::Game::Text
         if (a_kind == OrderKind::Enlist && std::ranges::any_of(a_args, [](const auto& a) { return a.first == "post"; })) {
             key = "order.enlistPost";   // she takes up her planned post
         }
+        if (a_kind == OrderKind::Enlist) {
+            const auto source = std::ranges::find(a_args, "source", &Args::value_type::first);
+            if (source != a_args.end() && !source->second.empty()) {
+                key += "." + source->second;   // order.enlist.dialogue / order.enlistPost.advanced ...
+            }
+        }
         const auto resolved = Resolve(a_model, a_args);
         auto       text = L10n::Format(key, resolved);
         for (std::size_t i = 0; i < a_args.size(); ++i) {

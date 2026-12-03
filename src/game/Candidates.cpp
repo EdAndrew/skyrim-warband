@@ -77,13 +77,7 @@ namespace SW::Game::Candidates
             c.localId = a_npc->GetLocalFormID();
             c.form = std::format("{}|0x{:06X}", c.plugin, c.localId);
             c.name = name;
-            {
-                std::string key = c.form;
-                std::ranges::transform(key, key.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                if (const auto it = EnglishIndex().find(key); it != EnglishIndex().end()) {
-                    c.englishName = it->second;
-                }
-            }
+            c.englishName = EnglishNameOf(c.form);
             c.race = a_npc->race && a_npc->race->GetName() ? a_npc->race->GetName() : "";
             c.female = a_npc->IsFemale();
             c.unique = a_npc->IsUnique();
@@ -176,6 +170,15 @@ namespace SW::Game::Candidates
     }
 
     std::shared_ptr<const List> Get() { return std::atomic_load(&current); }
+
+    std::string EnglishNameOf(const std::string& a_form)
+    {
+        std::string key = a_form;
+        std::ranges::transform(key, key.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        const auto& index = EnglishIndex();
+        const auto  it = index.find(key);
+        return it == index.end() ? std::string{} : it->second;
+    }
 
     void InstallCrosshair()
     {
