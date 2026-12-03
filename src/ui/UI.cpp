@@ -3,7 +3,6 @@
 #include "core/Paths.h"
 #include "core/Settings.h"
 #include "data/PlanImport.h"
-#include "game/BaseFormFactions.h"
 #include "game/DevTools.h"
 #include "game/Spikes.h"
 #include "game/Text.h"
@@ -255,28 +254,6 @@ namespace SW::UI
             DevTools::Submit(std::move(request));
         }
 
-        void RenderSpikeResults()
-        {
-            ImGuiMCP::SeparatorText(L10n::T("dev.s10.title"));
-            ImGuiMCP::TextWrapped("%s", L10n::T("dev.s10.help"));
-            const auto results = Game::BaseFormFactions::SpikeResults();
-            if (results.empty()) {
-                ImGuiMCP::TextDisabled("%s", L10n::T("dev.s10.none"));
-                return;
-            }
-            for (const auto& r : results) {
-                const char* state = r.applied ? L10n::T("dev.s10.applied") : L10n::T("dev.s10.skipped");
-                std::string line = std::format("{}  {}  [{}]", r.entry.label, r.entry.npc.ToString(), state);
-                if (!r.applied) {
-                    line += std::format(" ({} / {})", Game::ToString(r.factionError), Game::ToString(r.npcError));
-                }
-                if (r.templated) {
-                    line += std::string("  ") + L10n::T("dev.s10.templated");
-                }
-                ImGuiMCP::BulletText("%s", line.c_str());
-            }
-        }
-
         // L10N-07: completeness of the active translation (computed by L10n::Apply)
         void RenderTranslationStatus()
         {
@@ -343,7 +320,6 @@ namespace SW::UI
             ImGuiMCP::TextWrapped("%s", DevTools::DescribeLastResult().c_str());
 
             ImGuiMCP::Spacing();
-            RenderSpikeResults();
 
             ImGuiMCP::Spacing();
             RenderTranslationStatus();
@@ -368,162 +344,6 @@ namespace SW::UI
             }
             ImGuiMCP::TextWrapped("%s", Spikes::DialogueProbeText().c_str());
         }
-        // ------------------------------------------------------------ v0.2 spikes (S-11, S-12, S-14, S-16)
-        char s12Npc[96] = "SofiaFollower.esp|0x0012C4";
-        int  s12Faction = 2;  // 0 SW_Warband, 1 SW_Rank, 2 SW_PostGrade
-        int  s12Rank = 1;
-        bool s14Confirmed = false;
-        int  s14Count = 0;
-
-        void __stdcall RenderSpikes()
-        {
-            // 4.1 co-save state (replaces the S-11 probe)
-            Pages::RenderHealthBanner();
-            ImGuiMCP::SeparatorText("Co-save state (work package 4.1)");
-            if (const auto model = Game::Warband::Get().GetModel(); model && model->hasState) {
-                const auto& st = model->state;
-                ImGuiMCP::Text("schema %d, preset %s %s, members %d (+%d enlisted in game), assignments %d, grants %d",
-                    st.schemaVersion, st.presetId.c_str(), st.presetVersion.c_str(), static_cast<int>(st.members.size()), static_cast<int>(st.extraMembers.size()),
-                    static_cast<int>(st.assignments.size()), static_cast<int>(st.grants.size()));
-                ImGuiMCP::Text("orders %d (next No. %d), post history %d, rank history %d", static_cast<int>(st.orders.size()), st.nextOrder,
-                    static_cast<int>(st.postHistory.size()), static_cast<int>(st.rankHistory.size()));
-                for (const auto& o : st.orders) {
-                    std::string args;
-                    for (const auto& [k, v] : o.args) {
-                        args += std::format(" {}={}", k, v);
-                    }
-                    ImGuiMCP::BulletText("No. %d  day %.1f (%d-%02d-%02d)  %s%s", o.number, o.date.days, o.date.year, o.date.month + 1, o.date.day,
-                        std::string(Domain::Names::ToName(o.kind)).c_str(), args.c_str());
-                }
-            } else {
-                ImGuiMCP::TextDisabled("No save loaded yet.");
-            }
-            if (ImGuiMCP::Button("Merge new preset members##st")) {
-                SKSE::GetTaskInterface()->AddTask([]() { Game::Warband::Get().MergePresetMembers(); });
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Export state##st")) {
-                SKSE::GetTaskInterface()->AddTask([]() { (void)Game::Warband::Get().ExportState(); });
-            }
-
-            // S-21 / S-22 stations (v0.25)
-            ImGuiMCP::SeparatorText("S-21 / S-22 station spike");
-            ImGuiMCP::TextWrapped("Station marker: %s", Spikes::StationText().c_str());
-            if (ImGuiMCP::Button("Set test station here##s21")) {
-                Spikes::StationHere();
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Post crosshair target##s21")) {
-                Spikes::StationPostTarget();
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Unpost all##s21")) {
-                Spikes::StationUnpostAll();
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Go to station##s21")) {
-                Spikes::StationGoTo();
-            }
-            if (ImGuiMCP::Button("Refresh status##s21")) {
-                Spikes::StationRefreshStatus();
-            }
-            ImGuiMCP::TextWrapped("%s", Spikes::StationStatus().c_str());
-            ImGuiMCP::TextDisabled("Steps: stand where the station should be -> Set test station here. Look at a follower, F1 -> Post crosshair target. Dismiss her (follower framework) and watch her walk back and sandbox.");
-
-            // S-12
-            ImGuiMCP::SeparatorText("S-12 runtime faction rank on a loaded NPC");
-            ImGuiMCP::InputText("NPC (plugin|id)##s12", s12Npc, sizeof(s12Npc));
-            static const char* kFactions[] = { "SW_Warband", "SW_Rank", "SW_PostGrade" };
-            if (ImGuiMCP::BeginCombo("Faction##s12", kFactions[s12Faction])) {
-                for (int i = 0; i < 3; ++i) {
-                    if (ImGuiMCP::Selectable(kFactions[i], i == s12Faction)) {
-                        s12Faction = i;
-                    }
-                }
-                ImGuiMCP::EndCombo();
-            }
-            ImGuiMCP::InputInt("Rank##s12", &s12Rank);
-            if (ImGuiMCP::Button("Set base-form rank##s12")) {
-                Spikes::SetBaseRank(s12Npc, kFactions[s12Faction], std::clamp(s12Rank, 0, 127));
-            }
-            ImGuiMCP::TextWrapped("%s", Spikes::LastRankProbe().c_str());
-            ImGuiMCP::TextDisabled("Sofia: SW_PostGrade 1 -> her personal line still shows (post grade is not part of her condition); 0 -> no change either. Use a generic member (Toccata) with SW_PostGrade 3 -> squad-leader line expected.");
-
-            // S-14
-            ImGuiMCP::SeparatorText("S-14 modal popup and textures");
-            if (ImGuiMCP::Button("Open confirm dialog##s14")) {
-                ImGuiMCP::OpenPopup("Confirm order##s14popup");
-            }
-            ImGuiMCP::SameLine();
-            ImGuiMCP::Text("confirmed %d time(s)%s", s14Count, s14Confirmed ? " (last: confirmed)" : "");
-            if (ImGuiMCP::BeginPopupModal("Confirm order##s14popup", nullptr, ImGuiMCP::ImGuiWindowFlags_AlwaysAutoResize)) {
-                ImGuiMCP::Text("Order No. 1: appoint Sofia as Director of Intelligence.");
-                ImGuiMCP::TextColored({ 1.0f, 0.75f, 0.25f, 1.0f }, "Warning: under-ranked for the post.");
-                if (ImGuiMCP::Button("Confirm##s14")) {
-                    s14Confirmed = true;
-                    ++s14Count;
-                    ImGuiMCP::CloseCurrentPopup();
-                }
-                ImGuiMCP::SameLine();
-                if (ImGuiMCP::Button("Cancel##s14")) {
-                    s14Confirmed = false;
-                    ImGuiMCP::CloseCurrentPopup();
-                }
-                ImGuiMCP::EndPopup();
-            }
-            auto png = SKSEMenuFramework::LoadTexture("Data\\Interface\\SkyrimWarband\\portraits\\_spike.png", { 96, 96 });
-            auto svg = SKSEMenuFramework::LoadTexture("Data\\Interface\\SkyrimWarband\\portraits\\_spike.svg", { 96, 96 });
-            ImGuiMCP::Text("PNG: %s   SVG: %s", png ? "loaded" : "FAILED", svg ? "loaded" : "FAILED");
-            if (png) {
-                ImGuiMCP::Image(png, { 96, 96 });
-                ImGuiMCP::SameLine();
-            }
-            if (svg) {
-                ImGuiMCP::Image(svg, { 96, 96 });
-            }
-
-            // S-16
-            ImGuiMCP::SeparatorText("S-16 crosshair target");
-            if (const auto t = Spikes::LastCrosshairTarget()) {
-                ImGuiMCP::Text("Last crosshair (event): %s  %s  actor=%s candidate=%s  %.0fs ago", t->name.c_str(), t->form.c_str(), t->isActor ? "yes" : "no",
-                    t->isFollowerCandidate ? "yes" : "no", t->secondsAgo);
-            } else {
-                ImGuiMCP::Text("Last crosshair (event): none");
-            }
-            if (ImGuiMCP::Button("Read CrosshairPickData now##s16")) {
-                Spikes::QueryPickTarget();
-            }
-            ImGuiMCP::SameLine();
-            if (const auto t = Spikes::LastPickQuery()) {
-                ImGuiMCP::Text("%s  %s", t->name.c_str(), t->form.c_str());
-            } else {
-                ImGuiMCP::Text("none");
-            }
-            ImGuiMCP::TextDisabled("Steps: look at an NPC, press F1 at once, open this page.");
-
-            // S-13
-            ImGuiMCP::SeparatorText("S-13 generated GLOB / BOOK / Hello / conditions");
-            if (ImGuiMCP::Button("Give specimen book##s13")) {
-                Spikes::GiveS13Book();
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("SWS_Flag = 0##s13")) {
-                Spikes::SetS13Global(1, 0.0f);
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("SWS_Flag = 1##s13")) {
-                Spikes::SetS13Global(1, 1.0f);
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Hello chance 0##s13")) {
-                Spikes::SetS13Global(0, 0.0f);
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("Hello chance 100##s13")) {
-                Spikes::SetS13Global(0, 100.0f);
-            }
-            ImGuiMCP::TextWrapped("%s", Spikes::S13Status().c_str());
-        }
     }
 
     void Register()
@@ -543,7 +363,6 @@ namespace SW::UI
         SKSEMenuFramework::AddSectionItem(L10n::T("menu.settings"), RenderSettings);
         if (Settings::Get().devTools) {
             SKSEMenuFramework::AddSectionItem(L10n::T("menu.devtools"), RenderDevTools);
-            SKSEMenuFramework::AddSectionItem("Spikes v0.2", RenderSpikes);
         }
         logger::info("Mod Control Panel pages registered");
     }

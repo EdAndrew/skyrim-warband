@@ -1,5 +1,4 @@
 #include "core/Settings.h"
-#include "game/BaseFormFactions.h"
 #include "game/Candidates.h"
 #include "game/DialogueWatch.h"
 #include "game/FeeWaiver.h"
@@ -20,25 +19,15 @@ namespace
             SW::Game::FeeWaiver::Install();       // v0.31: refund a member's re-hire fee
             SW::Game::Candidates::InstallCrosshair();
             if (SW::Settings::Get().devTools) {
-                SW::Spikes::InstallCrosshairWatcher();
                 SW::Spikes::InstallDialogueProbes();   // S-31 / S-32
-            }
-            if (SW::Settings::Get().devTools) {
-                SW::Game::BaseFormFactions::RunSpikeInjection("data loaded");
             }
             break;
         case SKSE::MessagingInterface::kPostLoadGame:
             // Loading a save restores changed base forms (including their faction lists),
             // so base form injection has to be applied again after every load.
-            if (SW::Settings::Get().devTools) {
-                SW::Game::BaseFormFactions::RunSpikeInjection("post load game");
-            }
             SW::Game::Warband::Get().OnGameLoaded();
             break;
         case SKSE::MessagingInterface::kNewGame:
-            if (SW::Settings::Get().devTools) {
-                SW::Game::BaseFormFactions::RunSpikeInjection("new game");
-            }
             SW::Game::Warband::Get().OnGameLoaded();
             break;
         default:

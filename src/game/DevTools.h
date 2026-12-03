@@ -10,7 +10,7 @@ namespace SW::DevTools
         Check,
         AddActor,     // Actor::AddToFaction (spike S-2, stored in the save)
         RemoveActor,
-        AddBase,      // TESNPC::factions (spike S-10, applied at runtime only)
+        AddBase,      // TESNPC::factions (runtime only, not saved)
         RemoveBase
     };
 
