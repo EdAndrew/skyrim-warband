@@ -325,6 +325,18 @@ namespace SW::UI
             if (ImGuiMCP::Button("Clear probe log")) {
                 Spikes::ClearDialogueProbes();
             }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK purchase")) {
+                Spikes::MarkDialogueProbe("purchase");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK hire")) {
+                Spikes::MarkDialogueProbe("hire");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK gift")) {
+                Spikes::MarkDialogueProbe("gift");
+            }
             ImGuiMCP::TextWrapped("%s", Spikes::DialogueProbeText().c_str());
         }
         // ------------------------------------------------------------ v0.2 spikes (S-11, S-12, S-14, S-16)

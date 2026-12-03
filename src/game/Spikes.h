@@ -42,6 +42,7 @@ namespace SW::Spikes
     void InstallDialogueProbes();      // call after kDataLoaded when devTools is on
     [[nodiscard]] std::string DialogueProbeText();
     void ClearDialogueProbes();
+    void MarkDialogueProbe(std::string a_note);   // manual "I just did X" marker for probe scenarios
 
     void GiveS13Book();                 // adds SWS_SpecimenBook to the player
     void SetS13Global(int a_index, float a_value);   // 0 = SWS_HelloChance, 1 = SWS_Flag

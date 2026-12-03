@@ -366,6 +366,21 @@ namespace SW::Spikes
             }
         };
 
+        class MenuProbeSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+        {
+        public:
+            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+            {
+                if (!a_event) return RE::BSEventNotifyControl::kContinue;
+                const std::string_view name{ a_event->menuName.c_str() };
+                if (name != "DialogueMenu" && name != "BarterMenu" && name != "ContainerMenu" && name != "InventoryMenu") {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                ProbeLog(std::format("S-33: menu {} {}", name, a_event->opening ? "OPEN" : "CLOSE"));
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
         class ContainerProbeSink final : public RE::BSTEventSink<RE::TESContainerChangedEvent>
         {
         public:
@@ -375,9 +390,12 @@ namespace SW::Spikes
                 auto*         mgr = RE::MenuTopicManager::GetSingleton();
                 const bool    menuOpen = mgr && mgr->menuOpen;
                 std::uint32_t lastInfo = mgr && mgr->lastTopicInfo ? mgr->lastTopicInfo->GetFormID() : 0;
-                ProbeLog(std::format("S-32: gold x{} old=0x{:08X} ({}) new=0x{:08X} ({}) menuOpen={} lastInfo=0x{:08X}",
+                auto*         ui = RE::UI::GetSingleton();
+                const bool    barterOpen = ui && ui->IsMenuOpen("BarterMenu");
+                const bool    containerOpen = ui && ui->IsMenuOpen("ContainerMenu");
+                ProbeLog(std::format("S-32: gold x{} old=0x{:08X} ({}) new=0x{:08X} ({}) menuOpen={} barterOpen={} containerOpen={} lastInfo=0x{:08X}",
                     a_event->itemCount, a_event->oldContainer, ProbeFormName(a_event->oldContainer),
-                    a_event->newContainer, ProbeFormName(a_event->newContainer), menuOpen, lastInfo));
+                    a_event->newContainer, ProbeFormName(a_event->newContainer), menuOpen, barterOpen, containerOpen, lastInfo));
                 return RE::BSEventNotifyControl::kContinue;
             }
         };
@@ -388,9 +406,13 @@ namespace SW::Spikes
         if (probesInstalled) return;
         static TopicInfoProbeSink topicSink;
         static ContainerProbeSink containerSink;
+        static MenuProbeSink       menuSink;
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
             holder->AddEventSink<RE::TESContainerChangedEvent>(&containerSink);
+            if (auto* ui = RE::UI::GetSingleton()) {
+                ui->AddEventSink<RE::MenuOpenCloseEvent>(&menuSink);
+            }
             probesInstalled = true;
             logger::info("S-31/S-32: topic and gold probes installed");
         } else {
@@ -413,6 +435,11 @@ namespace SW::Spikes
     {
         const std::scoped_lock l(lock);
         dialogueProbeLines.clear();
+    }
+
+    void MarkDialogueProbe(std::string a_note)
+    {
+        ProbeLog(std::format("S-33: MARK {}", a_note));
     }
 
 }
