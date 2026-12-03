@@ -85,6 +85,8 @@ if(DEFINED ENV{SKYRIM_MODS_FOLDER} AND IS_DIRECTORY "$ENV{SKYRIM_MODS_FOLDER}")
     if(Python3_FOUND)
         add_custom_command(
             TARGET SkyrimWarbandDeploy POST_BUILD
+            # the report dialogue in plugin.json is generated: fail the build when it is out of date
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/gen_report_dialogue.py" --check
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/esp/build_esp.py" "${CMAKE_CURRENT_SOURCE_DIR}/esp/src/plugin.json"
                     --out "${CMAKE_CURRENT_BINARY_DIR}/esp" --l10n-out "${CMAKE_CURRENT_BINARY_DIR}/esp-l10n"
                     --forms "${CMAKE_CURRENT_BINARY_DIR}/esp_forms.json"

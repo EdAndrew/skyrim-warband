@@ -128,3 +128,16 @@ TEST_CASE("V11 unknown enum values fall back to defaults", "[validation]")
     CHECK(report.Has("V11"));
     CHECK(roster.FindPost("dept.head")->grade == PostGrade::Soldier);
 }
+
+TEST_CASE("V12 only the nine ranks of the ladder are valid levels", "[validation][ranks]")
+{
+    Tests::Fixture fx;
+    fx.ladder["ranks"].push_back({ { "code", "R10" }, { "level", 10 }, { "category", "supreme" } });   // a tenth rank
+    fx.ladder["ranks"].push_back({ { "code", "R0" }, { "level", 0 }, { "category", "enlisted" } });
+    ValidationReport report;
+    const auto       roster = fx.Build(report);
+    CHECK(report.Has("V12"));
+    CHECK(roster.FindRank("R10") == nullptr);
+    CHECK(roster.FindRank("R0") == nullptr);
+    CHECK(roster.FindRank("R9") != nullptr);     // the real ladder is untouched
+}

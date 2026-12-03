@@ -88,9 +88,12 @@ namespace SW::Domain
         friend bool operator==(const Assignment&, const Assignment&) = default;
     };
 
+    // The Lore ladder has nine ranks; the validator rejects any other level.
+    inline constexpr int kMaxRankLevel = 9;
+
     struct RankDef
     {
-        std::string  code;  // R1..R13
+        std::string  code;  // R1..R9 (kMaxRankLevel)
         int          level{ 0 };
         RankCategory category{ RankCategory::Enlisted };
     };

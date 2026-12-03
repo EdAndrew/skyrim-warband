@@ -42,10 +42,9 @@ namespace SW::Tests
     {
         nlohmann::json ladder = nlohmann::json::parse(R"({ "ranks": [
             { "code": "R1", "level": 1, "category": "enlisted" },
-            { "code": "R7", "level": 7, "category": "companyOfficer" },
-            { "code": "R8", "level": 8, "category": "companyOfficer" },
-            { "code": "R9", "level": 9, "category": "fieldOfficer" },
-            { "code": "R13", "level": 13, "category": "supreme" } ] })");
+            { "code": "R7", "level": 7, "category": "seniorOfficer" },
+            { "code": "R8", "level": 8, "category": "seniorOfficer" },
+            { "code": "R9", "level": 9, "category": "supreme" } ] })");
         nlohmann::json members = nlohmann::json::parse(R"({ "members": [
             { "id": "a", "name": "A", "joined": "4E201-01-01" },
             { "id": "b", "name": "B", "joined": "4E201-02-01" },

@@ -14,7 +14,7 @@
       "zh": "作战官"
     },
     "chancery.secretary": {
-      "en": "Confidential Secretary of the Chancery",
+      "en": "Secretary of the Chancery",
       "zh": "机要处机要秘书"
     },
     "regiment.commander": {
@@ -36,13 +36,25 @@
     "infirmary.chief": {
       "en": "Chief Healer of the Infirmary",
       "zh": "医务处首席治疗者"
+    },
+    "personnel.head": {
+      "en": "Personnel Officer",
+      "zh": "人事官"
+    },
+    "logistics.head": {
+      "en": "Commissary Officer",
+      "zh": "后勤官"
+    },
+    "intel.head": {
+      "en": "Intelligence Officer",
+      "zh": "情报官"
     }
   },
   "roleSuffixZh": {
     "melee": "近战位",
     "healer": "治疗位",
     "mage": "战斗法师",
-    "ranged": "远程弓手"
+    "ranged": "远程"
   },
   "unassigned": {
     "en": "No post at the moment - awaiting orders from Personnel.",
@@ -127,8 +139,8 @@
     },
     "director": {
       "code": 103,
-      "en": "Officer",
-      "zh": "部长"
+      "en": "Department Head",
+      "zh": "部门主官"
     },
     "secretary": {
       "code": 104,
@@ -138,7 +150,7 @@
     "healer": {
       "code": 105,
       "en": "Healer",
-      "zh": "治疗师"
+      "zh": "治疗者"
     },
     "regimentCommander": {
       "code": 106,
@@ -153,7 +165,7 @@
     "archer": {
       "code": 108,
       "en": "Ranged",
-      "zh": "远程弓手"
+      "zh": "远程"
     },
     "mage": {
       "code": 109,

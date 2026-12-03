@@ -57,7 +57,7 @@ namespace SW::Domain
         {
             std::unordered_set<int> levels;
             std::erase_if(a_roster.ladder, [&](const RankDef& a) {
-                if (a.level < 1 || a.level > 13 || !levels.insert(a.level).second) {
+                if (a.level < 1 || a.level > kMaxRankLevel || !levels.insert(a.level).second) {
                     a_report.Add(Severity::Error, "V12", "rank " + a.code, std::format("invalid or duplicate level {}", a.level));
                     return true;
                 }
