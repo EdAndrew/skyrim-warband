@@ -10,6 +10,7 @@
 #include "domain/Stations.h"
 #include "game/BaseFormFactions.h"
 #include "game/FormLookup.h"
+#include "game/MemberResolver.h"
 #include "game/StationSync.h"
 #include "game/Text.h"
 #include "l10n/Localization.h"
@@ -756,23 +757,8 @@ namespace SW::Game
                     if (!a_actor) {
                         return RE::BSContainer::ForEachResult::kContinue;
                     }
-                    auto add = [&](const RE::TESForm* a_form) {
-                        if (const auto* npc = a_form ? a_form->As<RE::TESNPC>() : nullptr) {
-                            loaded.try_emplace(npc, a_actor);
-                        }
-                    };
-                    auto* base = a_actor->GetActorBase();
-                    add(base);
-                    add(a_actor->GetBaseObject());
-                    if (base) {
-                        add(base->faceNPC);
-                        add(base->GetRootFaceNPC());
-                        const RE::TESForm* t = base->baseTemplateForm;
-                        for (int depth = 0; t && depth < 8; ++depth) {
-                            add(t);
-                            const auto* npc = t->As<RE::TESNPC>();
-                            t = npc ? npc->baseTemplateForm : nullptr;
-                        }
+                    for (const auto* npc : MemberResolver::BasesOf(a_actor)) {
+                        loaded.try_emplace(npc, a_actor);
                     }
                     return RE::BSContainer::ForEachResult::kContinue;
                 });

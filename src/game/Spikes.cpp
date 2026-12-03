@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "game/GameForms.h"
+
 namespace SW::Spikes
 {
     namespace
@@ -20,7 +22,6 @@ namespace SW::Spikes
     //       selected topic? S-32: what does a gold transfer during a hire dialogue look like?
     namespace
     {
-        constexpr std::uint32_t                kGoldBaseId = 0x0000000F;   // Gold001 (Skyrim.esm)
         std::vector<std::string>               dialogueProbeLines;
         bool                                   probesInstalled = false;
 
@@ -86,7 +87,7 @@ namespace SW::Spikes
         public:
             RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
             {
-                if (!a_event || a_event->baseObj != kGoldBaseId) return RE::BSEventNotifyControl::kContinue;
+                if (!a_event || a_event->baseObj != Game::kGoldBase) return RE::BSEventNotifyControl::kContinue;
                 auto*         mgr = RE::MenuTopicManager::GetSingleton();
                 const bool    menuOpen = mgr && mgr->menuOpen;
                 std::uint32_t lastInfo = mgr && mgr->lastTopicInfo ? mgr->lastTopicInfo->GetFormID() : 0;

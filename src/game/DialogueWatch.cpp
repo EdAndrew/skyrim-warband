@@ -1,113 +1,93 @@
 #include "game/DialogueWatch.h"
 
-#include <cctype>
 #include <chrono>
 #include <format>
-#include <mutex>
 #include <string>
+#include <unordered_set>
 
 #include "core/Json.h"
 #include "core/Paths.h"
 #include "domain/Commands.h"
 #include "domain/FormRef.h"
+#include "domain/MemberId.h"
 #include "game/FormLookup.h"
+#include "game/MemberResolver.h"
+#include "game/Text.h"
 #include "game/Warband.h"
+#include "l10n/Localization.h"
 
 namespace SW::Game::DialogueWatch
 {
     namespace
     {
-        constexpr const char* kJoinInfoKey = "INFO:SW_JoinTopic:join.accept";
+        // Every response of the join topic. The generator names them INFO:SW_JoinTopic:<key>, so a
+        // future personal line (an identity-specific answer) is picked up without a code change.
+        constexpr std::string_view kJoinInfoPrefix = "INFO:SW_JoinTopic:";
+        constexpr auto             kRepeatGuard = std::chrono::seconds(2);
 
-        std::uint32_t                         joinInfoId{ 0 };
-        std::mutex                            lock;
+        std::unordered_set<RE::FormID> joinInfos;   // written once in Install, read-only afterwards
+
+        // Main thread only.
         RE::FormID                            lastActor{ 0 };
         std::chrono::steady_clock::time_point lastEnlist{};
 
-        // The generated ESP is an ESL: the runtime form ID is the local ID plus the plugin's
-        // runtime base. Look the record up instead of hardcoding the 0xFE04 prefix.
-        std::uint32_t ResolveJoinInfo()
+        // The generated ESP is an ESL: the runtime form ID is the local ID plus the plugin's runtime
+        // base. Look the records up instead of hardcoding the 0xFE04 prefix.
+        std::unordered_set<RE::FormID> ResolveJoinInfos()
         {
-            const auto forms = Json::Read(Paths::DataDir() / "esp_forms.json");
+            std::unordered_set<RE::FormID> out;
+            const auto                     forms = Json::Read(Paths::DataDir() / "esp_forms.json");
             if (!forms || !forms->contains("forms")) {
                 logger::error("DialogueWatch: esp_forms.json missing");
-                return 0;
-            }
-            const auto& map = (*forms)["forms"];
-            if (!map.contains(kJoinInfoKey) || !map[kJoinInfoKey].is_string()) {
-                logger::error("DialogueWatch: {} missing from esp_forms.json", kJoinInfoKey);
-                return 0;
+                return out;
             }
             const auto plugin = forms->value("plugin", std::string{ "SkyrimWarband.esp" });
-            const auto ref = Domain::FormRef::Parse(plugin + "|" + map[kJoinInfoKey].get<std::string>());
-            LookupError error{};
-            auto*       info = ref ? Lookup<RE::TESTopicInfo>(*ref, error) : nullptr;
-            if (!info) {
-                logger::error("DialogueWatch: join INFO lookup failed ({})", ToString(error));
-                return 0;
-            }
-            return info->GetFormID();
-        }
-
-        const Domain::Member* MemberFor(const Model& a_model, RE::TESNPC* a_base)
-        {
-            if (!a_base) {
-                return nullptr;
-            }
-            for (const auto& m : a_model.roster.members) {
-                for (const auto& ref : m.forms) {
-                    LookupError error{};
-                    if (auto* npc = Lookup<RE::TESNPC>(ref, error); npc && npc == a_base) {
-                        return &m;
-                    }
+            for (const auto& [edid, idText] : (*forms)["forms"].items()) {
+                if (!edid.starts_with(kJoinInfoPrefix) || !idText.is_string()) {
+                    continue;
+                }
+                const auto ref = Domain::FormRef::Parse(plugin + "|" + idText.get<std::string>());
+                LookupError error{};
+                if (auto* info = ref ? Lookup<RE::TESTopicInfo>(*ref, error) : nullptr) {
+                    out.insert(info->GetFormID());
+                } else {
+                    logger::error("DialogueWatch: {} lookup failed ({})", edid, ToString(error));
                 }
             }
-            return nullptr;
+            return out;
         }
 
-        std::string MakeId(const Model& a_model, std::string_view a_name, std::uint32_t a_localId)
+        void Notify(std::string_view a_key)
         {
-            std::string id;
-            for (const char ch : a_name) {
-                const auto c = static_cast<unsigned char>(ch);
-                if (c < 128 && std::isalnum(c)) {
-                    id += static_cast<char>(std::tolower(c));
-                }
-            }
-            if (id.empty()) {
-                id = std::format("npc{:06x}", a_localId);
-            }
-            std::string unique = id;
-            for (int n = 2; a_model.roster.FindMember(unique); ++n) {
-                unique = id + std::to_string(n);
-            }
-            return unique;
+            RE::SendHUDMessage::ShowHUDMessage(L10n::T(a_key), nullptr, false);
         }
 
-        void Enlist(RE::Actor* a_actor)
+        // Main thread. The topic is data-only, so the engine decided who sees it; everything the engine
+        // cannot express (people only, not enlisted twice) is checked here.
+        void Enlist(RE::FormID a_actorId)
         {
-            if (!a_actor || !a_actor->IsPlayerTeammate()) {
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_actorId);
+            if (!actor || !actor->GetActorBase() || !actor->IsPlayerTeammate()) {
                 return;
             }
-            // The topic can fire several times in one conversation; ignore rapid repeats of the same actor.
-            {
-                const std::scoped_lock l(lock);
-                const auto            now = std::chrono::steady_clock::now();
-                if (a_actor->GetFormID() == lastActor && now - lastEnlist < std::chrono::seconds(2)) {
-                    return;
-                }
-                lastActor = a_actor->GetFormID();
-                lastEnlist = now;
+            if (!MemberResolver::IsNpc(actor)) {
+                logger::info("DialogueWatch: {:08X} is not a person, not enlisted", a_actorId);
+                Notify("notify.joinNotPerson");
+                return;
             }
+            // One selection can raise the event more than once; ignore rapid repeats of the same actor.
+            const auto now = std::chrono::steady_clock::now();
+            if (a_actorId == lastActor && now - lastEnlist < kRepeatGuard) {
+                return;
+            }
+            lastActor = a_actorId;
+            lastEnlist = now;
+
             const auto model = Warband::Get().GetModel();
             if (!model) {
                 return;
             }
-            auto*       base = a_actor->GetActorBase();
-            const char* display = a_actor->GetDisplayFullName();
-            const std::string name = display ? display : (base && base->GetName() ? base->GetName() : "Follower");
-
-            if (const auto* member = MemberFor(*model, base)) {
+            if (const auto* member = MemberResolver::FindMember(*model, actor)) {
                 if (member->status == Domain::MemberStatus::Active) {
                     logger::info("DialogueWatch: {} is already in the warband", member->id);
                     return;
@@ -117,44 +97,38 @@ namespace SW::Game::DialogueWatch
                 return;
             }
 
+            // Not in the roster: a new member, identified by a form that survives a reload.
+            const char*       display = actor->GetDisplayFullName();
+            const std::string name = display && *display ? display : "Follower";
+            const auto        form = MemberResolver::StableFormOf(actor);
+
             Domain::Member m;
-            std::uint32_t  localId = 0;
-            if (base) {
-                localId = base->GetLocalFormID();
-                if (auto* file = base->GetFile(0)) {
-                    m.forms.push_back(Domain::FormRef{ std::string(file->GetFilename()), localId });
-                }
+            if (form) {
+                m.forms.push_back(*form);
             }
-            m.id = MakeId(*model, name, localId);
+            m.id = Domain::MakeMemberId(model->roster, name, form ? form->localId : actor->GetActorBase()->GetLocalFormID());
             m.name = name;
             m.nameZh = name;   // a Chinese game shows the in-game name as-is
-            m.bio = std::format("Joined in dialogue from {}.", m.forms.empty() ? "unknown plugin" : m.forms.front().plugin);
+            m.bio = L10n::Format("cand.bio", { { "plugin", form ? form->plugin : "?"s } });
             Warband::Get().Submit(Domain::EnlistCmd{ "", m });
-            logger::info("DialogueWatch: enlisted new member {} ({})", m.id, m.name);
+            logger::info("DialogueWatch: enlisted new member {} ({}, form {})", m.id, m.name, form ? form->ToString() : "none");
         }
 
         class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
         {
         public:
+            // Raised on whichever thread runs the dialogue: look at plain values only, then hand the
+            // actor's form id to the main thread.
             RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
             {
-                if (!a_event || joinInfoId == 0) {
+                using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
+                if (!a_event || a_event->type.get() != Type::kTopicEnd || !joinInfos.contains(a_event->topicInfoFormID)) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
-                if (a_event->type.underlying() != 1) {   // kTopicEnd: the player has picked this response
-                    return RE::BSEventNotifyControl::kContinue;
+                const RE::FormID actorId = a_event->speakerRef ? a_event->speakerRef->GetFormID() : 0;
+                if (actorId != 0) {
+                    SKSE::GetTaskInterface()->AddTask([actorId]() { Enlist(actorId); });
                 }
-                if (a_event->topicInfoFormID != joinInfoId) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                auto* ref = a_event->speakerRef.get();
-                auto* actor = ref ? ref->As<RE::Actor>() : nullptr;
-                // HasKeyword(ActorTypeNPC) is done here instead of in the ESP: no verified CTDA
-                // function index for it, and this also lets us handle follower-framework special cases.
-                if (!actor || !actor->GetActorBase()) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                Enlist(actor);
                 return RE::BSEventNotifyControl::kContinue;
             }
         };
@@ -163,13 +137,13 @@ namespace SW::Game::DialogueWatch
     void Install()
     {
         static TopicSink sink;
-        joinInfoId = ResolveJoinInfo();
-        if (!joinInfoId) {
+        joinInfos = ResolveJoinInfos();
+        if (joinInfos.empty()) {
             return;
         }
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESTopicInfoEvent>(&sink);
-            logger::info("DialogueWatch: installed, join INFO = 0x{:08X}", joinInfoId);
+            logger::info("DialogueWatch: installed, {} join response(s)", joinInfos.size());
         } else {
             logger::error("DialogueWatch: no script event source holder");
         }

@@ -250,3 +250,49 @@ TEST_CASE("Migration then Prussia import: planned posts again, members in the wa
     CHECK(Extra(state, "reverie")->plannedPost == "squad4.guard");
     CHECK(state.extraMembers.size() == 27);   // no duplicates: 25 legacy + Lucia + Mjoll
 }
+TEST_CASE("Preset members the old save never stored get their rank on the nine-rank ladder", "[migration][ranks]")
+{
+    // altair (R9) and recorder (R10) are in the v0.2 table but missing from the save. Their 13-rank codes
+    // must be converted like every other rank: R9 is the Captain's rank on the nine-rank ladder.
+    const auto preset = Preset();
+    const auto legacy = Tests::LegacyMembers();
+    auto       doc = nlohmann::json::parse(Sample().Text());
+    const auto without = [&](const char* a_array, const char* a_key) {
+        auto kept = nlohmann::json::array();
+        for (const auto& o : doc[a_array]) {
+            if (o[a_key] != "altair" && o[a_key] != "recorder") kept.push_back(o);
+        }
+        doc[a_array] = std::move(kept);
+    };
+    without("members", "id");
+    without("assignments", "member");
+    WarbandState     state;
+    ValidationReport report;
+    REQUIRE(Data::Decode(doc.dump(), state, report, { &preset, &legacy }) == Data::DecodeResult::Ok);
+
+    const auto rankOf = [&](std::string_view a_member) -> std::string {
+        const auto it = std::ranges::find(state.grants, a_member, &RankGrant::member);
+        return it == state.grants.end() ? std::string{} : it->rank;
+    };
+    CHECK(rankOf("altair") == "R6");     // was R9 (Major) on the old ladder
+    CHECK(rankOf("recorder") == "R7");   // was R10
+    CHECK(rankOf("altair") != "R9");     // never the supreme rank
+
+    const auto last = [&](std::string_view a_member) -> std::string {
+        std::string to;
+        for (const auto& r : state.rankHistory) {
+            if (r.member == a_member) to = r.to;
+        }
+        return to;
+    };
+    CHECK(last("altair") == "R6");
+    CHECK(last("recorder") == "R7");
+
+    // and the result is a valid roster: every granted rank exists on the ladder
+    ValidationReport composed;
+    const auto       roster = Compose(preset, state, composed);
+    CHECK(composed.Count(Severity::Error) == 0);
+    RankSystem ranks(roster);
+    CHECK(ranks.RankOf("altair") != nullptr);
+    CHECK(ranks.RankOf("altair")->category != RankCategory::Supreme);
+}

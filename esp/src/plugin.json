@@ -2104,7 +2104,7 @@
         }
       ]
     },
-        {
+    {
       "edid": "SW_HelloTopic",
       "id": "0x8B1",
       "kind": "hello",
@@ -2270,6 +2270,11 @@
               "func": "GetInFaction",
               "form": "SW_Warband",
               "value": 0
+            },
+            {
+              "func": "HasKeyword",
+              "form": "Skyrim.esm|0x013794",
+              "value": 1
             }
           ]
         }

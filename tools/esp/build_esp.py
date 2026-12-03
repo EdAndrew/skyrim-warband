@@ -27,7 +27,8 @@ LANG_CODES = {"en": "english", "zh": "chinese", "fr": "french", "de": "german", 
 # Condition function indices verified against CK output (specimens: CK test plugin, Skyrim.esm INFO conditions).
 # Add others only after checking a specimen (scripts/esp_dump.py --raw, uint16 at CTDA offset 8).
 FUNCS = {"GetInFaction": 71, "GetFactionRank": 73, "GetGlobalValue": 74, "GetRandomPercent": 77,
-         "GetPlayerTeammate": 453}   # 453 verified in My Home Is Your Home.esp (SE CK)
+         "GetPlayerTeammate": 453,   # 453 verified in My Home Is Your Home.esp (SE CK)
+         "HasKeyword": 560}          # 560 verified in Skyrim.esm: all 625 INFO conditions on ActorTypeNPC (0x013794) and all 6 on ActorTypeAnimal (0x013798) use it
 INFO_FLAGS = {"goodbye": 0x1, "random": 0x2, "sayOnce": 0x4, "randomEnd": 0x20, "invisibleContinue": 0x40}
 # DIAL DATA: flags(1) category(1) subtype(2). Values written by the SE Creation Kit (vanilla records use older codes).
 TOPIC_KINDS = {"custom": (0, 0, b"CUST"), "hello": (7, 0x4F, b"HELO"), "goodbye": (7, 0x4E, b"GBYE"), "idle": (7, 0x5E, b"IDLE")}

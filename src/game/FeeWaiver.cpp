@@ -1,15 +1,14 @@
 #include "game/FeeWaiver.h"
 
+#include <atomic>
 #include <chrono>
-#include <format>
 #include <mutex>
-#include <optional>
 #include <string>
 #include <thread>
 
 #include "core/Settings.h"
-#include "domain/FormRef.h"
-#include "game/FormLookup.h"
+#include "game/GameForms.h"
+#include "game/MemberResolver.h"
 #include "game/Text.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -20,97 +19,81 @@ namespace SW::Game::FeeWaiver
     {
         using Clock = std::chrono::steady_clock;
 
-        constexpr std::uint32_t kGoldBase = 0x0000000F;    // Gold001 (Skyrim.esm)
-        constexpr std::uint32_t kPlayerRef = 0x00000014;   // player reference
-        constexpr int           kMaxRefund = 2000;
-        constexpr auto          kTopicWindow = std::chrono::milliseconds(500);   // measured: 31 / 35 ms
-        constexpr auto          kSettleDelay = std::chrono::milliseconds(1200);  // wait for IsPlayerTeammate to flip
-        constexpr auto          kRepeatGuard = std::chrono::seconds(2);
+        // Vanilla hire prices are a few hundred gold. Anything above this is some other expense.
+        constexpr int  kMaxRefund = 2000;
+        // The fee is taken 31-35 ms after the hire response ends (measured, docs/14 6.3).
+        constexpr auto kTopicWindow = std::chrono::milliseconds(500);
+        // Time for the hire script to make her a follower before we look at IsPlayerTeammate again.
+        constexpr auto kSettleDelay = std::chrono::milliseconds(1200);
+        constexpr auto kRepeatGuard = std::chrono::seconds(2);
 
-        struct Pending
-        {
-            int                            count{ 0 };
-            RE::NiPointer<RE::TESObjectREFR> speaker;
-            Clock::time_point              at{};
-        };
+        // Shared by event threads: guarded by `lock`.
+        std::mutex        lock;
+        RE::FormID        lastSpeaker{ 0 };
+        Clock::time_point lastTopicEnd{};
+        Clock::time_point lastHandled{};
 
-        std::mutex                        lock;
-        std::optional<Pending>            pending;
-        RE::NiPointer<RE::TESObjectREFR>  lastSpeaker;
-        Clock::time_point                 lastTopicEnd{};
-        Clock::time_point                 lastHandled{};
+        // Tracked from menu events (main thread) instead of asking the UI from an event thread.
+        std::atomic<bool> barterOpen{ false };
 
-        const Domain::Member* MemberFor(const Model& a_model, RE::TESNPC* a_base)
-        {
-            if (!a_base) {
-                return nullptr;
-            }
-            for (const auto& m : a_model.roster.members) {
-                for (const auto& ref : m.forms) {
-                    LookupError error{};
-                    if (auto* npc = Lookup<RE::TESNPC>(ref, error); npc && npc == a_base) {
-                        return &m;
-                    }
-                }
-            }
-            return nullptr;
-        }
-
-        void ClearPending()
-        {
-            const std::scoped_lock l(lock);
-            pending.reset();
-        }
-
-        // Main thread, ~1.2 s after the gold event. This is the real test: a purchase, a meal or
-        // training never makes the speaker a teammate, and a non-member is never in our roster.
-        void Resolve(Pending a_pending)
+        // Main thread, shortly after the fee was taken. This is the real test: a purchase, a meal or
+        // training never makes the speaker a follower, and a stranger is never in our roster.
+        void Resolve(RE::FormID a_speakerId, int a_gold)
         {
             if (!Settings::Get().feeWaiver) {
-                ClearPending();
                 return;
             }
-            auto* actor = a_pending.speaker ? a_pending.speaker->As<RE::Actor>() : nullptr;
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_speakerId);
             if (!actor || !actor->IsPlayerTeammate()) {
-                logger::info("FeeWaiver: discarded {} gold (speaker is not following)", a_pending.count);
-                ClearPending();
+                logger::info("FeeWaiver: discarded {} gold (speaker is not following)", a_gold);
                 return;
             }
-            const auto model = Warband::Get().GetModel();
-            const auto* member = model ? MemberFor(*model, actor->GetActorBase()) : nullptr;
+            const auto  model = Warband::Get().GetModel();
+            const auto* member = model ? MemberResolver::FindMember(*model, actor) : nullptr;
             if (!member || member->status != Domain::MemberStatus::Active) {
-                logger::info("FeeWaiver: discarded {} gold (speaker is not a member)", a_pending.count);
-                ClearPending();
+                logger::info("FeeWaiver: discarded {} gold (speaker is not a member)", a_gold);
                 return;
             }
             auto* gold = RE::TESForm::LookupByID<RE::TESObjectMISC>(kGoldBase);
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!gold || !player) {
                 logger::error("FeeWaiver: gold or player form missing, refund skipped");
-                ClearPending();
                 return;
             }
-            player->AddObjectToContainer(gold, nullptr, a_pending.count, nullptr);
-            const auto message = L10n::Format("notify.feeWaived",
-                { { "gold", std::to_string(a_pending.count) }, { "member", Text::MemberName(*member) } });
+            player->AddObjectToContainer(gold, nullptr, a_gold, nullptr);
+            const auto name = Text::MemberName(*member);
+            const auto message = L10n::Format("notify.feeWaived", { { "gold", std::to_string(a_gold) }, { "member", name } });
             RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, false);
-            logger::info("FeeWaiver: refunded {} gold for {} ({})", a_pending.count, member->id, Text::MemberName(*member));
-            ClearPending();
+            logger::info("FeeWaiver: refunded {} gold for {} ({})", a_gold, member->id, name);
         }
 
-        // Remember the speaker of the most recently chosen topic. A hire's gold event arrives ~35 ms
-        // after kTopicEnd, so this is more reliable than MenuTopicManager::lastTopicInfo (always 0).
+        // Remember the speaker of the most recently chosen topic. A hire's gold event arrives ~35 ms after
+        // kTopicEnd, which is more reliable than MenuTopicManager::lastTopicInfo (always empty then).
         class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
         {
         public:
             RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
             {
-                if (!a_event || a_event->type.underlying() != 1) {   // kTopicEnd
+                using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
+                if (!a_event || a_event->type.get() != Type::kTopicEnd) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
+                const RE::FormID speaker = a_event->speakerRef ? a_event->speakerRef->GetFormID() : 0;
                 const std::scoped_lock l(lock);
                 lastTopicEnd = Clock::now();
-                lastSpeaker = a_event->speakerRef;
+                lastSpeaker = speaker;
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
+        class MenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+        {
+        public:
+            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+            {
+                if (a_event && std::string_view(a_event->menuName.c_str()) == "BarterMenu") {
+                    barterOpen = a_event->opening;
+                }
                 return RE::BSEventNotifyControl::kContinue;
             }
         };
@@ -124,40 +107,37 @@ namespace SW::Game::FeeWaiver
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 // Hard pre-filter (docs/14 3.7): gold leaves the player and is destroyed, outside barter,
-                // right after a topic was picked, and only once per conversation.
-                if (a_event->baseObj != kGoldBase || a_event->oldContainer != kPlayerRef || a_event->newContainer != 0) {
+                // right after a topic was picked, and only once per conversation. Plain values only.
+                if (a_event->baseObj != kGoldBase || a_event->oldContainer != kPlayerRef || a_event->newContainer != 0 || barterOpen) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (a_event->itemCount <= 0 || a_event->itemCount > kMaxRefund) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
-                if (auto* ui = RE::UI::GetSingleton(); ui && ui->IsMenuOpen("BarterMenu")) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
 
-                Pending next;
+                RE::FormID speakerId = 0;
                 {
                     const std::scoped_lock l(lock);
-                    const auto            now = Clock::now();
-                    if (now - lastTopicEnd > kTopicWindow || !lastSpeaker) {
+                    const auto             now = Clock::now();
+                    if (lastSpeaker == 0 || now - lastTopicEnd > kTopicWindow || now - lastHandled < kRepeatGuard) {
                         return RE::BSEventNotifyControl::kContinue;
                     }
-                    if (now - lastHandled < kRepeatGuard) {
-                        return RE::BSEventNotifyControl::kContinue;
-                    }
-                    auto* actor = lastSpeaker->As<RE::Actor>();
+                    // This event is raised on the thread of the script that is taking the fee, before that
+                    // script turns her into a follower, so the flag still holds the state "before". Reading it
+                    // later, on the main thread, would race with the script and could see "after".
+                    auto* actor = RE::TESForm::LookupByID<RE::Actor>(lastSpeaker);
                     if (!actor || !actor->GetActorBase() || actor->IsPlayerTeammate()) {
                         return RE::BSEventNotifyControl::kContinue;   // already following: not a re-hire
                     }
-                    next = Pending{ a_event->itemCount, lastSpeaker, now };
-                    pending = next;
+                    speakerId = lastSpeaker;
                     lastHandled = now;
                 }
-                logger::info("FeeWaiver: {} gold left the player during dialogue; checking shortly", next.count);
-                // IsPlayerTeammate flips after the hire dialogue closes, so settle on the main thread.
-                std::thread([p = next]() {
+                const int gold = a_event->itemCount;
+                logger::info("FeeWaiver: {} gold left the player during dialogue; checking shortly", gold);
+                // Plain values only: nothing the engine owns is held by this thread.
+                std::thread([speakerId, gold]() {
                     std::this_thread::sleep_for(kSettleDelay);
-                    SKSE::GetTaskInterface()->AddTask([p]() { Resolve(p); });
+                    SKSE::GetTaskInterface()->AddTask([speakerId, gold]() { Resolve(speakerId, gold); });
                 }).detach();
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -167,13 +147,17 @@ namespace SW::Game::FeeWaiver
     void Install()
     {
         static TopicSink     topicSink;
+        static MenuSink      menuSink;
         static ContainerSink containerSink;
-        if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
-            holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
-            holder->AddEventSink<RE::TESContainerChangedEvent>(&containerSink);
-            logger::info("FeeWaiver: installed (setting: {})", Settings::Get().feeWaiver);
-        } else {
-            logger::error("FeeWaiver: no script event source holder");
+        auto*                holder = RE::ScriptEventSourceHolder::GetSingleton();
+        auto*                ui = RE::UI::GetSingleton();
+        if (!holder || !ui) {
+            logger::error("FeeWaiver: event sources unavailable");
+            return;
         }
+        holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
+        holder->AddEventSink<RE::TESContainerChangedEvent>(&containerSink);
+        ui->AddEventSink<RE::MenuOpenCloseEvent>(&menuSink);
+        logger::info("FeeWaiver: installed (setting: {})", Settings::Get().feeWaiver);
     }
 }

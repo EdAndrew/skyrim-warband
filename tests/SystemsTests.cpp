@@ -6,6 +6,7 @@
 #include <set>
 
 #include "Helpers.h"
+#include "domain/MemberId.h"
 #include "domain/Names.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
@@ -353,4 +354,21 @@ TEST_CASE("v0.31: 13-rank codes map onto the nine-rank ladder", "[ranks][migrati
     CHECK(RankSystem::LoreRank("R2") == "R1");
     CHECK(RankSystem::LoreRank("R1").empty());
     CHECK(RankSystem::LoreRank("R99").empty());
+}
+
+TEST_CASE("Member ids come from ASCII letters, with a form-id fallback and no collisions", "[members]")
+{
+    Roster roster;
+    CHECK(MakeMemberId(roster, "Jenassa", 0x1A672) == "jenassa");
+    CHECK(MakeMemberId(roster, "Lydia the Housecarl", 0) == "lydiathehousecarl");
+    CHECK(MakeMemberId(roster, "简拉萨", 0x0B9982) == "npc0b9982");     // no ASCII letters at all
+    CHECK(MakeMemberId(roster, "", 0xABC) == "npc000abc");
+
+    Member taken;
+    taken.id = "jenassa";
+    roster.members.push_back(taken);
+    taken.id = "jenassa2";
+    roster.members.push_back(taken);
+    roster.RebuildIndexes();
+    CHECK(MakeMemberId(roster, "Jenassa", 1) == "jenassa3");              // never reuses an id
 }

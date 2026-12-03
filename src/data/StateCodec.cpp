@@ -523,8 +523,12 @@ namespace SW::Data
                 s.members.push_back({ id, MemberStatus::NotJoined });
                 if (!lm.member.plannedPost.empty()) pending.push_back({ id, lm.member.plannedPost });
                 if (!lm.rank.empty() && std::ranges::find(s.grants, id, &RankGrant::member) == s.grants.end()) {
-                    s.grants.push_back({ id, lm.rank, {}, date.days });
-                    s.rankHistory.push_back({ order, date, id, {}, lm.rank, ChangeKind::Initial });
+                    // The v0.2 table still holds 13-rank codes. The JSON-level conversion only touches what the
+                    // save already stored, so convert here too (R9 of the old ladder is not the Captain's rank).
+                    const auto        lore = RankSystem::LoreRank(lm.rank);
+                    const std::string rank = lore.empty() ? lm.rank : std::string(lore);
+                    s.grants.push_back({ id, rank, {}, date.days });
+                    s.rankHistory.push_back({ order, date, id, {}, rank, ChangeKind::Initial });
                 }
                 ++copied;
             }

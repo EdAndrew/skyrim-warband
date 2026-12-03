@@ -2,6 +2,7 @@
 
 #include "core/Settings.h"
 #include "domain/Commands.h"
+#include "domain/MemberId.h"
 #include "domain/Names.h"
 #include "domain/RankSystem.h"
 #include "domain/Stations.h"
@@ -1188,23 +1189,9 @@ namespace SW::UI::Pages
         bool candidatesFemaleOnly = true;
         bool candidatesAll = false;   // all named NPCs, not only followers and mod NPCs
 
-        // Member id from a display name: ASCII letters/digits only, lower case; falls back to the form id.
         std::string MakeId(const G::Model& a_model, const G::Candidates::Candidate& a_c)
         {
-            std::string id;
-            for (const char ch : a_c.englishName.empty() ? a_c.name : a_c.englishName) {
-                if (std::isalnum(static_cast<unsigned char>(ch)) && static_cast<unsigned char>(ch) < 128) {
-                    id += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-                }
-            }
-            if (id.empty()) {
-                id = std::format("npc{:06x}", a_c.localId);
-            }
-            std::string unique = id;
-            for (int n = 2; a_model.roster.FindMember(unique); ++n) {
-                unique = id + std::to_string(n);
-            }
-            return unique;
+            return MakeMemberId(a_model.roster, a_c.englishName.empty() ? a_c.name : a_c.englishName, a_c.localId);
         }
 
         // Existing member (preset or enlisted) whose forms include this NPC.

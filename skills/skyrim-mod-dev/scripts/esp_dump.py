@@ -12,7 +12,7 @@ import argparse, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skyrim_common import Plugin, read_strings, subrecords
 
-FUNCS = {71: "GetInFaction", 73: "GetFactionRank", 74: "GetGlobalValue", 77: "GetRandomPercent"}  # verified; others print as fn<index>
+FUNCS = {71: "GetInFaction", 73: "GetFactionRank", 74: "GetGlobalValue", 77: "GetRandomPercent", 453: "GetPlayerTeammate", 560: "HasKeyword"}  # verified; others print as fn<index>
 OPS = ["==", "!=", ">", ">=", "<", "<="]
 TEXT = {b"FULL", b"DESC", b"NAM1", b"RNAM", b"SHRT", b"CNAM", b"NNAM", b"ITXT"}
 

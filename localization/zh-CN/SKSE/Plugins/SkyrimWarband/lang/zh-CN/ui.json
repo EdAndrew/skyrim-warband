@@ -15,6 +15,7 @@
   "settings.language.auto": "自动（跟随游戏：{game}）",
   "settings.debugLog": "详细日志",
   "notify.feeWaived": "自己人，内部调动不花钱：退还 {gold} 金币（{member}）。",
+  "notify.joinNotPerson": "只有人才能加入战团。",
   "settings.advancedMode": "高级模式",
   "settings.advancedMode.help": "开启后立即显示候选人页（可一键入团，作弊工具）；关闭后立即隐藏，无需重启。",
   "settings.feeWaiver": "报销在团成员的重新雇佣费",
