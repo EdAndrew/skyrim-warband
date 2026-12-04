@@ -249,6 +249,18 @@ namespace SW::Data
         doc["memberStations"] = Args(s.memberStations);
         doc["parkingMarker"] = s.parkingMarker;
         doc["nextStation"] = s.nextStation;
+
+        // 0.3.2 intel history (optional: old readers ignore unknown keys, no schema bump)
+        json intel = json::object();
+        json recent = json::array();
+        for (const auto& id : s.intelHistory.recent) recent.push_back(id);
+        intel["recent"] = recent;
+        json lastDays = json::array();
+        for (const auto& [id, day] : s.intelHistory.lastDays) lastDays.push_back(json::array({ id, day }));
+        intel["lastDays"] = lastDays;
+        intel["lastBriefing"] = s.intelHistory.lastBriefing;
+        intel["briefings"] = s.intelHistory.briefings;
+        doc["intelHistory"] = intel;
         return doc.dump();
     }
 
@@ -410,6 +422,24 @@ namespace SW::Data
             }
             s.parkingMarker = doc.contains("parkingMarker") && doc["parkingMarker"].is_number_integer() ? doc["parkingMarker"].get<std::uint32_t>() : 0;
             s.nextStation = Int(doc, "nextStation", 1);
+            // 0.3.2 intel history: missing in older co-saves, lenient on bad entries
+            if (doc.contains("intelHistory") && doc["intelHistory"].is_object()) {
+                const auto& ih = doc["intelHistory"];
+                for (const auto& r : Array(ih, "recent")) {
+                    if (r.is_string()) s.intelHistory.recent.push_back(r.get<std::string>());
+                }
+                for (const auto& p : Array(ih, "lastDays")) {
+                    if (p.is_array() && p.size() == 2 && p[0].is_string() && p[1].is_number()) {
+                        s.intelHistory.lastDays.emplace_back(p[0].get<std::string>(), p[1].get<float>());
+                    }
+                }
+                s.intelHistory.lastBriefing = Num(ih, "lastBriefing", -1.0f);
+                s.intelHistory.briefings = Int(ih, "briefings", 0);
+                if (s.intelHistory.recent.size() > IntelHistory::kRecentLimit) {
+                    s.intelHistory.recent.erase(s.intelHistory.recent.begin(),
+                        s.intelHistory.recent.begin() + static_cast<std::ptrdiff_t>(s.intelHistory.recent.size() - IntelHistory::kRecentLimit));
+                }
+            }
         } catch (const std::exception& e) {
             a_report.Add(Severity::Error, "C03", "co-save", std::string("unexpected structure: ") + e.what());
             return DecodeResult::Invalid;

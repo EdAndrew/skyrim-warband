@@ -1,5 +1,5 @@
 {
-  "_comment": "Content of the '[Warband] Report your post.' dialogue. A reply has two parts: (1) a post introduction chosen by the speaker's current post (SW_Post rank = posts.json num), generated from post and unit names; posts without a number (added or renamed by a plan file) write SW_Post = the code of their type and get the generic line of postTypes; (2) a personal line chosen by the speaker's identity faction. Edit the texts here, then run tools/esp/gen_report_dialogue.py. postTypes codes must match src/domain/Names.h kPostTypes.",
+  "_comment": "Content of the 'Report your post.' dialogue. A reply has two parts: (1) a post introduction chosen by the speaker's current post (SW_Post rank = posts.json num), generated from post and unit names; posts without a number (added or renamed by a plan file) write SW_Post = the code of their type and get the generic line of postTypes; (2) a personal line chosen by the speaker's identity faction. Edit the texts here, then run tools/esp/gen_report_dialogue.py. postTypes codes must match src/domain/Names.h kPostTypes.",
   "introTemplate": {
     "en": "{title}, reporting, Captain.",
     "zh": "{title}，向团长报到！"

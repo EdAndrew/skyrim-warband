@@ -661,8 +661,8 @@
         "id": "0x831"
       },
       "prompt": {
-        "en": "[Warband] Report your post.",
-        "zh": "【战团】报上你的编制与职务。"
+        "en": "Report your post.",
+        "zh": "报上你的编制与职务。"
       },
       "firstInfoId": "0x840",
       "responses": [
@@ -2213,8 +2213,8 @@
         "id": "0x8B6"
       },
       "prompt": {
-        "en": "[Warband] Have you heard of the warband?",
-        "zh": "【战团】听说过天际战团吗？"
+        "en": "Have you heard of the warband?",
+        "zh": "听说过天际战团吗？"
       },
       "firstInfoId": "0x8B7",
       "responses": [
@@ -2248,8 +2248,8 @@
         "id": "0xA01"
       },
       "prompt": {
-        "en": "[Warband] Join my warband?",
-        "zh": "【战团】加入我的战团？"
+        "en": "Join my warband?",
+        "zh": "加入我的战团？"
       },
       "firstInfoId": "0xA02",
       "priority": 50,
@@ -2281,35 +2281,45 @@
       ]
     },
     {
-      "edid": "SW_IntelProbeTopic",
-      "id": "0xB00",
+      "edid": "SW_IntelTopic",
+      "id": "0x964",
       "quest": "SW_DialogueQuest",
       "branch": {
-        "edid": "SW_IntelProbeBranch",
-        "id": "0xB01"
+        "edid": "SW_IntelBranch",
+        "id": "0x965"
       },
       "prompt": {
-        "en": "[DEV PROBE] Anything new? (S-36 five-layer test)",
-        "zh": "【探针】有什么新消息？（S-36 五层测试）"
+        "en": "Any news?",
+        "zh": "有什么新消息？"
       },
-      "firstInfoId": "0xB10",
+      "firstInfoId": "0x970",
       "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
       "responses": [
         {
-          "key": "intel.probe.1",
+          "key": "intel.layer.1",
+          "id": "0x970",
           "flags": [
             "invisibleContinue"
           ],
-          "linkTo": "SW_IntelProbeL2",
+          "linkTo": "SW_IntelL2",
           "text": {
-            "en": "Scouts report scattered bandits on the road outside Whiterun. No real threat.",
-            "zh": "① 斥候回报：白漫城外的路口有零散强盗，未构成威胁。"
+            "en": "The intelligence officer gathers herself.",
+            "zh": "情报官整理了一下手中的简报。"
           },
           "conditions": [
             {
               "func": "GetInFaction",
               "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetFactionRank",
+              "form": "SW_Post",
+              "value": 9
+            },
+            {
+              "func": "HasKeyword",
+              "form": "Skyrim.esm|0x013794",
               "value": 1
             }
           ]
@@ -2317,57 +2327,27 @@
       ]
     },
     {
-      "edid": "SW_IntelProbeL2",
-      "id": "0xB02",
+      "edid": "SW_IntelL2",
+      "id": "0x966",
       "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelProbeBranch",
+      "branchRef": "SW_IntelBranch",
       "prompt": {
-        "en": "[DEV PROBE] layer 2",
-        "zh": "【探针】第 2 层"
+        "en": "(briefing)",
+        "zh": "（情报简报）"
       },
-      "firstInfoId": "0xb11",
+      "firstInfoId": "0x971",
       "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
       "responses": [
         {
-          "key": "intel.probe.2",
-          "linkTo": "SW_IntelProbeL3",
-          "text": {
-            "en": "Supplies: arrows and bandages will last three more days. Everything else is routine.",
-            "zh": "② 补给清点：箭矢与绷带尚可支撑三日，其余物资照常。"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            }
-          ],
+          "key": "intel.layer.2",
+          "id": "0x971",
           "flags": [
             "invisibleContinue"
-          ]
-        }
-      ]
-    },
-    {
-      "edid": "SW_IntelProbeL3",
-      "id": "0xB03",
-      "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelProbeBranch",
-      "prompt": {
-        "en": "[DEV PROBE] layer 3",
-        "zh": "【探针】第 3 层"
-      },
-      "firstInfoId": "0xb12",
-      "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
-      "responses": [
-        {
-          "key": "intel.probe.3",
-          "linkTo": "SW_IntelProbeL4",
+          ],
+          "linkTo": "SW_IntelL3",
           "text": {
-            "en": "Roster: two recruits have reported in. No change to the current posts or watch rotation.",
-            "zh": "③ 人事动向：两名新兵已完成报到，现有编制与轮值没有变动。"
+            "en": "There is something worth reporting.",
+            "zh": "有一件值得回禀的事。"
           },
           "conditions": [
             {
@@ -2375,32 +2355,32 @@
               "form": "SW_Warband",
               "value": 1
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelL3",
+      "id": "0x967",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelBranch",
+      "prompt": {
+        "en": "(situation)",
+        "zh": "（周遭情势）"
+      },
+      "firstInfoId": "0x972",
+      "priority": 50,
+      "responses": [
+        {
+          "key": "intel.layer.3",
+          "id": "0x972",
           "flags": [
             "invisibleContinue"
-          ]
-        }
-      ]
-    },
-    {
-      "edid": "SW_IntelProbeL4",
-      "id": "0xB04",
-      "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelProbeBranch",
-      "prompt": {
-        "en": "[DEV PROBE] layer 4",
-        "zh": "【探针】第 4 层"
-      },
-      "firstInfoId": "0xb13",
-      "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
-      "responses": [
-        {
-          "key": "intel.probe.4",
-          "linkTo": "SW_IntelProbeL5",
+          ],
+          "linkTo": "SW_IntelL4",
           "text": {
-            "en": "Standing orders: the main business is still in motion. Do not linger in the city.",
-            "zh": "④ 局势提醒：主线事务仍在推进，不宜在城里耽搁过久。"
+            "en": "The road ahead looks ordinary.",
+            "zh": "前路看起来并无异状。"
           },
           "conditions": [
             {
@@ -2408,32 +2388,32 @@
               "form": "SW_Warband",
               "value": 1
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelL4",
+      "id": "0x968",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelBranch",
+      "prompt": {
+        "en": "(persona)",
+        "zh": "（人设口吻）"
+      },
+      "firstInfoId": "0x973",
+      "priority": 50,
+      "responses": [
+        {
+          "key": "intel.layer.4",
+          "id": "0x973",
           "flags": [
             "invisibleContinue"
-          ]
-        }
-      ]
-    },
-    {
-      "edid": "SW_IntelProbeL5",
-      "id": "0xB05",
-      "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelProbeBranch",
-      "prompt": {
-        "en": "[DEV PROBE] layer 5",
-        "zh": "【探针】第 5 层"
-      },
-      "firstInfoId": "0xb14",
-      "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
-      "responses": [
-        {
-          "key": "intel.probe.5",
-          "linkTo": "SW_IntelProbeOptions",
+          ],
+          "linkTo": "SW_IntelL5",
           "text": {
-            "en": "Summary: nothing urgent needs the Captain in person. Ask again whenever you like.",
-            "zh": "⑤ 综上：暂无需要团长亲自处置的急报，随时可以再问。"
+            "en": "That is the honest version of it.",
+            "zh": "照实说，就是这样。"
           },
           "conditions": [
             {
@@ -2446,23 +2426,53 @@
       ]
     },
     {
-      "edid": "SW_IntelProbeOptions",
-      "id": "0xB06",
+      "edid": "SW_IntelL5",
+      "id": "0x969",
       "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelProbeBranch",
+      "branchRef": "SW_IntelBranch",
       "prompt": {
-        "en": "[DEV PROBE] Pick a follow-up",
-        "zh": "【探针】选一个追问"
+        "en": "(summary)",
+        "zh": "（收束）"
       },
-      "firstInfoId": "0xB15",
+      "firstInfoId": "0x974",
       "priority": 50,
-      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
       "responses": [
         {
-          "key": "intel.probe.option.more",
+          "key": "intel.layer.5",
+          "id": "0x974",
+          "linkTo": "SW_IntelOptions",
           "text": {
-            "en": "Tell me more. (option A)",
-            "zh": "再说细一点。（选项 A）"
+            "en": "Nothing further needs your attention.",
+            "zh": "暂无需要团长亲自处置的急报。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelOptions",
+      "id": "0x96A",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelBranch",
+      "prompt": {
+        "en": "Ask a follow-up",
+        "zh": "追问一句"
+      },
+      "firstInfoId": "0x975",
+      "priority": 50,
+      "responses": [
+        {
+          "key": "intel.option.more",
+          "id": "0x975",
+          "text": {
+            "en": "Tell me more.",
+            "zh": "再说细一点。"
           },
           "conditions": [
             {
@@ -2473,10 +2483,11 @@
           ]
         },
         {
-          "key": "intel.probe.option.done",
+          "key": "intel.option.done",
+          "id": "0x976",
           "text": {
-            "en": "Understood. (option B)",
-            "zh": "知道了。（选项 B）"
+            "en": "Understood.",
+            "zh": "知道了。"
           },
           "conditions": [
             {

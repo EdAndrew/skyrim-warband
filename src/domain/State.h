@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "domain/IntelProvider.h"
 #include "domain/Types.h"
 #include "domain/Validation.h"
 
@@ -129,6 +130,10 @@ namespace SW::Domain
         std::vector<std::pair<std::string, std::string>> memberStations;   // member id -> personal station id
         std::uint32_t                                    parkingMarker{ 0 };   // StationSync parking marker
         int                                              nextStation{ 1 };
+
+        // 0.3.2 intelligence officer: optional anti-repeat / cooldown memory. Absent in older
+        // co-saves (= defaults), so kSchemaVersion stays 4 (docs/18 5.4, option A).
+        IntelHistory intelHistory;
 
         [[nodiscard]] const MemberState* FindMember(std::string_view a_id) const;
         int                              IssueOrder(const GameDate& a_date, OrderKind a_kind, std::vector<std::pair<std::string, std::string>> a_args);

@@ -131,6 +131,12 @@ namespace SW::Game
         SKSE::GetTaskInterface()->AddTask([this, command = std::move(a_command)]() { (void)ExecuteCommand(command); });
     }
 
+    void Warband::CommitIntelHistory(Domain::IntelHistory a_history)
+    {
+        _state.intelHistory = std::move(a_history);
+        Publish(_state, _stateLoaded);
+    }
+
     bool Warband::ExecuteCommand(const Domain::Command& a_command)
     {
         if (_needsInit) {

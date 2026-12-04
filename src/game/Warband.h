@@ -96,6 +96,9 @@ namespace SW::Game
         void Submit(Domain::Command a_command);   // UI thread: execute on the main thread, issue the order, notify
         [[nodiscard]] bool ExportState() const;   // writes <user dir>/exports/<timestamp>.json
 
+        // 0.3.2 intel history: main thread only. Publishes a new model so the next briefing sees the memory.
+        void CommitIntelHistory(Domain::IntelHistory a_history);
+
         // v0.25 stations (UI thread: queued to the main thread). Markers are placed / moved before the order is issued.
         void CreateStationHere(std::string a_name);    // empty name = current location name
         void MoveStationHere(std::string a_station);

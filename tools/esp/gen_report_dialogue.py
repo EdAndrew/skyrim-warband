@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the report dialogue in esp/src/plugin.json from posts.json and esp/src/report_lines.json.
 
-Topic SW_ReportTopic ("[Warband] Report your post."): one post introduction per generic post (condition SW_Post == num),
+Topic SW_ReportTopic ("Report your post."): one post introduction per generic post (condition SW_Post == num),
 then one generic introduction per post type (SW_Post == type code, written by the DLL for posts without a number,
 i.e. posts added or renamed by a plan file), then the unassigned line; flag invisibleContinue, linked to
 SW_ReportPersona. Topic SW_ReportPersona: one personal line per identity faction, then a generic line.

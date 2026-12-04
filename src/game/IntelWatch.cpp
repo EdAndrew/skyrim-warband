@@ -1,0 +1,229 @@
+#include "game/IntelWatch.h"
+
+#include <chrono>
+#include <format>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "core/Json.h"
+#include "core/Paths.h"
+#include "domain/FormRef.h"
+#include "domain/IntelArbiter.h"
+#include "domain/IntelProvider.h"
+#include "game/FormLookup.h"
+#include "game/IntelSources.h"
+#include "game/Warband.h"
+#include "l10n/Localization.h"
+
+// docs/18 3.3: never dereference game objects on the event thread. Both sinks only look at form
+// ids / menu names, then hand the work to the main thread through SKSE's task interface.
+namespace SW::Game::IntelWatch
+{
+    namespace
+    {
+        constexpr std::string_view kInfoPrefix = "INFO:SW_Intel";
+        constexpr auto             kRepeatGuard = std::chrono::seconds(2);
+
+        // Written once in Install(), read-only afterwards.
+        std::unordered_map<std::string, RE::FormID> intelInfos;
+        RE::FormID                                  entryInfo{ 0 };
+
+        // Main thread only.
+        std::vector<Domain::IntelFact>      pending;
+        std::chrono::steady_clock::time_point lastCommit{};
+
+        std::unordered_map<std::string, RE::FormID> ResolveIntelInfos()
+        {
+            std::unordered_map<std::string, RE::FormID> out;
+            const auto forms = Json::Read(Paths::DataDir() / "esp_forms.json");
+            if (!forms || !forms->contains("forms")) {
+                logger::error("IntelWatch: esp_forms.json missing");
+                return out;
+            }
+            const auto plugin = forms->value("plugin", std::string{ "SkyrimWarband.esp" });
+            for (const auto& [edid, idText] : (*forms)["forms"].items()) {
+                if (!edid.starts_with(kInfoPrefix) || !idText.is_string()) continue;
+                const auto colon = edid.rfind(':');
+                if (colon == std::string::npos) continue;
+                const auto ref = Domain::FormRef::Parse(plugin + "|" + idText.get<std::string>());
+                LookupError error{};
+                if (auto* info = ref ? Lookup<RE::TESTopicInfo>(*ref, error) : nullptr) {
+                    out.emplace(edid.substr(colon + 1), info->GetFormID());
+                } else {
+                    logger::warn("IntelWatch: {} lookup failed ({})", edid, ToString(error));
+                }
+            }
+            return out;
+        }
+
+        // The generated ESP is localized (STRINGS), but the officer's line depends on live game state.
+        // Overwriting NAM1 on the main thread before the topic is selected is the only way to keep
+        // the two-part dialogue (S-36) while still using L10n for every string.
+        void WriteResponse(const std::string& a_key, const std::string& a_text)
+        {
+            const auto it = intelInfos.find(a_key);
+            if (it == intelInfos.end()) return;
+            auto* info = RE::TESForm::LookupByID<RE::TESTopicInfo>(it->second);
+            if (!info) return;
+            RE::TESTopicInfo::TESResponseList list{};
+            auto* responses = info->GetResponseList(&list);
+            if (!responses) return;
+            for (auto* r = responses->head; r; r = r->next) {
+                r->responseText = RE::BSFixedString(a_text.c_str());
+            }
+        }
+
+        struct Pool
+        {
+            std::vector<std::string> greeting{ "intel.greet.short", "intel.greet.long" };
+            std::vector<std::string> context{ "intel.context.default", "intel.context.quiet" };
+            std::vector<std::string> persona{ "intel.persona.generic" };
+            std::vector<std::string> summary{ "intel.summary.default" };
+            std::vector<std::string> empty{ "intel.intel.empty" };
+        };
+
+        Pool LoadPool()
+        {
+            Pool pool;
+            const auto doc = Json::Read(Paths::DataDir() / "intel_pool.json");
+            if (!doc) return pool;
+            const auto layer = [&](const char* a_name, std::vector<std::string>& a_out) {
+                if (!doc->contains(a_name) || !(*doc)[a_name].is_array()) return;
+                std::vector<std::string> keys;
+                for (const auto& k : (*doc)[a_name]) {
+                    if (k.is_string()) keys.push_back(k.get<std::string>());
+                }
+                if (!keys.empty()) a_out = std::move(keys);
+            };
+            layer("greeting", pool.greeting);
+            layer("context", pool.context);
+            layer("persona", pool.persona);
+            layer("summary", pool.summary);
+            layer("empty", pool.empty);
+            return pool;
+        }
+
+        std::string Pick(const std::vector<std::string>& a_keys, std::uint32_t a_seed)
+        {
+            return a_keys.empty() ? std::string{} : a_keys[a_seed % a_keys.size()];
+        }
+
+        std::string T(std::string_view a_key)
+        {
+            const char* text = L10n::T(a_key);
+            return text ? text : std::string(a_key);
+        }
+
+        // Post not Person: the persona follows whoever currently holds intel.head, not a hardcoded name.
+        std::string PersonaKey(const Model& a_model)
+        {
+            const auto holders = a_model.posts.HoldersOf("intel.head");
+            if (holders.empty()) return "intel.persona.generic";
+            if (const auto* member = a_model.roster.FindMember(holders.front()->member)) {
+                const auto& id = member->identityFaction;
+                if (id.find("Sofia") != std::string::npos) return "intel.persona.sofia";
+                if (id.find("Ashe") != std::string::npos) return "intel.persona.ashe";
+            }
+            return "intel.persona.generic";
+        }
+
+        void Prepare()
+        {
+            const auto model = Warband::Get().GetModel();
+            if (!model) return;
+            const float today = IntelSources::Today();
+            const auto& history = model->state.intelHistory;
+            const auto  seed = static_cast<std::uint32_t>(history.briefings * 31 + static_cast<int>(today * 7.0f));
+
+            auto facts = IntelSources::Gather(*model);
+            auto selected = Domain::Select(facts, history, today, 2, seed);
+            pending = selected;
+
+            const auto  pool = LoadPool();
+            const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
+            const auto  calendar = RE::Calendar::GetSingleton();
+            const float hour = calendar ? calendar->GetHour() : 12.0f;
+            const std::string time = T(hour < 6.0f || hour >= 20.0f ? "intel.time.night" : "intel.time.day");
+
+            // (1) greeting - varies with the gap since the last briefing
+            const std::string greeting = since >= 3.0f ? "intel.greet.long" : Pick(pool.greeting, seed);
+            // (2) intelligence - real facts only; an empty pool falls back to a fixed line, never a made-up state
+            std::string briefing;
+            for (const auto& f : selected) {
+                if (!briefing.empty()) briefing += "  ";
+                briefing += L10n::Format(f.templateKey, f.args);
+            }
+            if (briefing.empty()) briefing = T(Pick(pool.empty, seed));
+            // (3) situation, (4) persona, (5) summary
+            const std::string context = L10n::Format(Pick(pool.context, seed), { { "time", time } });
+            const std::string persona = T(PersonaKey(*model));
+            const std::string summary = T(Pick(pool.summary, seed));
+
+            WriteResponse("intel.layer.1", T(greeting));
+            WriteResponse("intel.layer.2", briefing);
+            WriteResponse("intel.layer.3", context);
+            WriteResponse("intel.layer.4", persona);
+            WriteResponse("intel.layer.5", summary);
+            logger::info("IntelWatch: briefing prepared ({} fact(s), seed {})", selected.size(), seed);
+        }
+
+        void Commit()
+        {
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastCommit < kRepeatGuard) return;   // one selection can raise several events
+            lastCommit = now;
+            const auto model = Warband::Get().GetModel();
+            if (!model) return;
+            auto history = model->state.intelHistory;
+            Domain::Record(history, pending, IntelSources::Today());
+            Warband::Get().CommitIntelHistory(std::move(history));
+            logger::info("IntelWatch: recorded {} fact(s)", pending.size());
+            pending.clear();
+        }
+
+        class MenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+        {
+        public:
+            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+            {
+                if (a_event && a_event->opening && std::string_view(a_event->menuName.c_str()) == "DialogueMenu") {
+                    SKSE::GetTaskInterface()->AddTask([]() { Prepare(); });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
+        class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
+        {
+        public:
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
+            {
+                using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
+                if (a_event && entryInfo != 0 && a_event->type.get() == Type::kTopicBegin && a_event->topicInfoFormID == entryInfo) {
+                    SKSE::GetTaskInterface()->AddTask([]() { Commit(); });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+    }
+
+    void Install()
+    {
+        static MenuSink  menuSink;
+        static TopicSink topicSink;
+        intelInfos = ResolveIntelInfos();
+        entryInfo = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
+        if (entryInfo == 0) {
+            logger::warn("IntelWatch: no intel INFO forms resolved, not installed");
+            return;
+        }
+        if (auto* ui = RE::UI::GetSingleton()) {
+            ui->AddEventSink<RE::MenuOpenCloseEvent>(&menuSink);
+        }
+        if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+            holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
+        }
+        logger::info("IntelWatch: installed, {} intel INFO form(s)", intelInfos.size());
+    }
+}

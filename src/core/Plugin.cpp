@@ -2,6 +2,7 @@
 #include "game/Candidates.h"
 #include "game/DialogueWatch.h"
 #include "game/FeeWaiver.h"
+#include "game/IntelWatch.h"
 #include "game/Spikes.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
@@ -18,6 +19,7 @@ namespace
             SW::Game::DialogueWatch::Install();   // v0.31: "join my warband" topic -> EnlistCmd
             SW::Game::FeeWaiver::Install();       // v0.31: refund a member's re-hire fee
             SW::Game::Candidates::InstallCrosshair();
+            SW::Game::IntelWatch::Install();     // 0.3.2: five-layer intelligence briefing
             if (SW::Settings::Get().devTools) {
                 SW::Spikes::InstallDialogueProbes();   // v0.3.1 S-31/32 + v0.3.2 S-34/35/36
             }

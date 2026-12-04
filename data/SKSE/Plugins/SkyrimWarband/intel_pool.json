@@ -1,0 +1,22 @@
+{
+  "_comment": "0.3.2 intelligence officer: five-layer dialogue pool. Text itself lives in lang/<code>/ui.json; this file only lists template keys and the anti-repeat window.",
+  "greeting": [
+    "intel.greet.short",
+    "intel.greet.long"
+  ],
+  "context": [
+    "intel.context.default",
+    "intel.context.quiet"
+  ],
+  "persona": [
+    "intel.persona.generic"
+  ],
+  "summary": [
+    "intel.summary.default"
+  ],
+  "empty": [
+    "intel.intel.empty"
+  ],
+  "recentLimit": 12,
+  "maxFacts": 2
+}

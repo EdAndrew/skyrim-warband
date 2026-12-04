@@ -90,8 +90,8 @@
         "id": "0x831"
       },
       "prompt": {
-        "en": "[Warband] Report your post.",
-        "zh": "【战团】报上你的编制与职务。"
+        "en": "Report your post.",
+        "zh": "报上你的编制与职务。"
       },
       "firstInfoId": "0x840",
       "responses": [
