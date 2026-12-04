@@ -2,9 +2,11 @@
 
 An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises your followers into a **warband** - the *Skyrim Warband* - with units, posts, ranks, numbered orders and in-character dialogue.
 
-> Status: **v0.31.0** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, enlistment by invitation in conversation, and warband dialogue. Released on GitHub only for now.
+> Status: **v0.3.1** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, enlistment by invitation in conversation, and warband dialogue. Released on GitHub only for now.
 >
 > **Upgrading from 0.2.0:** saves are converted when loaded (thirteen ranks become nine) and cannot be read by 0.2.0 afterwards - back them up first. See the changelog.
+>
+> **Version note / 版本说明:** 0.31.0 是 0.3.1 的版本号误写，属同一版本，存档通用，已安装者无需重装；主 MOD 与简中翻译包请成对安装（0.3.1 按数值段比较会低于 0.31.0）。In English: 0.31.0 was a mis-typed version number for this same 0.3.1 release, so saves are compatible and already-installed users need not reinstall; install the main mod and the Simplified Chinese translation as a pair, and note that 0.3.1 compares lower than 0.31.0 when version numbers are compared segment by segment.
 
 ## Features
 
@@ -42,8 +44,8 @@ A plan file (JSON, format `skyrim-warband-plan`) can change the structure and ad
 
 ## Installation (Mod Organizer 2)
 
-1. Install SkyrimWarband-0.31.0.zip with "Install a new mod from an archive".
-2. For Chinese: also install SkyrimWarband-zh-CN-0.31.0.zip and place it **below** the main mod (higher priority). Set EnableChinese = true in SKSEMenuFramework.ini.
+1. Install SkyrimWarband-0.3.1.zip with "Install a new mod from an archive".
+2. For Chinese: also install SkyrimWarband-zh-CN-0.3.1.zip and place it **below** the main mod (higher priority). Set EnableChinese = true in SKSEMenuFramework.ini. Install both archives as a pair: 0.3.1 and the mis-typed 0.31.0 are the same release.
 3. Enable SkyrimWarband.esp (ESL-flagged, needs only Skyrim.esm).
 4. In game, press F1 and open "Skyrim Warband".
 
