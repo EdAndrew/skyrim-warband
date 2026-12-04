@@ -64,6 +64,10 @@ namespace SW::Spikes
         std::atomic<bool>              s36Armed{ false };
         std::atomic<std::int64_t>      s36StartMs{ 0 };
         std::atomic<int>               s36Count{ 0 };
+        // Pure INFO playback window (first->last kTopicBegin). elapsed from MARK start->end includes
+        // walking to the NPC and clicking, so it must NOT be used for the 30 s judgement.
+        std::atomic<std::int64_t>      s36FirstMs{ 0 };
+        std::atomic<std::int64_t>      s36LastMs{ 0 };
 
         std::unordered_set<RE::FormID> ResolveProbeInfos()
         {
@@ -121,6 +125,8 @@ namespace SW::Spikes
                     probeInfos.contains(a_event->topicInfoFormID)) {
                     const auto n = s36Count.fetch_add(1, std::memory_order_relaxed) + 1;
                     const auto t = NowMs() - s36StartMs.load(std::memory_order_relaxed);
+                    if (n == 1) s36FirstMs.store(t, std::memory_order_relaxed);
+                    s36LastMs.store(t, std::memory_order_relaxed);
                     ProbeLog(std::format("S-36: info=0x{:08X} n={} t={}ms", a_event->topicInfoFormID, n, t));
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -259,17 +265,23 @@ namespace SW::Spikes
         // S-36: the two MARK buttons open/close the measurement window; the INFO count is filtered
         // by the resolved FormIDs in TopicInfoProbeSink, so unrelated dialogue cannot inflate it.
         if (a_note == "S-36 start") {
-            s36StartMs.store(NowMs(), std::memory_order_relaxed);
+            s36FirstMs.store(0, std::memory_order_relaxed);
+            s36LastMs.store(0, std::memory_order_relaxed);
             s36Count.store(0, std::memory_order_relaxed);
+            s36StartMs.store(NowMs(), std::memory_order_relaxed);
             s36Armed.store(true, std::memory_order_relaxed);
             ProbeLog("S-36: start");
             return;
         }
         if (a_note == "S-36 end") {
+            // Ignore repeated clicks (the first end already closed the window).
+            if (!s36Armed.exchange(false, std::memory_order_relaxed)) {
+                return;
+            }
             const auto elapsed = NowMs() - s36StartMs.load(std::memory_order_relaxed);
-            const auto count = s36Count.load(std::memory_order_relaxed);
-            s36Armed.store(false, std::memory_order_relaxed);
-            ProbeLog(std::format("S-36: end infos={} elapsed={}ms", count, elapsed));
+            const auto count = s36Count.exchange(0, std::memory_order_relaxed);
+            const auto playback = s36LastMs.load(std::memory_order_relaxed) - s36FirstMs.load(std::memory_order_relaxed);
+            ProbeLog(std::format("S-36: end infos={} playback={}ms elapsed={}ms", count, playback, elapsed));
             return;
         }
         ProbeLog(std::format("S-33: MARK {}", a_note));
