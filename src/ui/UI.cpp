@@ -330,12 +330,53 @@ namespace SW::UI
             RenderTranslationStatus();
 
             ImGuiMCP::Spacing();
-            ImGuiMCP::SeparatorText("S-31 / S-32 dialogue probes");
-            ImGuiMCP::TextWrapped("%s", "Topic selection and gold transfers are logged here while Developer Tools is on. Select the existing report topic, then hire a paid follower.");
+            ImGuiMCP::SeparatorText("S-31 / S-32 / S-34 / S-35 / S-36 probes (dev only)");
+            ImGuiMCP::TextWrapped("%s", "DUMP snapshots quest stages / map markers; MARK anchors the timeline in SkyrimWarband.log. All probe lines carry a [dev] prefix and only exist while devTools=true. Clear before each scenario.");
             if (ImGuiMCP::Button("Clear probe log")) {
                 Spikes::ClearDialogueProbes();
             }
             ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("DUMP quests")) {
+                Spikes::DumpQuests();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("DUMP markers")) {
+                Spikes::DumpMarkers();
+            }
+
+            if (ImGuiMCP::Button("MARK S-34 baseline")) {
+                Spikes::MarkDialogueProbe("S-34 baseline");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-34 advanced")) {
+                Spikes::MarkDialogueProbe("S-34 advanced");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-34 reloaded")) {
+                Spikes::MarkDialogueProbe("S-34 reloaded");
+            }
+
+            if (ImGuiMCP::Button("MARK S-35 baseline")) {
+                Spikes::MarkDialogueProbe("S-35 baseline");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-35 discovered")) {
+                Spikes::MarkDialogueProbe("S-35 discovered");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-35 counterexample")) {
+                Spikes::MarkDialogueProbe("S-35 counterexample");
+            }
+
+            if (ImGuiMCP::Button("MARK S-36 start")) {
+                Spikes::MarkDialogueProbe("S-36 start");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-36 end")) {
+                Spikes::MarkDialogueProbe("S-36 end");
+            }
+
+            // v0.3.1 probes, kept for regression comparison.
             if (ImGuiMCP::Button("MARK purchase")) {
                 Spikes::MarkDialogueProbe("purchase");
             }

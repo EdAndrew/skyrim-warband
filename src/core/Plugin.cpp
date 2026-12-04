@@ -19,7 +19,7 @@ namespace
             SW::Game::FeeWaiver::Install();       // v0.31: refund a member's re-hire fee
             SW::Game::Candidates::InstallCrosshair();
             if (SW::Settings::Get().devTools) {
-                SW::Spikes::InstallDialogueProbes();   // S-31 / S-32
+                SW::Spikes::InstallDialogueProbes();   // v0.3.1 S-31/32 + v0.3.2 S-34/35/36
             }
             break;
         case SKSE::MessagingInterface::kPostLoadGame:

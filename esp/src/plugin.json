@@ -2279,6 +2279,214 @@
           ]
         }
       ]
+    },
+    {
+      "edid": "SW_IntelProbeTopic",
+      "id": "0xB00",
+      "quest": "SW_DialogueQuest",
+      "branch": {
+        "edid": "SW_IntelProbeBranch",
+        "id": "0xB01"
+      },
+      "prompt": {
+        "en": "[DEV PROBE] Anything new? (S-36 five-layer test)",
+        "zh": "【探针】有什么新消息？（S-36 五层测试）"
+      },
+      "firstInfoId": "0xB10",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.1",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelProbeL2",
+          "text": {
+            "en": "Scouts report scattered bandits on the road outside Whiterun. No real threat.",
+            "zh": "① 斥候回报：白漫城外的路口有零散强盗，未构成威胁。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelProbeL2",
+      "id": "0xB02",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelProbeBranch",
+      "prompt": {
+        "en": "[DEV PROBE] layer 2",
+        "zh": "【探针】第 2 层"
+      },
+      "firstInfoId": "0xb11",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.2",
+          "linkTo": "SW_IntelProbeL3",
+          "text": {
+            "en": "Supplies: arrows and bandages will last three more days. Everything else is routine.",
+            "zh": "② 补给清点：箭矢与绷带尚可支撑三日，其余物资照常。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ],
+          "flags": [
+            "invisibleContinue"
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelProbeL3",
+      "id": "0xB03",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelProbeBranch",
+      "prompt": {
+        "en": "[DEV PROBE] layer 3",
+        "zh": "【探针】第 3 层"
+      },
+      "firstInfoId": "0xb12",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.3",
+          "linkTo": "SW_IntelProbeL4",
+          "text": {
+            "en": "Roster: two recruits have reported in. No change to the current posts or watch rotation.",
+            "zh": "③ 人事动向：两名新兵已完成报到，现有编制与轮值没有变动。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ],
+          "flags": [
+            "invisibleContinue"
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelProbeL4",
+      "id": "0xB04",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelProbeBranch",
+      "prompt": {
+        "en": "[DEV PROBE] layer 4",
+        "zh": "【探针】第 4 层"
+      },
+      "firstInfoId": "0xb13",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.4",
+          "linkTo": "SW_IntelProbeL5",
+          "text": {
+            "en": "Standing orders: the main business is still in motion. Do not linger in the city.",
+            "zh": "④ 局势提醒：主线事务仍在推进，不宜在城里耽搁过久。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ],
+          "flags": [
+            "invisibleContinue"
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelProbeL5",
+      "id": "0xB05",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelProbeBranch",
+      "prompt": {
+        "en": "[DEV PROBE] layer 5",
+        "zh": "【探针】第 5 层"
+      },
+      "firstInfoId": "0xb14",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.5",
+          "linkTo": "SW_IntelProbeOptions",
+          "text": {
+            "en": "Summary: nothing urgent needs the Captain in person. Ask again whenever you like.",
+            "zh": "⑤ 综上：暂无需要团长亲自处置的急报，随时可以再问。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "edid": "SW_IntelProbeOptions",
+      "id": "0xB06",
+      "quest": "SW_DialogueQuest",
+      "branchRef": "SW_IntelProbeBranch",
+      "prompt": {
+        "en": "[DEV PROBE] Pick a follow-up",
+        "zh": "【探针】选一个追问"
+      },
+      "firstInfoId": "0xB15",
+      "priority": 50,
+      "_comment": "TEMPORARY 0.3.2 S-36 probe. Delete all SW_IntelProbe* topics before release (docs/19 section 7).",
+      "responses": [
+        {
+          "key": "intel.probe.option.more",
+          "text": {
+            "en": "Tell me more. (option A)",
+            "zh": "再说细一点。（选项 A）"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "key": "intel.probe.option.done",
+          "text": {
+            "en": "Understood. (option B)",
+            "zh": "知道了。（选项 B）"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "packages": [

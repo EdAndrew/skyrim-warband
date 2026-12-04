@@ -2,12 +2,19 @@
 
 #include <string>
 
-// v0.31 developer probes (S-31 topic selection, S-32 gold transfers).
-// Installed only when devTools is on and shown on the Developer Tools page.
+// Developer probes. Installed after kDataLoaded only when settings.json has devTools=true,
+// and shown on the Developer Tools page. They never run in a shipped build.
+//   0.3.1: S-31 topic selection, S-32 gold transfers, S-33 menu timeline / manual marks.
+//   0.3.2: S-34 quest state, S-35 map markers, S-36 dialogue capacity.
 namespace SW::Spikes
 {
     void InstallDialogueProbes();
     [[nodiscard]] std::string DialogueProbeText();
     void ClearDialogueProbes();
     void MarkDialogueProbe(std::string a_note);
+
+    // S-34: snapshot main/faction quest stages. Called from the Developer Tools page.
+    void DumpQuests();
+    // S-35: snapshot map-marker refs and their visibility / travel flags.
+    void DumpMarkers();
 }
