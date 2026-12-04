@@ -322,24 +322,28 @@ namespace SW::Spikes
 
     void DumpMarkers()
     {
-        auto* data = RE::TESDataHandler::GetSingleton();
-        if (!data) {
-            ProbeLog("S-35: no TESDataHandler");
-            return;
-        }
         auto*       player = RE::PlayerCharacter::GetSingleton();
         const auto  playerPos = player ? player->GetPosition() : RE::NiPoint3{ 0.0f, 0.0f, 0.0f };
 
         std::vector<MarkerRow> rows;
-        std::size_t            refs = 0;
+        std::size_t            formArrayRefs = 0;
+        std::size_t            runtimeRefs = 0;
         std::size_t            markers = 0;
         std::size_t            visible = 0;
         std::size_t            canTravel = 0;
-        for (auto* refr : data->GetFormArray<RE::TESObjectREFR>()) {
-            if (!refr) continue;
-            ++refs;
+
+        // Control group (S-35 in-game finding, 2026-12-05): GetFormArray<TESObjectREFR>() is EMPTY
+        // in this build (refs=0), because runtime references live in loaded cells, not the data
+        // handler's form arrays. Keep the count so the finding stays visible in the log.
+        if (auto* data = RE::TESDataHandler::GetSingleton()) {
+            for (auto* refr : data->GetFormArray<RE::TESObjectREFR>()) {
+                if (refr) ++formArrayRefs;
+            }
+        }
+
+        auto collect = [&](RE::TESObjectREFR* refr) {
             auto* extra = refr->extraList.GetByType<RE::ExtraMapMarker>();
-            if (!extra || !extra->mapData) continue;
+            if (!extra || !extra->mapData) return;
             ++markers;
             auto*       map = extra->mapData;
             const bool  isVisible = map->flags.any(RE::MapMarkerData::Flag::kVisible);
@@ -358,6 +362,39 @@ namespace SW::Spikes
             }
             rows.push_back({ refr->GetFormID(), std::move(name), isVisible, isTravel, isHidden,
                              pos.x, pos.y, pos.z, dx * dx + dy * dy + dz * dz });
+        };
+
+        // Real path: iterate references in currently attached cells. This is local to the player's
+        // loaded grid, which is exactly what a "nearest undiscovered place" Provider needs.
+        if (auto* tes = RE::TES::GetSingleton()) {
+            tes->ForEachReference([&](RE::TESObjectREFR* refr) {
+                if (refr) {
+                    ++runtimeRefs;
+                    collect(refr);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        } else {
+            ProbeLog("S-35: no TES singleton");
+        }
+
+        // Complement: MapMenu carries the game's own GLOBAL discovered-marker list while the world
+        // map is open. This is the cleanest source for an "already discovered" set.
+        if (auto* ui = RE::UI::GetSingleton()) {
+            if (auto menu = ui->GetMenu<RE::MapMenu>()) {
+                if (auto* rd = menu->GetRuntimeData2()) {
+                    const auto count = static_cast<std::uint32_t>(rd->mapMarkers.size());
+                    ProbeLog(std::format("S-35: menu markers={}", count));
+                    for (std::uint32_t i = 0; i < count && i < 10; ++i) {
+                        const auto& m = rd->mapMarkers[i];
+                        const char* n = m.fullName ? m.fullName->GetFullName() : nullptr;
+                        ProbeLog(std::format("S-35: menu[{}] name='{}' type={} door={} form=0x{:08X}",
+                            i, (n && *n) ? n : "-", m.type, m.door, m.form ? m.form->GetFormID() : 0));
+                    }
+                }
+            } else {
+                ProbeLog("S-35: menu=closed (open the world map, then DUMP markers again)");
+            }
         }
 
         // First 40 in form-array order + the 10 nearest to the player; de-duplicate before printing.
@@ -379,7 +416,7 @@ namespace SW::Spikes
                 r.form, r.name, r.visible ? 1 : 0, r.canTravel ? 1 : 0, r.showAllHidden ? 1 : 0,
                 r.x, r.y, r.z, std::sqrt(r.dist2)));
         }
-        ProbeLog(std::format("S-35: summary refs={} markers={} visible={} canTravel={} printed={}",
-            refs, markers, visible, canTravel, chosen.size()));
+        ProbeLog(std::format("S-35: summary formArrayRefs={} runtimeRefs={} markers={} visible={} canTravel={} printed={}",
+            formArrayRefs, runtimeRefs, markers, visible, canTravel, chosen.size()));
     }
 }
