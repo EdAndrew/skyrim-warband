@@ -2690,54 +2690,9 @@
         {
           "key": "intel.layer.5",
           "id": "0x974",
-          "linkTo": "SW_IntelOptions",
           "text": {
             "en": "Nothing further needs your attention.",
             "zh": "暂无需要团长亲自处置的急报。"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "edid": "SW_IntelOptions",
-      "id": "0x96A",
-      "quest": "SW_DialogueQuest",
-      "branchRef": "SW_IntelBranch",
-      "prompt": {
-        "en": "Ask a follow-up",
-        "zh": "追问一句"
-      },
-      "firstInfoId": "0x975",
-      "priority": 50,
-      "responses": [
-        {
-          "key": "intel.option.more",
-          "id": "0x975",
-          "text": {
-            "en": "Tell me more.",
-            "zh": "再说细一点。"
-          },
-          "conditions": [
-            {
-              "func": "GetInFaction",
-              "form": "SW_Warband",
-              "value": 1
-            }
-          ]
-        },
-        {
-          "key": "intel.option.done",
-          "id": "0x976",
-          "text": {
-            "en": "Understood.",
-            "zh": "知道了。"
           },
           "conditions": [
             {

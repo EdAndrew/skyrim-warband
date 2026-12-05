@@ -8,9 +8,11 @@
 
 namespace SW::Domain
 {
-    // P0..P3 arbitration with cooldown and "not in the last N briefings" filtering.
-    // Deterministic for a given seed: the seed only rotates the order inside one priority band,
-    // so tests (and the shipped build) never depend on a global RNG state.
+    // P0..P3 arbitration with cooldown and topic-level anti-repeat.
+    // Hard rule: the lead topic of the last three briefings cannot come back (docs/18 5.3).
+    // Then a deterministic weighted draw picks a PRIORITY BAND (P0 5, P1 4, P2 3, P3 1), and a
+    // fact inside that band. Weighting the band rather than each fact stops five establishment
+    // gaps from outvoting every other provider. Same seed -> same answer, no global RNG state.
     //   a_today: Calendar::GetDaysPassed, i.e. the same unit as IntelHistory::lastDays
     [[nodiscard]] std::vector<IntelFact> Select(std::vector<IntelFact> a_facts, const IntelHistory& a_history,
                                                 float a_today, std::size_t a_max = 2, std::uint32_t a_seed = 0);

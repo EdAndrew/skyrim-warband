@@ -63,22 +63,6 @@ namespace SW::Game::IntelWatch
             return out;
         }
 
-        // The ESP has one conditioned INFO per category (SW_IntelL2), selected by GetGlobalValue.
-        // Category numbers match the intel.cat.* responses in esp/src/plugin.json.
-        int CategoryOf(const Domain::IntelFact& a_fact)
-        {
-            static constexpr std::pair<std::string_view, int> kMap[]{
-                { "intel.place.", 1 }, { "intel.bounty.", 2 },     { "intel.weather.", 3 },
-                { "intel.civilwar.", 4 }, { "intel.history.", 5 },  { "intel.station.", 6 },
-                { "intel.recruit.", 7 }, { "intel.mainquest.", 8 }, { "intel.sidequest.", 9 },
-                { "intel.roster.", 10 },
-            };
-            for (const auto& [prefix, category] : kMap) {
-                if (a_fact.id.starts_with(prefix)) return category;
-            }
-            return 0;
-        }
-
         void WriteSelection(int a_category)
         {
             auto* glob = RE::TESForm::LookupByEditorID<RE::TESGlobal>("SW_IntelSelect");
@@ -154,7 +138,7 @@ namespace SW::Game::IntelWatch
             auto facts = IntelSources::Gather(*model);
             auto selected = Domain::Select(facts, history, today, 2, seed);
             pending = selected;
-            const int category = selected.empty() ? 0 : CategoryOf(selected.front());
+            const int category = selected.empty() ? 0 : static_cast<int>(Domain::TopicOf(selected.front()));
 
             const auto  pool = LoadPool();
             const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
@@ -196,7 +180,7 @@ namespace SW::Game::IntelWatch
             // global between the entry INFO and layer 2, so the conditioned subtitle showed the
             // wrong category. Layer 2 plays 1-2 s later, so writing at entry time is in time.
             lastPrepare = std::chrono::steady_clock::now();   // suppress PrepareThrottled during the chain
-            const int category = pending.empty() ? 0 : CategoryOf(pending.front());
+            const int category = pending.empty() ? 0 : static_cast<int>(Domain::TopicOf(pending.front()));
             WriteSelection(category);
             logger::info("IntelWatch: selection {}", category);
             Commit();

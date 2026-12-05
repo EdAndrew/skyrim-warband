@@ -28,6 +28,25 @@ namespace SW::Domain
         std::vector<std::pair<std::string, std::string>> args;
     };
 
+    // Topic tag shared by the anti-repeat memory and the ESP selector global. The numbers are the
+    // SW_IntelSelect values read by the conditioned INFOs in esp/src/plugin.json.
+    enum class IntelTopic : int
+    {
+        None      = 0,
+        Place     = 1,
+        Bounty    = 2,
+        Weather   = 3,
+        CivilWar  = 4,
+        History   = 5,
+        Station   = 6,
+        Recruit   = 7,
+        MainQuest = 8,
+        SideQuest = 9,
+        Roster    = 10,
+    };
+
+    [[nodiscard]] IntelTopic TopicOf(const IntelFact& a_fact);
+
     class IntelProvider
     {
     public:
@@ -41,15 +60,18 @@ namespace SW::Domain
     struct IntelHistory
     {
         static constexpr std::size_t kRecentLimit = 12;
+        static constexpr std::size_t kTopicLimit  = 3;   // "three briefings in a row, no repeat"
 
         std::vector<std::string>                   recent;       // fact ids, oldest first
         std::vector<std::pair<std::string, float>> lastDays;     // fact id -> game day last used
+        std::vector<int>                           recentTopics; // IntelTopic of each briefing's lead fact, oldest first
         float                                     lastBriefing{ -1.0f };
         int                                       briefings{ 0 };
 
         [[nodiscard]] float LastDay(std::string_view a_id) const;   // -1 when never used
         void                SetLastDay(std::string_view a_id, float a_day);
         void                Push(std::string_view a_id);            // ring buffer, kRecentLimit entries
+        void                PushTopic(IntelTopic a_topic);          // ring buffer, kTopicLimit entries
 
         friend bool operator==(const IntelHistory&, const IntelHistory&) = default;
     };

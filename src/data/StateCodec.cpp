@@ -258,6 +258,9 @@ namespace SW::Data
         json lastDays = json::array();
         for (const auto& [id, day] : s.intelHistory.lastDays) lastDays.push_back(json::array({ id, day }));
         intel["lastDays"] = lastDays;
+        json recentTopics = json::array();
+        for (const int topic : s.intelHistory.recentTopics) recentTopics.push_back(topic);
+        intel["recentTopics"] = recentTopics;
         intel["lastBriefing"] = s.intelHistory.lastBriefing;
         intel["briefings"] = s.intelHistory.briefings;
         doc["intelHistory"] = intel;
@@ -432,6 +435,19 @@ namespace SW::Data
                     if (p.is_array() && p.size() == 2 && p[0].is_string() && p[1].is_number()) {
                         s.intelHistory.lastDays.emplace_back(p[0].get<std::string>(), p[1].get<float>());
                     }
+                }
+                for (const auto& t : Array(ih, "recentTopics")) {
+                    if (!t.is_number_integer()) continue;
+                    const int topic = t.get<int>();
+                    if (topic >= 0 && topic <= static_cast<int>(IntelTopic::Roster)) {
+                        s.intelHistory.recentTopics.push_back(topic);
+                    }
+                }
+                if (s.intelHistory.recentTopics.size() > IntelHistory::kTopicLimit) {
+                    s.intelHistory.recentTopics.erase(
+                        s.intelHistory.recentTopics.begin(),
+                        s.intelHistory.recentTopics.begin() +
+                            static_cast<std::ptrdiff_t>(s.intelHistory.recentTopics.size() - IntelHistory::kTopicLimit));
                 }
                 s.intelHistory.lastBriefing = Num(ih, "lastBriefing", -1.0f);
                 s.intelHistory.briefings = Int(ih, "briefings", 0);

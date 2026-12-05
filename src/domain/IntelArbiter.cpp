@@ -1,17 +1,80 @@
 #include "domain/IntelArbiter.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string_view>
+#include <utility>
 
 namespace SW::Domain
 {
     namespace
     {
+        // SplitMix32: a seed of 320 and a seed of 321 must not land in the same bucket just
+        // because the sort key is stable. Same seed always produces the same briefings.
+        std::uint32_t Next(std::uint32_t& a_state)
+        {
+            a_state += 0x9E3779B9u;
+            std::uint32_t z = a_state;
+            z = (z ^ (z >> 16)) * 0x7FEB352Du;
+            z = (z ^ (z >> 15)) * 0x846CA68Bu;
+            return z ^ (z >> 16);
+        }
+
+        constexpr std::array<int, 4> kBandWeight{ 5, 4, 3, 1 };   // P0..P3
+
+        int BandOf(const IntelFact& a_fact)
+        {
+            return std::clamp(a_fact.priority, 0, 3);
+        }
+
+        // The second fact in one briefing should not come from the same band as the lead:
+        // otherwise three P0 gaps still crowd out the other providers in a single answer.
+        int WeightOf(int a_band, int a_leadBand)
+        {
+            const int base = kBandWeight[static_cast<std::size_t>(a_band)];
+            return a_band == a_leadBand ? std::max(1, base / 3) : base;
+        }
+
         bool InRecent(const IntelHistory& a_history, std::string_view a_id)
         {
             return std::ranges::find(a_history.recent, std::string(a_id)) != a_history.recent.end();
         }
+
+        // Lower tier = better. Topic memory wins over exact-id memory: a provider that was
+        // quoted twelve briefings ago may be quoted again, but the last three topics may not.
+        // Tier 2/3 are the graceful fallback for saves with fewer than four distinct topics;
+        // they reuse only the OLDEST remembered topic, so a three-briefing window stays unique.
+        int RecencyTier(const IntelFact& a_fact, const IntelHistory& a_history)
+        {
+            const bool inTopic = std::ranges::find(a_history.recentTopics, static_cast<int>(TopicOf(a_fact))) !=
+                                 a_history.recentTopics.end();
+            const bool inRecent = InRecent(a_history, a_fact.id);
+            if (!inTopic) return inRecent ? 1 : 0;
+            const bool full   = a_history.recentTopics.size() >= IntelHistory::kTopicLimit;
+            const bool oldest = full && a_history.recentTopics.front() == static_cast<int>(TopicOf(a_fact));
+            return oldest ? (inRecent ? 3 : 2) : 4;
+        }
+    }
+
+    IntelTopic TopicOf(const IntelFact& a_fact)
+    {
+        static constexpr std::pair<std::string_view, IntelTopic> kMap[]{
+            { "intel.place.",      IntelTopic::Place     },
+            { "intel.bounty.",     IntelTopic::Bounty    },
+            { "intel.weather.",    IntelTopic::Weather   },
+            { "intel.civilwar.",   IntelTopic::CivilWar  },
+            { "intel.history.",    IntelTopic::History   },
+            { "intel.station.",    IntelTopic::Station   },
+            { "intel.recruit.",    IntelTopic::Recruit   },
+            { "intel.mainquest.",  IntelTopic::MainQuest },
+            { "intel.sidequest.",  IntelTopic::SideQuest },
+            { "intel.roster.",     IntelTopic::Roster    },
+        };
+        for (const auto& [prefix, topic] : kMap) {
+            if (a_fact.id.starts_with(prefix)) return topic;
+        }
+        return IntelTopic::None;
     }
 
     float IntelHistory::LastDay(std::string_view a_id) const
@@ -38,6 +101,15 @@ namespace SW::Domain
         }
     }
 
+    void IntelHistory::PushTopic(IntelTopic a_topic)
+    {
+        recentTopics.emplace_back(static_cast<int>(a_topic));
+        if (recentTopics.size() > kTopicLimit) {
+            recentTopics.erase(recentTopics.begin(),
+                               recentTopics.begin() + static_cast<std::ptrdiff_t>(recentTopics.size() - kTopicLimit));
+        }
+    }
+
     std::vector<IntelFact> Select(std::vector<IntelFact> a_facts, const IntelHistory& a_history,
                                   float a_today, std::size_t a_max, std::uint32_t a_seed)
     {
@@ -45,53 +117,74 @@ namespace SW::Domain
             return {};
         }
 
-        // 1. Cooldown and "recently used" filtering. P0 is mandatory, so it ignores anti-repeat
-        //    (but still honours an explicit cooldownDays).
+        // 1. Malformed facts and game-day cooldowns are always filtered, P0 included.
         std::erase_if(a_facts, [&](const IntelFact& f) {
-            if (f.id.empty() || f.templateKey.empty()) {
-                return true;
+            if (f.id.empty() || f.templateKey.empty()) return true;
+            if (f.cooldownDays <= 0) return false;
+            const float last = a_history.LastDay(f.id);
+            return last >= 0.0f && a_today >= last && a_today - last < static_cast<float>(f.cooldownDays);
+        });
+        std::ranges::stable_sort(a_facts, {}, &IntelFact::id);
+
+        std::uint32_t          rng         = a_seed ^ 0x9E3779B9u;
+        std::vector<IntelFact> out;
+        int                    leadBand = -1;
+
+        for (std::size_t slot = 0; slot < a_max && !a_facts.empty(); ++slot) {
+            // 2. Anti-repeat first: take the best available recency tier, never a worse one
+            //    while a better one exists. This is what makes the three-briefing rule a hard
+            //    constraint instead of a tie-breaker.
+            int best = 5;
+            for (const auto& f : a_facts) best = std::min(best, RecencyTier(f, a_history));
+
+            std::vector<const IntelFact*> eligible;
+            for (const auto& f : a_facts) {
+                if (RecencyTier(f, a_history) == best) eligible.push_back(&f);
             }
-            if (f.cooldownDays > 0) {
-                const float last = a_history.LastDay(f.id);
-                if (last >= 0.0f && a_today >= last && a_today - last < static_cast<float>(f.cooldownDays)) {
-                    return true;
+
+            // 3. Weighted draw over priority BANDS (not over facts: five roster gaps are one P0
+            //    band, not five votes), then uniform inside the band.
+            std::array<int, 4> weights{};
+            int                total = 0;
+            for (const auto* f : eligible) {
+                const int band = BandOf(*f);
+                if (weights[static_cast<std::size_t>(band)] == 0) {
+                    weights[static_cast<std::size_t>(band)] = WeightOf(band, leadBand);
+                    total += weights[static_cast<std::size_t>(band)];
                 }
             }
-            return f.priority > 0 && InRecent(a_history, f.id);
-        });
+            if (total == 0) break;
 
-        // 2. Stable order by priority then id; the seed rotates the START of each band instead of
-        //    being folded into the sort key. Folding it into a hash kept nearby seeds (321..324)
-        //    producing the same winner, which made the officer repeat one topic for 20 briefings.
-        std::ranges::stable_sort(a_facts, [](const IntelFact& a, const IntelFact& b) {
-            return a.priority != b.priority ? a.priority < b.priority : a.id < b.id;
-        });
+            auto ticket = Next(rng) % static_cast<std::uint32_t>(total);
+            int  band   = 0;
+            for (; band < 4; ++band) {
+                const int w = weights[static_cast<std::size_t>(band)];
+                if (ticket < static_cast<std::uint32_t>(w)) break;
+                ticket -= static_cast<std::uint32_t>(w);
+            }
 
-        // 3. Per-band quotas (docs/18 5.2): P0 all, P1 at most one, P2 one, P3 filler only.
-        std::vector<IntelFact> out;
-        const auto takeOne = [&](int a_band) {
-            if (out.size() >= a_max) {
-                return;
+            std::vector<const IntelFact*> inBand;
+            for (const auto* f : eligible) {
+                if (BandOf(*f) == band) inBand.push_back(f);
             }
-            std::vector<const IntelFact*> band;
-            for (const auto& f : a_facts) {
-                if (f.priority == a_band) band.push_back(&f);
+            const auto* chosen = inBand[Next(rng) % inBand.size()];
+            out.push_back(*chosen);
+            leadBand = band;
+
+            // One topic per briefing, so two slots can never show the same category.
+            const auto topic = TopicOf(*chosen);
+            std::erase_if(a_facts, [&](const IntelFact& f) {
+                return f.id == chosen->id || TopicOf(f) == topic;
+            });
+            // The second slot should bring in a genuinely fresh topic when one exists; only
+            // fall back to remembered topics when the game currently has no fresh topic left.
+            if (out.size() == 1) {
+                std::vector<IntelFact> fresh;
+                for (const auto& f : a_facts) {
+                    if (RecencyTier(f, a_history) <= 1) fresh.push_back(f);
+                }
+                if (!fresh.empty()) a_facts = std::move(fresh);
             }
-            if (!band.empty()) {
-                out.push_back(*band[a_seed % band.size()]);
-            }
-        };
-        std::vector<const IntelFact*> urgent;
-        for (const auto& f : a_facts) {
-            if (f.priority == 0) urgent.push_back(&f);
-        }
-        for (std::size_t k = 0; k < urgent.size() && out.size() < a_max; ++k) {
-            out.push_back(*urgent[(a_seed + k) % urgent.size()]);
-        }
-        takeOne(1);
-        takeOne(2);
-        if (out.empty()) {
-            takeOne(3);
         }
         return out;
     }
@@ -101,6 +194,9 @@ namespace SW::Domain
         for (const auto& f : a_selected) {
             a_history.Push(f.id);
             a_history.SetLastDay(f.id, a_today);
+        }
+        if (!a_selected.empty()) {
+            a_history.PushTopic(TopicOf(a_selected.front()));   // the topic ESP layer 2 played
         }
         a_history.lastBriefing = a_today;
         ++a_history.briefings;

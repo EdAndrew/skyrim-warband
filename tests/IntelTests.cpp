@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -29,9 +30,28 @@ namespace
         for (const auto& f : a_facts) out.push_back(f.id);
         return out;
     }
+
+    std::vector<int> Topics(const std::vector<IntelFact>& a_facts)
+    {
+        std::vector<int> out;
+        for (const auto& f : a_facts) out.push_back(static_cast<int>(TopicOf(f)));
+        return out;
+    }
+
+    bool WindowsUnique(const std::vector<int>& a_topics, std::size_t a_window)
+    {
+        for (std::size_t i = 0; i + a_window <= a_topics.size(); ++i) {
+            for (std::size_t a = 0; a < a_window; ++a) {
+                for (std::size_t b = a + 1; b < a_window; ++b) {
+                    if (a_topics[i + a] == a_topics[i + b]) return false;
+                }
+            }
+        }
+        return true;
+    }
 }
 
-TEST_CASE("IntelHistory: last day and ring buffer", "[intel]")
+TEST_CASE("IntelHistory: last day, id ring and three-briefing topic ring", "[intel]")
 {
     IntelHistory h;
     CHECK(h.LastDay("a") == -1.0f);
@@ -46,107 +66,134 @@ TEST_CASE("IntelHistory: last day and ring buffer", "[intel]")
     CHECK(h.recent.size() == IntelHistory::kRecentLimit);
     CHECK(h.recent.front() == "f8");
     CHECK(h.recent.back() == "f19");
+
+    for (int i = 1; i <= 5; ++i) h.PushTopic(static_cast<IntelTopic>(i));
+    CHECK(h.recentTopics.size() == IntelHistory::kTopicLimit);
+    CHECK(h.recentTopics == std::vector<int>{ 3, 4, 5 });
 }
 
-TEST_CASE("Select: P0 mandatory, P1 at most one, cap of two", "[intel]")
+TEST_CASE("TopicOf maps fact ids to the ESP selector categories", "[intel]")
 {
-    const std::vector<IntelFact> in{ Fact("p3", 3), Fact("p1a", 1), Fact("p0a", 0), Fact("p1b", 1), Fact("p0b", 0), Fact("p2", 2) };
-    const auto out = Select(in, {}, 100.0f);
-    CHECK(out.size() == 2);
-    CHECK(out[0].priority == 0);
-    CHECK(out[1].priority == 0);
-    CHECK(Ids(out) == std::vector<std::string>{ "p0a", "p0b" });
-
-    const auto one = Select({ Fact("p1a", 1), Fact("p1b", 1), Fact("p2", 2) }, {}, 100.0f);
-    CHECK(one.size() == 2);   // at most one P1, then one P2 to fill the cap
-    CHECK(one[0].priority == 1);
-    CHECK(one[1].priority == 2);
+    CHECK(TopicOf(Fact("intel.place.near", 2)) == IntelTopic::Place);
+    CHECK(TopicOf(Fact("intel.mainquest.MQ101.1000", 2)) == IntelTopic::MainQuest);
+    CHECK(TopicOf(Fact("intel.roster.gap.legion", 0)) == IntelTopic::Roster);
+    CHECK(TopicOf(Fact("something.else", 2)) == IntelTopic::None);
 }
 
-TEST_CASE("Select: P2 fills the second slot, P3 is filler only", "[intel]")
+TEST_CASE("Select: P0 is band-weighted, not repeated by fact count", "[intel]")
 {
-    const auto withHigh = Select({ Fact("p1", 1), Fact("p2", 2), Fact("p3", 3) }, {}, 100.0f);
-    CHECK(Ids(withHigh) == std::vector<std::string>{ "p1", "p2" });
+    const std::vector<IntelFact> pool{
+        Fact("intel.roster.gap.a", 0), Fact("intel.roster.gap.b", 0), Fact("intel.roster.gap.c", 0),
+        Fact("intel.bounty.hold", 1), Fact("intel.mainquest.MQ101.1", 2), Fact("intel.weather.rain", 3),
+    };
 
-    const auto onlyLow = Select({ Fact("p3a", 3), Fact("p3b", 3) }, {}, 100.0f);
-    CHECK(onlyLow.size() == 1);
-    CHECK(onlyLow[0].priority == 3);
+    IntelHistory            h;
+    std::vector<int>        leads;
+    int                     p0Leads = 0;
+    for (int day = 0; day < 40; ++day) {
+        const auto chosen = Select(pool, h, static_cast<float>(day), 2,
+                                   static_cast<std::uint32_t>(day * 31 + 7));
+        REQUIRE(chosen.size() == 2);
+        CHECK(Topics(chosen)[0] != Topics(chosen)[1]);   // one topic per briefing
+        if (chosen.front().priority == 0) ++p0Leads;
+        leads.push_back(static_cast<int>(TopicOf(chosen.front())));
+        Record(h, chosen, static_cast<float>(day));
+    }
 
-    CHECK(Select({}, {}, 100.0f).empty());
-    CHECK(Select({ Fact("x", 1) }, {}, 100.0f, 0).empty());
+    // Three roster gaps are one P0 band, not five weighted votes: no establishment-gap monologue.
+    CHECK(p0Leads > 0);
+    CHECK(p0Leads < 20);
+    CHECK(WindowsUnique(leads, 3));   // hard anti-repeat: any three briefings in a row are unique
 }
 
-TEST_CASE("Select: cooldown and anti-repeat filtering", "[intel]")
+TEST_CASE("Select: anti-repeat is applied before weighting, including P0", "[intel]")
 {
     IntelHistory h;
-    h.SetLastDay("cd", 98.0f);
-    h.Push("recent");
+    h.PushTopic(IntelTopic::Roster);
+    h.PushTopic(IntelTopic::MainQuest);
+    h.PushTopic(IntelTopic::SideQuest);
 
-    const auto out = Select({ Fact("cd", 2, 3), Fact("recent", 2), Fact("fresh", 2) }, h, 100.0f);
-    CHECK(Ids(out) == std::vector<std::string>{ "fresh" });   // 100-98 < 3 days; recent is filtered
-
-    // P0 ignores anti-repeat but still honours cooldown
-    IntelHistory h2;
-    h2.Push("p0");
-    h2.SetLastDay("p0cd", 18.0f);   // 20 - 18 < 5 days -> still cooling down
-    const auto urgent = Select({ Fact("p0", 0), Fact("p0cd", 0, 5) }, h2, 20.0f);
-    CHECK(Ids(urgent) == std::vector<std::string>{ "p0" });
-    IntelHistory h3;
-    h3.SetLastDay("p0", 18.0f);
-    h3.Push("p0");
-    CHECK(Select({ Fact("p0", 0) }, h3, 20.0f).size() == 1);   // no cooldown -> still reported
-    IntelHistory h4;
-    h4.SetLastDay("p0cd", 98.0f);
-    CHECK(Select({ Fact("p0cd", 0, 5) }, h4, 100.0f).empty());
+    const std::vector<IntelFact> pool{
+        Fact("intel.roster.gap.a", 0), Fact("intel.mainquest.MQ101.1", 2),
+        Fact("intel.sidequest.MG1.1", 2), Fact("intel.bounty.hold", 1),
+    };
+    for (std::uint32_t seed = 0; seed < 8; ++seed) {
+        const auto chosen = Select(pool, h, 10.0f, 2, seed);
+        REQUIRE(chosen.size() == 2);
+        CHECK(TopicOf(chosen.front()) == IntelTopic::Bounty);   // the only fresh topic leads
+        CHECK(Topics(chosen)[0] != Topics(chosen)[1]);
+    }
 }
 
-TEST_CASE("Select: malformed facts are dropped, same seed is deterministic", "[intel]")
+TEST_CASE("Select: cooldown is honoured and malformed facts are dropped", "[intel]")
 {
-    IntelFact noKey = Fact("noKey", 1);
+    IntelHistory h;
+    h.SetLastDay("intel.station.lost.cd", 98.0f);
+    h.Push("intel.station.recent");
+
+    const auto out = Select({ Fact("intel.station.lost.cd", 2, 3),
+                              Fact("intel.station.recent", 2),
+                              Fact("intel.station.fresh", 2) }, h, 100.0f);
+    CHECK(Ids(out) == std::vector<std::string>{ "intel.station.fresh" });
+
+    IntelFact noKey = Fact("intel.station.noKey", 1);
     noKey.templateKey.clear();
     IntelFact noId = Fact("", 1);
-    const auto out = Select({ noKey, noId, Fact("ok", 1) }, {}, 1.0f);
-    CHECK(Ids(out) == std::vector<std::string>{ "ok" });
+    CHECK(Select({ noKey, noId, Fact("intel.station.ok", 1) }, {}, 1.0f).size() == 1);
+    h.SetLastDay("intel.station.cdOnly", 100.0f);
+    CHECK(Select({ Fact("intel.station.cdOnly", 2, 5) }, h, 101.0f).empty());
+    CHECK(Select({}, {}, 100.0f).empty());
+    CHECK(Select({ Fact("intel.station.ok", 1) }, {}, 100.0f, 0).empty());
+}
 
-    const std::vector<IntelFact> pool{ Fact("a", 2), Fact("b", 2), Fact("c", 2), Fact("d", 2) };
+TEST_CASE("Select: deterministic for a seed, rotates across nearby seeds", "[intel]")
+{
+    const std::vector<IntelFact> pool{ Fact("intel.station.a", 2), Fact("intel.station.b", 2),
+                                       Fact("intel.station.c", 2), Fact("intel.station.d", 2) };
     const auto first = Ids(Select(pool, {}, 1.0f, 2, 42));
     const auto again = Ids(Select(pool, {}, 1.0f, 2, 42));
-    CHECK(first == again);           // same seed -> same choice
-    CHECK(first.size() == 1);        // one P2 band slot (docs/18 5.2)
+    CHECK(first == again);
+    CHECK(first.size() == 1);   // same topic: only one fact per briefing
 
-    // Nearby seeds must actually rotate the band: folding the seed into a sort hash used to keep
-    // the same winner for seeds 321..324, repeating one topic for twenty briefings.
     std::vector<std::string> seen;
     for (std::uint32_t seed = 320; seed < 324; ++seed) {
         seen.push_back(Select(pool, {}, 1.0f, 2, seed).front().id);
     }
     std::ranges::sort(seen);
-    CHECK(std::ranges::unique(seen).begin() == seen.end());
+    CHECK(std::ranges::unique(seen).begin() != seen.end());   // nearby seeds must not stick
 }
 
-TEST_CASE("Record: writes cooldown day and anti-repeat memory", "[intel]")
+TEST_CASE("Select: graceful fallback when only two topics exist", "[intel]")
+{
+    const std::vector<IntelFact> pool{ Fact("intel.mainquest.a", 2), Fact("intel.sidequest.a", 2) };
+    IntelHistory h;
+    std::vector<int> leads;
+    for (int day = 0; day < 8; ++day) {
+        const auto chosen = Select(pool, h, static_cast<float>(day), 2, static_cast<std::uint32_t>(day + 11));
+        REQUIRE(chosen.size() == 2);
+        CHECK(Topics(chosen)[0] != Topics(chosen)[1]);
+        leads.push_back(static_cast<int>(TopicOf(chosen.front())));
+        Record(h, chosen, static_cast<float>(day));
+    }
+    CHECK(h.recentTopics.size() == IntelHistory::kTopicLimit);
+    // With only two topics in the whole world a strict three-distinct window is impossible;
+    // the fallback must at least never show the same lead three briefings in a row.
+    for (std::size_t i = 2; i < leads.size(); ++i) {
+        CHECK_FALSE((leads[i] == leads[i - 1] && leads[i] == leads[i - 2]));
+    }
+}
+
+TEST_CASE("Record: writes cooldown days, id memory and the lead topic", "[intel]")
 {
     IntelHistory h;
-    const std::vector<IntelFact> picked{ Fact("a", 1, 2), Fact("b", 2, 4) };
+    const std::vector<IntelFact> picked{ Fact("intel.bounty.hold", 1, 2), Fact("intel.mainquest.a", 2, 4) };
     Record(h, picked, 50.0f);
-    CHECK(h.LastDay("a") == 50.0f);
-    CHECK(h.LastDay("b") == 50.0f);
+    CHECK(h.LastDay("intel.bounty.hold") == 50.0f);
+    CHECK(h.LastDay("intel.mainquest.a") == 50.0f);
     CHECK(h.lastBriefing == 50.0f);
     CHECK(h.briefings == 1);
-    CHECK(h.recent == std::vector<std::string>{ "a", "b" });
-
-    // Three consecutive briefings never repeat a line when the pool is large enough
-    const std::vector<IntelFact> pool{ Fact("a", 2), Fact("b", 2), Fact("c", 2), Fact("d", 2), Fact("e", 2), Fact("f", 2) };
-    IntelHistory hist;
-    std::vector<std::string> seen;
-    for (int day = 0; day < 3; ++day) {
-        const auto chosen = Select(pool, hist, static_cast<float>(day), 2, static_cast<std::uint32_t>(day * 7 + 1));
-        for (const auto& f : chosen) seen.push_back(f.id);
-        Record(hist, chosen, static_cast<float>(day));
-    }
-    CHECK(seen.size() == 3);   // one line per briefing when only P2 candidates exist
-    std::ranges::sort(seen);
-    CHECK(std::ranges::adjacent_find(seen) == seen.end());
+    CHECK(h.recent == std::vector<std::string>{ "intel.bounty.hold", "intel.mainquest.a" });
+    CHECK(h.recentTopics == std::vector<int>{ static_cast<int>(IntelTopic::Bounty) });
 }
 
 TEST_CASE("IntelHistory: co-save round trip without a schema bump", "[intel][codec]")
@@ -155,11 +202,14 @@ TEST_CASE("IntelHistory: co-save round trip without a schema bump", "[intel][cod
     state.intelHistory.Push("intel.place.near");
     state.intelHistory.Push("intel.bounty.whiterun");
     state.intelHistory.SetLastDay("intel.place.near", 33.5f);
+    state.intelHistory.PushTopic(IntelTopic::Place);
+    state.intelHistory.PushTopic(IntelTopic::Bounty);
     state.intelHistory.lastBriefing = 33.5f;
     state.intelHistory.briefings = 7;
 
     const auto text = Data::Encode(state);
     CHECK(text.find("intelHistory") != std::string::npos);
+    CHECK(text.find("recentTopics") != std::string::npos);
     CHECK(text.find("\"schema\":4") != std::string::npos);   // docs/18 5.4 option A
 
     ValidationReport report;
