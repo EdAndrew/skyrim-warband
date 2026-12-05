@@ -13,6 +13,7 @@
 #include "domain/State.h"
 #include "game/Candidates.h"
 #include "game/StationSync.h"
+#include "game/Text.h"
 #include "game/Warband.h"
 #include "l10n/Localization.h"
 
@@ -27,9 +28,11 @@ namespace SW::Game::IntelSources
         using Domain::IntelFact;
         using Domain::IntelProvider;
 
-        // Same worldspace as the player and within one hold's reach. Without this filter the S-35
-        // probe showed a reference at dist=179093 (Hermaeus Mora's altar) leaking in.
-        constexpr double kMaxPlaceDistance = 20000.0;
+        // Same worldspace as the player and within roughly 1.7 km (Skyrim units / 70 ~ metres).
+        // 20k (~280 m) filtered out nearly every real nearby marker; 120k still excludes the
+        // S-35 outlier at dist=179093 (Hermaeus Mora's altar in another worldspace).
+        constexpr double kMaxPlaceDistance = 120000.0;
+        constexpr double kUnitsPerStep     = 70.0;
 
         IntelFact Fact(std::string a_id, std::string a_key, int a_priority, int a_cooldown = 0)
         {
@@ -81,8 +84,9 @@ namespace SW::Game::IntelSources
         {
             for (auto* quest : ActiveQuests(a_prefix)) {
                 const char* edid = quest->GetFormEditorID();
-                const auto  stage = quest->GetCurrentStageID();
-                auto        f = Fact(std::format("{}.{}.{}", a_idPrefix, edid ? edid : "?", stage), a_key, 2, 3);
+                // Stable id: the stage is mutable, so putting it in the key would reset cooldown
+                // every time the quest advances. The stage remains available through EDID lookups.
+                auto        f = Fact(std::format("{}.{}", a_idPrefix, edid ? edid : "?"), a_key, 2, 3);
                 a_out.push_back(std::move(f));
             }
         }
@@ -147,7 +151,7 @@ namespace SW::Game::IntelSources
                     auto f = Fact("intel.place." + c.name, "intel.place.near", 2, 2);
                     Arg(f, "name", c.name);
                     Arg(f, "direction", T(dirKey));
-                    Arg(f, "distance", std::format("{:.0f}", dist));
+                    Arg(f, "distance", std::format("{:.0f}", dist / kUnitsPerStep));
                     a_out.push_back(std::move(f));
                 }
             }
@@ -175,7 +179,7 @@ namespace SW::Game::IntelSources
                     if (gold == 0) continue;
                     const char* name = faction->GetName();
                     const std::string hold = (name && *name) ? name : (faction->GetFormEditorID() ? faction->GetFormEditorID() : "?");
-                    auto f = Fact("intel.bounty." + hold + "." + std::to_string(gold), "intel.bounty.hold", 1, 1);
+                    auto f = Fact("intel.bounty." + hold, "intel.bounty.hold", 1, 1);
                     Arg(f, "hold", hold);
                     Arg(f, "gold", std::to_string(gold));
                     a_out.push_back(std::move(f));
@@ -270,7 +274,7 @@ namespace SW::Game::IntelSources
                 for (const auto& unit : a_model.roster.units) {
                     const auto count = a_model.posts.OwnCountOf(unit.id);
                     if (count.total <= count.filled) continue;
-                    const std::string name = unit.nameZh.empty() ? unit.name : unit.nameZh;
+                    const std::string name = Text::IsChinese() && !unit.nameZh.empty() ? unit.nameZh : unit.name;
                     auto f = Fact("intel.roster.gap." + unit.id, "intel.roster.gap", 0, 2);
                     Arg(f, "unit", name);
                     Arg(f, "missing", std::to_string(count.total - count.filled));
@@ -280,7 +284,7 @@ namespace SW::Game::IntelSources
                 }
                 for (const auto& st : a_model.state.stations) {
                     if (st.markerFormId == 0 || !StationSync::Describe(st.markerFormId)) {
-                        auto f = Fact("intel.station.lost." + st.id, "intel.station.markerLost", 0, 0);
+                        auto f = Fact("intel.station.lost." + st.id, "intel.station.markerLost", 0, 2);
                         Arg(f, "name", st.name);
                         a_out.push_back(std::move(f));
                         continue;
@@ -299,13 +303,12 @@ namespace SW::Game::IntelSources
                         if (slot.actor && slot.marker && slot.marker->GetFormID() == st.markerFormId) ++present;
                     }
                     if (posted > 0 && present == 0) {
-                        auto f = Fact("intel.station.gap." + st.id, "intel.station.gap", 0, 0);
+                        auto f = Fact("intel.station.gap." + st.id, "intel.station.gap", 0, 2);
                         Arg(f, "name", st.name);
                         a_out.push_back(std::move(f));
                         continue;
                     }
-                    auto f = Fact(std::format("intel.station.headcount.{}.{}.{}", st.id, posted, present),
-                                  "intel.station.headcount", 2, 2);
+                    auto f = Fact("intel.station.headcount." + st.id, "intel.station.headcount", 2, 2);
                     Arg(f, "name", st.name);
                     Arg(f, "posted", std::to_string(posted));
                     Arg(f, "present", std::to_string(present));
@@ -404,7 +407,7 @@ namespace SW::Game::IntelSources
         }
         logger::info("IntelSources: {}/9 providers available, {} fact(s)", available, facts.size());
         for (const auto& f : facts) {
-            logger::info("IntelSources:   P{} {} ({})", f.priority, f.id, f.templateKey);
+            logger::debug("IntelSources:   P{} {} ({})", f.priority, f.id, f.templateKey);
         }
         return facts;
     }

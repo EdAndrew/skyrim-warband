@@ -1,5 +1,6 @@
 #include "game/IntelWatch.h"
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <string>
@@ -17,17 +18,16 @@
 #include "l10n/Localization.h"
 
 // docs/18 3.3 / 5.1: the DLL never rewrites engine text. It only decides WHICH line plays, by
-// writing the SW_IntelSelect global that the generated ESP uses as an INFO condition; the actual
-// subtitles live in the ESP's localized STRINGS. The concrete intelligence (numbers, names) is
-// additionally shown through the 0.3.1 HUD path. This is the "dialogue pool + localized template
-// keys" design, and avoids the engine's subtitle caches entirely (no hooks, no runtime patches).
+// writing the SW_IntelSelect / SW_IntelPersona globals that the generated ESP uses as INFO
+// conditions; the actual subtitles live in the ESP's localized STRINGS. The DLL's localized
+// templates are formatted for the log only; players hear category-level lines from the ESP.
+// This avoids the engine's subtitle caches entirely (no hooks, no runtime patches).
 namespace SW::Game::IntelWatch
 {
     namespace
     {
         constexpr std::string_view kInfoPrefix = "INFO:SW_Intel";
         constexpr auto             kRepeatGuard = std::chrono::seconds(2);
-        constexpr auto             kPrepareGuard = std::chrono::seconds(3);
 
         // Written once in Install(), read-only afterwards.
         std::unordered_map<std::string, RE::FormID> intelInfos;
@@ -36,9 +36,10 @@ namespace SW::Game::IntelWatch
         // Main thread only (all work is queued through SKSE's task interface).
         std::vector<Domain::IntelFact>        pending;
         int                                   pendingPersona{ 0 };
+        RE::FormID                            pendingSpeaker{ 0 };
         std::string                           lastBriefing;
         std::chrono::steady_clock::time_point lastCommit{};
-        std::chrono::steady_clock::time_point lastPrepare{};
+        RE::FormID                                lastSpeaker{ 0 };
 
         std::unordered_map<std::string, RE::FormID> ResolveIntelInfos()
         {
@@ -104,6 +105,8 @@ namespace SW::Game::IntelWatch
             return pool;
         }
 
+        Pool intelPool;   // loaded once in Install(), not on every dialogue event
+
         std::string Pick(const std::vector<std::string>& a_keys, std::uint32_t a_seed)
         {
             return a_keys.empty() ? std::string{} : a_keys[a_seed % a_keys.size()];
@@ -117,12 +120,27 @@ namespace SW::Game::IntelWatch
 
         // Post not Person: the persona follows whoever currently holds intel.head. The number is
         // written to SW_IntelPersona so the ESP can pick that follower's own layer-4 subtitle.
-        int PersonaOf(const Model& a_model)
+        int PersonaOf(const Model& a_model, RE::FormID a_speaker)
         {
             const auto holders = a_model.posts.HoldersOf("intel.head");
             if (holders.empty()) return 0;
-            const auto* member = a_model.roster.FindMember(holders.front()->member);
-            return member ? Domain::PersonaIndexOf(member->identityFaction) : 0;
+            // Post not Person, but the person still has to be the speaker. Never fall back to
+            // holders.front(): that would let a stale faction rank borrow somebody else's voice.
+            auto* speakerRef = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_speaker);
+            auto* base       = speakerRef ? speakerRef->GetBaseObject() : nullptr;
+            if (!base) return 0;
+            for (const auto* holder : holders) {
+                const auto* member = a_model.roster.FindMember(holder->member);
+                if (!member) continue;
+                for (const auto& form : member->forms) {
+                    LookupError error{};
+                    auto*       npc = LookupForm(form, error);
+                    if (npc && npc->GetFormID() == base->GetFormID()) {
+                        return Domain::PersonaIndexOf(member->identityFaction);
+                    }
+                }
+            }
+            return 0;
         }
 
         std::string PersonaKey(int a_persona)
@@ -146,19 +164,22 @@ namespace SW::Game::IntelWatch
 
         void Prepare()
         {
+            pending.clear();
+            pendingPersona = 0;
             const auto model = Warband::Get().GetModel();
             if (!model) return;
             const float today = IntelSources::Today();
             const auto& history = model->state.intelHistory;
-            const auto  seed = static_cast<std::uint32_t>(history.briefings * 31 + static_cast<int>(today * 7.0f));
+            const auto  seed = static_cast<std::uint32_t>(history.briefings) * 31u +
+                               static_cast<std::uint32_t>(std::max(0.0f, today * 7.0f));
 
             auto facts = IntelSources::Gather(*model);
             auto selected = Domain::Select(facts, history, today, 2, seed);
             pending = selected;
             const int category = selected.empty() ? 0 : static_cast<int>(Domain::TopicOf(selected.front()));
-            pendingPersona = PersonaOf(*model);
+            pendingPersona = PersonaOf(*model, pendingSpeaker);
 
-            const auto  pool = LoadPool();
+            const auto& pool = intelPool;
             const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
             const auto  calendar = RE::Calendar::GetSingleton();
             const float hour = calendar ? calendar->GetHour() : 12.0f;
@@ -181,23 +202,20 @@ namespace SW::Game::IntelWatch
 
         void Commit();   // defined below
 
-        // Any INFO event arms the next briefing. The ESP condition is evaluated when layer 2 plays,
-        // which is well after these events, so writing the global here is in time.
-        void PrepareThrottled()
+        void OnIntelTopicBegin(RE::FormID a_speaker)
         {
             const auto now = std::chrono::steady_clock::now();
-            if (now - lastPrepare < kPrepareGuard) return;
-            lastPrepare = now;
-            Prepare();
-        }
+            // Same speaker + same entry INFO within two seconds is a duplicated event, not a new
+            // briefing. Dedup BEFORE touching the GLOBs and before recording: a skipped event must
+            // never leave the displayed category different from the remembered one (M-2).
+            if (a_speaker == lastSpeaker && now - lastCommit < kRepeatGuard) return;
+            lastSpeaker = a_speaker;
+            lastCommit = now;
+            pendingSpeaker = a_speaker;
 
-        void OnIntelTopicBegin()
-        {
             Prepare();
-            // Write both selectors ONLY here. An earlier PrepareThrottled() used to overwrite the
-            // global between the entry INFO and layer 2, so the conditioned subtitle showed the
-            // wrong category/persona. Layers 2 and 4 play later, so entry time is in time.
-            lastPrepare = std::chrono::steady_clock::now();   // suppress PrepareThrottled during the chain
+            // Write both selectors ONLY here, and only for a briefing we are about to record.
+            // Layers 2 and 4 play later, so entry time is still before their conditions are read.
             const int category = pending.empty() ? 0 : static_cast<int>(Domain::TopicOf(pending.front()));
             WriteGlobal("SW_IntelSelect", category);
             WriteGlobal("SW_IntelPersona", pendingPersona);
@@ -207,9 +225,6 @@ namespace SW::Game::IntelWatch
 
         void Commit()
         {
-            const auto now = std::chrono::steady_clock::now();
-            if (now - lastCommit < kRepeatGuard) return;   // one selection can raise several events
-            lastCommit = now;
             const auto model = Warband::Get().GetModel();
             if (!model) return;
             auto history = model->state.intelHistory;
@@ -229,9 +244,9 @@ namespace SW::Game::IntelWatch
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (entryInfo != 0 && a_event->topicInfoFormID == entryInfo) {
-                    SKSE::GetTaskInterface()->AddTask([]() { OnIntelTopicBegin(); });
-                } else {
-                    SKSE::GetTaskInterface()->AddTask([]() { PrepareThrottled(); });
+                    const auto* speakerRef = a_event->speakerRef.get();
+                    const auto  speaker    = speakerRef ? speakerRef->GetFormID() : RE::FormID{ 0 };
+                    SKSE::GetTaskInterface()->AddTask([speaker]() { OnIntelTopicBegin(speaker); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -241,10 +256,11 @@ namespace SW::Game::IntelWatch
     void Install()
     {
         static TopicSink topicSink;
+        intelPool  = LoadPool();
         intelInfos = ResolveIntelInfos();
-        entryInfo = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
+        entryInfo  = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
         if (entryInfo == 0) {
-            logger::warn("IntelWatch: no intel INFO forms resolved, not installed");
+            logger::error("IntelWatch: no intel INFO forms resolved - check deployed esp_forms.json; intelligence officer disabled");
             return;
         }
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {

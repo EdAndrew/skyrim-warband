@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <format>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
@@ -429,12 +431,25 @@ namespace SW::Data
             if (doc.contains("intelHistory") && doc["intelHistory"].is_object()) {
                 const auto& ih = doc["intelHistory"];
                 for (const auto& r : Array(ih, "recent")) {
-                    if (r.is_string()) s.intelHistory.recent.push_back(r.get<std::string>());
+                    if (!r.is_string()) continue;
+                    auto id = r.get<std::string>();
+                    if (id.size() <= 256) s.intelHistory.recent.push_back(std::move(id));
                 }
                 for (const auto& p : Array(ih, "lastDays")) {
                     if (p.is_array() && p.size() == 2 && p[0].is_string() && p[1].is_number()) {
-                        s.intelHistory.lastDays.emplace_back(p[0].get<std::string>(), p[1].get<float>());
+                        auto id = p[0].get<std::string>();
+                        const float day = p[1].get<float>();
+                        if (id.size() <= 256 && std::isfinite(day)) {
+                            s.intelHistory.lastDays.emplace_back(std::move(id), day);
+                        }
                     }
+                }
+                // Cooldown memory is a cache, not history: a damaged co-save must not grow it forever.
+                if (s.intelHistory.lastDays.size() > 64) {
+                    s.intelHistory.lastDays.erase(
+                        s.intelHistory.lastDays.begin(),
+                        s.intelHistory.lastDays.begin() +
+                            static_cast<std::ptrdiff_t>(s.intelHistory.lastDays.size() - 64));
                 }
                 for (const auto& t : Array(ih, "recentTopics")) {
                     if (!t.is_number_integer()) continue;
@@ -449,8 +464,10 @@ namespace SW::Data
                         s.intelHistory.recentTopics.begin() +
                             static_cast<std::ptrdiff_t>(s.intelHistory.recentTopics.size() - IntelHistory::kTopicLimit));
                 }
-                s.intelHistory.lastBriefing = Num(ih, "lastBriefing", -1.0f);
-                s.intelHistory.briefings = Int(ih, "briefings", 0);
+                const float briefingDay = Num(ih, "lastBriefing", -1.0f);
+                s.intelHistory.lastBriefing = std::isfinite(briefingDay)
+                    ? std::clamp(briefingDay, -1.0f, 1.0e6f) : -1.0f;
+                s.intelHistory.briefings = std::clamp(Int(ih, "briefings", 0), 0, 1000000);
                 if (s.intelHistory.recent.size() > IntelHistory::kRecentLimit) {
                     s.intelHistory.recent.erase(s.intelHistory.recent.begin(),
                         s.intelHistory.recent.begin() + static_cast<std::ptrdiff_t>(s.intelHistory.recent.size() - IntelHistory::kRecentLimit));

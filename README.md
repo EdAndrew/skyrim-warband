@@ -2,7 +2,7 @@
 
 An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises your followers into a **warband** - the *Skyrim Warband* - with units, posts, ranks, numbered orders and in-character dialogue.
 
-> Status: **v0.3.2** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, enlistment by invitation in conversation, warband dialogue, and an intelligence officer with a five-layer briefing drawn from real game state. Released on GitHub only for now.
+> Status: **v0.3.2** - organisation chart, roster, in-game personnel and ranks with numbered orders saved per save game, enlistment by invitation in conversation, warband dialogue, and an intelligence officer whose five-layer briefing picks a category from real game state. Released on GitHub only for now.
 >
 > **Upgrading from 0.2.0:** saves are converted when loaded (thirteen ranks become nine) and cannot be read by 0.2.0 afterwards - back them up first. See the changelog.
 >
@@ -20,7 +20,7 @@ An SKSE plugin for Skyrim Special Edition / Anniversary Edition that organises y
 - **Enlistment in conversation**: make an NPC your follower the usual way (hire, or ask her to follow), then choose "[Warband] Join my warband?". She has to agree; there is no enlist button. A member who is charged again to follow you gets the fee refunded (Settings).
 - **Advanced mode** (Settings, off by default): shows the **Candidates** page - followers and NPCs added by mods, with English search and the NPC under your crosshair - for one-click enlistment, as a cheat tool.
 - **Dialogue**: "Report your post." - a post introduction for the member's current post, followed by her personal line. Optional unvoiced greetings by rank (off by default).
-- **Intelligence officer**: ask the officer on duty "Any news?" for a five-layer briefing built from real game state - nearby undiscovered places, bounties, weather, civil war, recent orders, station status, recruit suggestions and quests. The lead topic never repeats within three briefings, P0 items rotate in by weight, and each follower has her own voice. The topic disappears when the post is vacant.
+- **Intelligence officer**: ask the officer on duty "Any news?" for a five-layer briefing whose category comes from real game state - nearby undiscovered places, bounties, weather, civil war, recent orders, station status, recruit suggestions and quests. Layer 2 speaks a category-level line; exact figures go to the log. The lead topic never repeats within three briefings, P0 items rotate in by weight, and each follower has her own voice. The topic disappears when the post is vacant.
 - **Regulations of the Skyrim Warband**: an in-world book, available from the Orders page.
 - **Localisation**: English base; Simplified Chinese as a separate translation mod, with a completeness check.
 

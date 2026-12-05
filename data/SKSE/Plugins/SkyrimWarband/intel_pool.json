@@ -1,5 +1,5 @@
 {
-  "_comment": "0.3.2 intelligence officer: five-layer dialogue pool. Text itself lives in lang/<code>/ui.json; this file only lists template keys and the anti-repeat window.",
+  "_comment": "0.3.2 intelligence officer: template keys for the log-only layers. Displayed subtitles live in esp/src/plugin.json; anti-repeat and max facts are compiled constants in IntelArbiter.",
   "greeting": [
     "intel.greet.short",
     "intel.greet.long"
@@ -16,7 +16,5 @@
   ],
   "empty": [
     "intel.intel.empty"
-  ],
-  "recentLimit": 12,
-  "maxFacts": 2
+  ]
 }

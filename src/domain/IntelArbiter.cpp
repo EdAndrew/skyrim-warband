@@ -42,18 +42,21 @@ namespace SW::Domain
         }
 
         // Lower tier = better. Topic memory wins over exact-id memory: a provider that was
-        // quoted twelve briefings ago may be quoted again, but the last three topics may not.
-        // Tier 2/3 are the graceful fallback for saves with fewer than four distinct topics;
-        // they reuse only the OLDEST remembered topic, so a three-briefing window stays unique.
+        // quoted twelve briefings ago may be quoted again, but a remembered topic is only a
+        // fallback. Tier 4 is reserved for the immediately previous lead, which must never
+        // repeat while any other topic exists; tier 2/3 cover the remaining remembered topics.
         int RecencyTier(const IntelFact& a_fact, const IntelHistory& a_history)
         {
-            const bool inTopic = std::ranges::find(a_history.recentTopics, static_cast<int>(TopicOf(a_fact))) !=
-                                 a_history.recentTopics.end();
+            const int  topic   = static_cast<int>(TopicOf(a_fact));
+            const bool inTopic = std::ranges::find(a_history.recentTopics, topic) != a_history.recentTopics.end();
             const bool inRecent = InRecent(a_history, a_fact.id);
             if (!inTopic) return inRecent ? 1 : 0;
-            const bool full   = a_history.recentTopics.size() >= IntelHistory::kTopicLimit;
-            const bool oldest = full && a_history.recentTopics.front() == static_cast<int>(TopicOf(a_fact));
-            return oldest ? (inRecent ? 3 : 2) : 4;
+            // Never replay the immediately previous lead while another topic exists. In a
+            // two-topic world the 3-slot ring becomes [A,B,A], where front() is ALSO the newest
+            // entry; allowing it is what produced A,B,A,A (M-1).
+            if (!a_history.recentTopics.empty() && a_history.recentTopics.back() == topic) return 4;
+            // Oldest first; any other non-newest remembered topic is equally acceptable.
+            return inRecent ? 3 : 2;
         }
     }
 
@@ -141,7 +144,7 @@ namespace SW::Domain
 
         // 1. Malformed facts and game-day cooldowns are always filtered, P0 included.
         std::erase_if(a_facts, [&](const IntelFact& f) {
-            if (f.id.empty() || f.templateKey.empty()) return true;
+            if (f.id.empty() || f.templateKey.empty() || TopicOf(f) == IntelTopic::None) return true;
             if (f.cooldownDays <= 0) return false;
             const float last = a_history.LastDay(f.id);
             return last >= 0.0f && a_today >= last && a_today - last < static_cast<float>(f.cooldownDays);

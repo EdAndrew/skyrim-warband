@@ -1,7 +1,7 @@
 #pragma once
 
-// 0.3.2 intelligence officer: when a dialogue menu opens, compose the five-layer briefing from
-// real game state and write it into the generated INFO responses. Installed after kDataLoaded.
+// 0.3.2 intelligence officer: installed from the kDataLoaded handler. The DLL selects category
+// and persona via globals; the ESP plays the conditioned five-layer subtitle chain.
 namespace SW::Game::IntelWatch
 {
     void Install();

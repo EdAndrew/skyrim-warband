@@ -2,8 +2,12 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "data/StateCodec.h"
 #include "domain/IntelArbiter.h"
@@ -48,6 +52,19 @@ namespace
             }
         }
         return true;
+    }
+
+    bool HasGlobalCondition(const nlohmann::json& a_topic, const char* a_glob, int a_value)
+    {
+        for (const auto& response : a_topic.value("responses", nlohmann::json::array())) {
+            for (const auto& cond : response.value("conditions", nlohmann::json::array())) {
+                if (cond.value("func", "") == "GetGlobalValue" && cond.value("form", "") == a_glob &&
+                    cond.value("op", "") == "==" && cond.value("value", -1) == a_value) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
 
@@ -243,4 +260,112 @@ TEST_CASE("IntelHistory: co-save round trip without a schema bump", "[intel][cod
     REQUIRE(Data::Decode(R"({"schema":4,"nextOrder":1})", old, report) == Data::DecodeResult::Ok);
     CHECK(old.intelHistory == IntelHistory{});
     CHECK(old.schemaVersion == WarbandState::kSchemaVersion);
+}
+
+TEST_CASE("Select: early two-topic window never repeats adjacently across bands", "[intel]")
+{
+    const std::vector<IntelFact> pool{ Fact("intel.roster.gap.a", 0), Fact("intel.mainquest.a", 2) };
+    IntelHistory             h;
+    std::vector<int>         leads;
+    for (int day = 0; day < 5; ++day) {
+        const auto chosen = Select(pool, h, static_cast<float>(day), 2, static_cast<std::uint32_t>(day + 7));
+        REQUIRE(chosen.size() == 2);
+        leads.push_back(static_cast<int>(TopicOf(chosen.front())));
+        Record(h, chosen, static_cast<float>(day));
+    }
+    CHECK(std::ranges::adjacent_find(leads) == leads.end());   // M-1: even before the ring is full
+    CHECK(h.recentTopics.size() == IntelHistory::kTopicLimit);
+}
+
+TEST_CASE("Select: unknown topics are dropped instead of playing the empty line", "[intel]")
+{
+    const auto out = Select({ Fact("unknown.fact", 1), Fact("intel.station.ok", 2) }, {}, 1.0f);
+    CHECK(Ids(out) == std::vector<std::string>{ "intel.station.ok" });
+}
+
+TEST_CASE("IntelHistory: damaged co-save fields are clamped", "[intel][codec]")
+{
+    ValidationReport report;
+    WarbandState     state;
+    const auto       text = R"({"schema":4,"intelHistory":{"recent":["ok",123,"x"],)"
+                            R"("lastDays":[["a",1],["b","bad"]],)"
+                            R"("recentTopics":[11,-1,3],"lastBriefing":"x","briefings":-5}})";
+    REQUIRE(Data::Decode(text, state, report) == Data::DecodeResult::Ok);
+    CHECK(state.intelHistory.recent == std::vector<std::string>{ "ok", "x" });
+    CHECK(state.intelHistory.lastDays.size() == 1);
+    CHECK(state.intelHistory.recentTopics == std::vector<int>{ 3 });
+    CHECK(state.intelHistory.lastBriefing == -1.0f);
+    CHECK(state.intelHistory.briefings == 0);
+}
+
+TEST_CASE("IntelHistory: lastDays is capped at 64 entries", "[intel][codec]")
+{
+    std::ostringstream json;
+    json << R"({"schema":4,"intelHistory":{"lastDays":[)";
+    for (int i = 0; i < 70; ++i) {
+        if (i) json << ',';
+        json << "[\"f" << i << "\"," << i << ']';
+    }
+    json << "]}}";
+
+    ValidationReport report;
+    WarbandState     state;
+    REQUIRE(Data::Decode(json.str(), state, report) == Data::DecodeResult::Ok);
+    CHECK(state.intelHistory.lastDays.size() == 64);
+    CHECK(state.intelHistory.lastDays.front().first == "f6");
+    CHECK(state.intelHistory.lastDays.back().first == "f69");
+}
+
+TEST_CASE("ESP contract: selector values and persona keys match the domain constants", "[intel][esp]")
+{
+    using nlohmann::json;
+    const std::string root = SW_SOURCE_DIR;
+
+    std::ifstream pluginFile(root + "/esp/src/plugin.json");
+    REQUIRE(pluginFile.good());
+    const auto plugin = json::parse(pluginFile);
+
+    const json* l2 = nullptr;
+    const json* l4 = nullptr;
+    for (const auto& topic : plugin.at("topics")) {
+        if (topic.value("edid", "") == "SW_IntelL2") l2 = &topic;
+        if (topic.value("edid", "") == "SW_IntelL4") l4 = &topic;
+    }
+    REQUIRE(l2 != nullptr);
+    REQUIRE(l4 != nullptr);
+    for (int i = 1; i <= static_cast<int>(IntelTopic::Roster); ++i) {
+        CHECK(HasGlobalCondition(*l2, "SW_IntelSelect", i));
+    }
+    for (int i = 1; i <= 12; ++i) {
+        CHECK(HasGlobalCondition(*l4, "SW_IntelPersona", i));
+    }
+
+    std::ifstream enFile(root + "/data/SKSE/Plugins/SkyrimWarband/lang/en/ui.json");
+    std::ifstream zhFile(root + "/localization/zh-CN/SKSE/Plugins/SkyrimWarband/lang/zh-CN/ui.json");
+    REQUIRE(enFile.good());
+    REQUIRE(zhFile.good());
+    const auto en = json::parse(enFile);
+    const auto zh = json::parse(zhFile);
+    for (const auto& response : l4->at("responses")) {
+        const auto key = response.at("key").get<std::string>();
+        if (key.starts_with("intel.persona.")) {
+            CHECK(en.contains(key));
+            CHECK(zh.contains(key));
+        }
+    }
+
+    // The repository mirror must be the 0.3.2 map; a stale 0.3.1 map silently disables everything.
+    std::ifstream formsFile(root + "/data/SKSE/Plugins/SkyrimWarband/esp_forms.json");
+    REQUIRE(formsFile.good());
+    const auto forms = json::parse(formsFile).at("forms");
+    CHECK(forms.contains("SW_IntelSelect"));
+    CHECK(forms.contains("SW_IntelPersona"));
+    CHECK(forms.contains("INFO:SW_IntelTopic:intel.layer.1"));
+    std::size_t l2Infos = 0, l4Infos = 0;
+    for (const auto& [edid, unused] : forms.items()) {
+        if (edid.starts_with("INFO:SW_IntelL2:intel.cat.")) ++l2Infos;
+        if (edid.starts_with("INFO:SW_IntelL4:intel.persona.")) ++l4Infos;
+    }
+    CHECK(l2Infos == 11);   // ten categories + the intel.cat.none fallback
+    CHECK(l4Infos == 13);   // twelve followers + the persona fallback
 }

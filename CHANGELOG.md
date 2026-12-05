@@ -2,12 +2,12 @@
 
 ## 0.3.2 - 2026-12-05
 
-The intelligence officer: a five-layer briefing built from real game state, spoken in the voice of whoever holds the post.
+The intelligence officer: a five-layer briefing whose category is chosen from real game state, spoken in the voice of whoever holds the post.
 
 ### Added
 - **"Any news?" dialogue** with the intelligence officer on duty: report line, 1-2 pieces of intelligence, situation, personal voice and a short closing line. The topic disappears when the post is vacant.
 - **Nine intelligence providers**: undiscovered places, bounties, weather/time, civil war, recent orders, station status, recruit suggestions, main quest and guild quests. When a data source is unreadable the provider stays silent instead of inventing values.
-- **Topic-level anti-repeat**: the lead topic of the last three briefings cannot come back; exact lines also have a twelve-briefing memory and a game-day cooldown.
+- **Topic-level anti-repeat**: the lead topic of the last three briefings cannot come back, and the immediately previous topic is never replayed while another exists; exact lines also have a twelve-line memory (at most six briefings) and a game-day cooldown.
 - **Priority-weighted arbitration** (P0 5 / P1 4 / P2 3 / P3 1), by band rather than by line count, so several establishment gaps cannot crowd out other news.
 - **A distinct voice for each of twelve followers** (Serana, Recorder, Aniya, Sofia, Ashe, Lydia, Neisa, Aphrodelyn, Onean, Auri, Altair, Yuki), chosen by the identity of the current intelligence officer; unknown identities use a generic line.
 - Optional `intelHistory` in the co-save: recent lines, last topics, cooldown days and briefing count. Saves keep schema version 4 and older saves decode with defaults.
@@ -16,7 +16,7 @@ The intelligence officer: a five-layer briefing built from real game state, spok
 - P0 items (lost station markers, serious establishment gaps) are now high-weight candidates in the rotation rather than unconditional mandatory reports that repeated every briefing.
 - Removed the follow-up "Ask a follow-up" step and the duplicate HUD notice; the five-layer dialogue now ends after its closing line.
 - Removed `[Warband]` / `【战团】` prefixes from dialogue prompts.
-- Subtitles are selected by ESP globals (`SW_IntelSelect`, `SW_IntelPersona`) instead of runtime text patching, avoiding the engine's dialogue caches entirely.
+- Subtitles are selected by ESP globals (`SW_IntelSelect`, `SW_IntelPersona`) instead of runtime text patching, avoiding the engine's dialogue caches entirely. Layer 2 speaks a category-level line; exact numbers and names are formatted for the log only. Dynamic value subtitles are planned for 0.3.3.
 
 ### Upgrading from 0.3.1
 - Install both the main mod and the Simplified Chinese translation as a pair. No save migration is needed: `intelHistory` is an optional field and schema 4 is unchanged.
