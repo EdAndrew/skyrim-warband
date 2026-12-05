@@ -4,7 +4,7 @@ if(NOT DEFINED ENV{COMMONLIB_SSE_FOLDER})
     message(FATAL_ERROR "Set COMMONLIB_SSE_FOLDER to a CommonLibSSE-NG checkout (alandtse/CommonLibVR, ng branch).")
 endif()
 
-project(SkyrimWarband VERSION 0.3.1 LANGUAGES CXX RC)
+project(SkyrimWarband VERSION 0.3.2 LANGUAGES CXX RC)
 
 set(AUTHOR_NAME "EdAndrew")
 set(BEAUTIFUL_NAME "Skyrim Warband")
