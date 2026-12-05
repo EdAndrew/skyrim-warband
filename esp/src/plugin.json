@@ -2300,7 +2300,7 @@
       },
       "firstInfoId": "0x970",
       "priority": 50,
-      "_comment": "Layer 1 is a silent entry marker: the DLL writes SW_IntelSelect here, before the conditioned layer-2 INFOs are evaluated. NAM1 must be non-empty (one space) - truly empty text makes Skyrim drop the whole topic.",
+      "_comment": "Layer 1 is the entry INFO: the DLL writes SW_IntelSelect here, before the conditioned layer-2 INFOs are evaluated. Its report line is the displayed opening, and NAM1 must stay non-empty - truly empty text makes Skyrim drop the whole topic.",
       "responses": [
         {
           "key": "intel.layer.1",
@@ -2310,8 +2310,8 @@
           ],
           "linkTo": "SW_IntelL2",
           "text": {
-            "en": " ",
-            "zh": " "
+            "en": "Intelligence chief, reporting for duty.",
+            "zh": "情报处长，向您汇报！"
           },
           "conditions": [
             {
