@@ -47,6 +47,10 @@ namespace SW::Domain
 
     [[nodiscard]] IntelTopic TopicOf(const IntelFact& a_fact);
 
+    // Stable SW_IntelPersona value for a member's identityFaction (0 = generic fallback).
+    // The numbers are shared with the conditioned ESP INFOs in esp/src/plugin.json.
+    [[nodiscard]] int PersonaIndexOf(std::string_view a_identityFaction);
+
     class IntelProvider
     {
     public:

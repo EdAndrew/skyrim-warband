@@ -80,6 +80,26 @@ TEST_CASE("TopicOf maps fact ids to the ESP selector categories", "[intel]")
     CHECK(TopicOf(Fact("something.else", 2)) == IntelTopic::None);
 }
 
+TEST_CASE("PersonaIndexOf maps each identity to its ESP selector", "[intel]")
+{
+    CHECK(PersonaIndexOf("SW_ID_Serana") == 1);
+    CHECK(PersonaIndexOf("SW_ID_Recorder") == 2);
+    CHECK(PersonaIndexOf("SW_ID_Aniya") == 3);
+    CHECK(PersonaIndexOf("SW_ID_Sofia") == 4);
+    CHECK(PersonaIndexOf("SW_ID_Ashe") == 5);
+    CHECK(PersonaIndexOf("SW_ID_Lydia") == 6);
+    CHECK(PersonaIndexOf("SW_ID_Neisa") == 7);
+    CHECK(PersonaIndexOf("SW_ID_Aphrodelyn") == 8);
+    CHECK(PersonaIndexOf("SW_ID_Onean") == 9);
+    CHECK(PersonaIndexOf("SW_ID_Auri") == 10);
+    CHECK(PersonaIndexOf("SW_ID_Altair") == 11);
+    CHECK(PersonaIndexOf("SW_ID_Yuki") == 12);
+
+    CHECK(PersonaIndexOf("SW_ID_SofiaVariant") == 4);   // variant identities keep the persona
+    CHECK(PersonaIndexOf("SW_ID_Unknown") == 0);
+    CHECK(PersonaIndexOf("") == 0);
+}
+
 TEST_CASE("Select: P0 is band-weighted, not repeated by fact count", "[intel]")
 {
     const std::vector<IntelFact> pool{

@@ -371,5 +371,15 @@
   "intel.sidequest.active": "某个公会那边最近还在打听您。",
   "intel.persona.sofia": "私下说一句，角落那桶酒今早一直惦记着我。",
   "intel.persona.ashe": "看简报就行，别看我的脸色。就这些。",
+  "intel.persona.serana": "亡者不会平白低语。这是他们给的讯息。",
+  "intel.persona.recorder": "每道命令都在册上，我不会把名字弄丢。",
+  "intel.persona.aniya": "纪要由我执笔。没写进去的，就不算说过。",
+  "intel.persona.lydia": "从前我替您背包，如今我替您守夜。",
+  "intel.persona.neisa": "第三小队还是一把剑，报告随时可用。",
+  "intel.persona.aphrodelyn": "鳞甲与钢铁守着侧翼，谣言过不来。",
+  "intel.persona.onean": "我见过比谣言更难看的伤口，这个还治得了。",
+  "intel.persona.auri": "绿约允许什么，我就取什么。多的一根箭也没有。",
+  "intel.persona.altair": "月瓦斯卡托我问候。报告只在本军之间传。",
+  "intel.persona.yuki": "夜里我替您巡过一遍，好让您睡得踏实。呼噜声附赠，不另收费。",
   "intel.roster.gap": "{unit}还缺{missing}个岗位：编制{total}人，实有{filled}人。"
 }

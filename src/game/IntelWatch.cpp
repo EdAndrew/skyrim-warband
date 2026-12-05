@@ -35,6 +35,7 @@ namespace SW::Game::IntelWatch
 
         // Main thread only (all work is queued through SKSE's task interface).
         std::vector<Domain::IntelFact>        pending;
+        int                                   pendingPersona{ 0 };
         std::string                           lastBriefing;
         std::chrono::steady_clock::time_point lastCommit{};
         std::chrono::steady_clock::time_point lastPrepare{};
@@ -63,14 +64,14 @@ namespace SW::Game::IntelWatch
             return out;
         }
 
-        void WriteSelection(int a_category)
+        void WriteGlobal(const char* a_edid, int a_value)
         {
-            auto* glob = RE::TESForm::LookupByEditorID<RE::TESGlobal>("SW_IntelSelect");
+            auto* glob = RE::TESForm::LookupByEditorID<RE::TESGlobal>(a_edid);
             if (!glob) {
-                logger::warn("IntelWatch: SW_IntelSelect global missing");
+                logger::warn("IntelWatch: {} global missing", a_edid);
                 return;
             }
-            glob->value = static_cast<float>(a_category);
+            glob->value = static_cast<float>(a_value);
         }
 
         struct Pool
@@ -114,17 +115,33 @@ namespace SW::Game::IntelWatch
             return text ? text : std::string(a_key);
         }
 
-        // Post not Person: the persona follows whoever currently holds intel.head, not a hardcoded name.
-        std::string PersonaKey(const Model& a_model)
+        // Post not Person: the persona follows whoever currently holds intel.head. The number is
+        // written to SW_IntelPersona so the ESP can pick that follower's own layer-4 subtitle.
+        int PersonaOf(const Model& a_model)
         {
             const auto holders = a_model.posts.HoldersOf("intel.head");
-            if (holders.empty()) return "intel.persona.generic";
-            if (const auto* member = a_model.roster.FindMember(holders.front()->member)) {
-                const auto& id = member->identityFaction;
-                if (id.find("Sofia") != std::string::npos) return "intel.persona.sofia";
-                if (id.find("Ashe") != std::string::npos) return "intel.persona.ashe";
+            if (holders.empty()) return 0;
+            const auto* member = a_model.roster.FindMember(holders.front()->member);
+            return member ? Domain::PersonaIndexOf(member->identityFaction) : 0;
+        }
+
+        std::string PersonaKey(int a_persona)
+        {
+            switch (a_persona) {
+                case 1: return "intel.persona.serana";
+                case 2: return "intel.persona.recorder";
+                case 3: return "intel.persona.aniya";
+                case 4: return "intel.persona.sofia";
+                case 5: return "intel.persona.ashe";
+                case 6: return "intel.persona.lydia";
+                case 7: return "intel.persona.neisa";
+                case 8: return "intel.persona.aphrodelyn";
+                case 9: return "intel.persona.onean";
+                case 10: return "intel.persona.auri";
+                case 11: return "intel.persona.altair";
+                case 12: return "intel.persona.yuki";
+                default: return "intel.persona.generic";
             }
-            return "intel.persona.generic";
         }
 
         void Prepare()
@@ -139,6 +156,7 @@ namespace SW::Game::IntelWatch
             auto selected = Domain::Select(facts, history, today, 2, seed);
             pending = selected;
             const int category = selected.empty() ? 0 : static_cast<int>(Domain::TopicOf(selected.front()));
+            pendingPersona = PersonaOf(*model);
 
             const auto  pool = LoadPool();
             const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
@@ -158,7 +176,7 @@ namespace SW::Game::IntelWatch
                          selected.size(), seed, category,
                          T(since >= 3.0f ? "intel.greet.long" : Pick(pool.greeting, seed)), briefing,
                          L10n::Format(Pick(pool.context, seed), { { "time", time } }),
-                         T(PersonaKey(*model)), T(Pick(pool.summary, seed)));
+                         T(PersonaKey(pendingPersona)), T(Pick(pool.summary, seed)));
         }
 
         void Commit();   // defined below
@@ -176,13 +194,14 @@ namespace SW::Game::IntelWatch
         void OnIntelTopicBegin()
         {
             Prepare();
-            // Write the selector ONLY here. An earlier PrepareThrottled() used to overwrite the
+            // Write both selectors ONLY here. An earlier PrepareThrottled() used to overwrite the
             // global between the entry INFO and layer 2, so the conditioned subtitle showed the
-            // wrong category. Layer 2 plays 1-2 s later, so writing at entry time is in time.
+            // wrong category/persona. Layers 2 and 4 play later, so entry time is in time.
             lastPrepare = std::chrono::steady_clock::now();   // suppress PrepareThrottled during the chain
             const int category = pending.empty() ? 0 : static_cast<int>(Domain::TopicOf(pending.front()));
-            WriteSelection(category);
-            logger::info("IntelWatch: selection {}", category);
+            WriteGlobal("SW_IntelSelect", category);
+            WriteGlobal("SW_IntelPersona", pendingPersona);
+            logger::info("IntelWatch: selection {}, persona {}", category, pendingPersona);
             Commit();
         }
 

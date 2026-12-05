@@ -18,6 +18,12 @@
       "id": "0x8B8",
       "type": "short",
       "value": 0
+    },
+    {
+      "edid": "SW_IntelPersona",
+      "id": "0x8B9",
+      "type": "short",
+      "value": 0
     }
   ],
   "factions": [
@@ -2652,19 +2658,319 @@
         "en": "(persona)",
         "zh": "（人设口吻）"
       },
-      "firstInfoId": "0x973",
+      "firstInfoId": "0x98C",
       "priority": 50,
       "responses": [
         {
-          "key": "intel.layer.4",
-          "id": "0x973",
+          "key": "intel.persona.serana",
+          "id": "0x98C",
           "flags": [
             "invisibleContinue"
           ],
           "linkTo": "SW_IntelL5",
           "text": {
-            "en": "That is the honest version of it.",
-            "zh": "照实说，就是这样。"
+            "en": "The dead do not whisper for nothing. This is what they gave.",
+            "zh": "亡者不会平白低语。这是他们给的讯息。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.recorder",
+          "id": "0x98D",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Every order is in the ledger. I do not misplace names.",
+            "zh": "每道命令都在册上，我不会把名字弄丢。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.aniya",
+          "id": "0x98E",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "I keep the minutes. What is not in them stays unsaid.",
+            "zh": "纪要由我执笔。没写进去的，就不算说过。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.sofia",
+          "id": "0x98F",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Between you and me, the cask in the corner has been asking after me all morning.",
+            "zh": "私下说一句，角落那桶酒今早一直惦记着我。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.ashe",
+          "id": "0x990",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Read the report, not my face. That is all.",
+            "zh": "看简报就行，别看我的脸色。就这些。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.lydia",
+          "id": "0x991",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "I carried your packs once. Now I carry the watch.",
+            "zh": "从前我替您背包，如今我替您守夜。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.neisa",
+          "id": "0x992",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Third Squad is still one sword. It reports ready.",
+            "zh": "第三小队还是一把剑，报告随时可用。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.aphrodelyn",
+          "id": "0x993",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Scale and steel hold the flank. No rumour gets past it.",
+            "zh": "鳞甲与钢铁守着侧翼，谣言过不来。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.onean",
+          "id": "0x994",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "I have seen worse wounds than a bad rumour. This one is manageable.",
+            "zh": "我见过比谣言更难看的伤口，这个还治得了。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.auri",
+          "id": "0x995",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "The Green provides what it permits. I took only what was offered.",
+            "zh": "绿约允许什么，我就取什么。多的一根箭也没有。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.altair",
+          "id": "0x996",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "Jorrvaskr sends greetings. My report stays between companies.",
+            "zh": "月瓦斯卡托我问候。报告只在本军之间传。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 11
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.yuki",
+          "id": "0x997",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "I prowled the dark so you could sleep. Purrs are included, free of charge.",
+            "zh": "夜里我替您巡过一遍，好让您睡得踏实。呼噜声附赠，不另收费。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelPersona",
+              "op": "==",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "key": "intel.persona.generic",
+          "id": "0x998",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL5",
+          "text": {
+            "en": "I keep the reports honest - no flourishes.",
+            "zh": "我只照实回禀，不添油加醋。"
           },
           "conditions": [
             {

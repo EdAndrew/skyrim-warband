@@ -371,5 +371,15 @@
   "intel.sidequest.active": "One of the guilds has been asking after you lately.",
   "intel.persona.sofia": "Between you and me, the cask in the corner has been asking after me all morning.",
   "intel.persona.ashe": "Read the report, not my face. That is all.",
+  "intel.persona.serana": "The dead do not whisper for nothing. This is what they gave.",
+  "intel.persona.recorder": "Every order is in the ledger. I do not misplace names.",
+  "intel.persona.aniya": "I keep the minutes. What is not in them stays unsaid.",
+  "intel.persona.lydia": "I carried your packs once. Now I carry the watch.",
+  "intel.persona.neisa": "Third Squad is still one sword. It reports ready.",
+  "intel.persona.aphrodelyn": "Scale and steel hold the flank. No rumour gets past it.",
+  "intel.persona.onean": "I have seen worse wounds than a bad rumour. This one is manageable.",
+  "intel.persona.auri": "The Green provides what it permits. I took only what was offered.",
+  "intel.persona.altair": "Jorrvaskr sends greetings. My report stays between companies.",
+  "intel.persona.yuki": "I prowled the dark so you could sleep. Purrs are included, free of charge.",
   "intel.roster.gap": "{unit} is {missing} post(s) short: {filled} of {total} filled."
 }

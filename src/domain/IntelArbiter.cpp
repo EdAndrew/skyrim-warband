@@ -77,6 +77,28 @@ namespace SW::Domain
         return IntelTopic::None;
     }
 
+    int PersonaIndexOf(std::string_view a_identityFaction)
+    {
+        static constexpr std::pair<std::string_view, int> kPersonas[]{
+            { "SW_ID_Serana",     1  },
+            { "SW_ID_Recorder",   2  },
+            { "SW_ID_Aniya",      3  },
+            { "SW_ID_Sofia",      4  },
+            { "SW_ID_Ashe",       5  },
+            { "SW_ID_Lydia",      6  },
+            { "SW_ID_Neisa",      7  },
+            { "SW_ID_Aphrodelyn", 8  },
+            { "SW_ID_Onean",      9  },
+            { "SW_ID_Auri",       10 },
+            { "SW_ID_Altair",     11 },
+            { "SW_ID_Yuki",       12 },
+        };
+        for (const auto& [prefix, persona] : kPersonas) {
+            if (a_identityFaction.starts_with(prefix)) return persona;
+        }
+        return 0;
+    }
+
     float IntelHistory::LastDay(std::string_view a_id) const
     {
         const auto it = std::ranges::find(lastDays, std::string(a_id), &std::pair<std::string, float>::first);
