@@ -154,7 +154,6 @@ namespace SW::Game::IntelWatch
             auto selected = Domain::Select(facts, history, today, 2, seed);
             pending = selected;
             const int category = selected.empty() ? 0 : CategoryOf(selected.front());
-            WriteSelection(category);
 
             const auto  pool = LoadPool();
             const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
@@ -192,6 +191,13 @@ namespace SW::Game::IntelWatch
         void OnIntelTopicBegin()
         {
             Prepare();
+            // Write the selector ONLY here. An earlier PrepareThrottled() used to overwrite the
+            // global between the entry INFO and layer 2, so the conditioned subtitle showed the
+            // wrong category. Layer 2 plays 1-2 s later, so writing at entry time is in time.
+            lastPrepare = std::chrono::steady_clock::now();   // suppress PrepareThrottled during the chain
+            const int category = pending.empty() ? 0 : CategoryOf(pending.front());
+            WriteSelection(category);
+            logger::info("IntelWatch: selection {}", category);
             if (!lastBriefing.empty()) {
                 RE::SendHUDMessage::ShowHUDMessage(lastBriefing.c_str(), nullptr, false);
             }
