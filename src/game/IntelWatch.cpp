@@ -30,8 +30,9 @@ namespace SW::Game::IntelWatch
         RE::FormID                                  entryInfo{ 0 };
 
         // Main thread only.
-        std::vector<Domain::IntelFact>      pending;
+        std::vector<Domain::IntelFact>        pending;
         std::chrono::steady_clock::time_point lastCommit{};
+        std::chrono::steady_clock::time_point lastPrepare{};
 
         std::unordered_map<std::string, RE::FormID> ResolveIntelInfos()
         {
@@ -72,6 +73,7 @@ namespace SW::Game::IntelWatch
             for (auto* r = responses->head; r; r = r->next) {
                 r->responseText = RE::BSFixedString(a_text.c_str());
             }
+            logger::info("IntelWatch: wrote {} -> '{}'", a_key, a_text);
         }
 
         struct Pool
@@ -165,7 +167,30 @@ namespace SW::Game::IntelWatch
             WriteResponse("intel.layer.3", context);
             WriteResponse("intel.layer.4", persona);
             WriteResponse("intel.layer.5", summary);
-            logger::info("IntelWatch: briefing prepared ({} fact(s), seed {})", selected.size(), seed);
+            logger::info("IntelWatch: briefing prepared ({} fact(s), seed {}) [1] {} | [2] {} | [3] {} | [4] {} | [5] {}",
+                         selected.size(), seed, T(greeting), briefing, context, persona, summary);
+        }
+
+        void Commit();   // defined below
+
+        // MenuOpenCloseEvent is NOT dispatched in this build (confirmed 2026-12-05: neither the
+        // 0.3.1 S-33 menu probe nor IntelWatch ever saw one). TESTopicInfoEvent is reliable.
+        // Any INFO starting arms the first briefing; throttled so the linked chain does not recompute.
+        void PrepareThrottled()
+        {
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastPrepare < std::chrono::seconds(3)) return;
+            lastPrepare = now;
+            Prepare();
+        }
+
+        // Called on every click of "Any news?". Layers 2..5 play 1-5 s after the entry INFO, so
+        // rewriting their NAM1 here is in time. Prepare() sets pending, Commit() records exactly
+        // those facts -> the seed advances and anti-repeat/cooldown actually take effect.
+        void OnIntelTopicBegin()
+        {
+            Prepare();
+            Commit();
         }
 
         void Commit()
@@ -182,26 +207,19 @@ namespace SW::Game::IntelWatch
             pending.clear();
         }
 
-        class MenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
-        {
-        public:
-            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
-            {
-                if (a_event && a_event->opening && std::string_view(a_event->menuName.c_str()) == "DialogueMenu") {
-                    SKSE::GetTaskInterface()->AddTask([]() { Prepare(); });
-                }
-                return RE::BSEventNotifyControl::kContinue;
-            }
-        };
-
         class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
         {
         public:
             RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
             {
                 using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
-                if (a_event && entryInfo != 0 && a_event->type.get() == Type::kTopicBegin && a_event->topicInfoFormID == entryInfo) {
-                    SKSE::GetTaskInterface()->AddTask([]() { Commit(); });
+                if (!a_event || a_event->type.get() != Type::kTopicBegin) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (entryInfo != 0 && a_event->topicInfoFormID == entryInfo) {
+                    SKSE::GetTaskInterface()->AddTask([]() { OnIntelTopicBegin(); });
+                } else {
+                    SKSE::GetTaskInterface()->AddTask([]() { PrepareThrottled(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -210,16 +228,12 @@ namespace SW::Game::IntelWatch
 
     void Install()
     {
-        static MenuSink  menuSink;
         static TopicSink topicSink;
         intelInfos = ResolveIntelInfos();
         entryInfo = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
         if (entryInfo == 0) {
             logger::warn("IntelWatch: no intel INFO forms resolved, not installed");
             return;
-        }
-        if (auto* ui = RE::UI::GetSingleton()) {
-            ui->AddEventSink<RE::MenuOpenCloseEvent>(&menuSink);
         }
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
