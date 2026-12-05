@@ -1,9 +1,7 @@
 #include "game/IntelWatch.h"
 
-#include <array>
 #include <chrono>
 #include <format>
-#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -18,25 +16,26 @@
 #include "game/Warband.h"
 #include "l10n/Localization.h"
 
-// docs/18 3.3: never dereference game objects on the event thread. Both sinks only look at form
-// ids / menu names, then hand the work to the main thread through SKSE's task interface.
+// docs/18 3.3 / 5.1: the DLL never rewrites engine text. It only decides WHICH line plays, by
+// writing the SW_IntelSelect global that the generated ESP uses as an INFO condition; the actual
+// subtitles live in the ESP's localized STRINGS. The concrete intelligence (numbers, names) is
+// additionally shown through the 0.3.1 HUD path. This is the "dialogue pool + localized template
+// keys" design, and avoids the engine's subtitle caches entirely (no hooks, no runtime patches).
 namespace SW::Game::IntelWatch
 {
     namespace
     {
         constexpr std::string_view kInfoPrefix = "INFO:SW_Intel";
         constexpr auto             kRepeatGuard = std::chrono::seconds(2);
-        constexpr std::array<const char*, 5> kLayerKeys{
-            "intel.layer.1", "intel.layer.2", "intel.layer.3", "intel.layer.4", "intel.layer.5" };
+        constexpr auto             kPrepareGuard = std::chrono::seconds(3);
 
         // Written once in Install(), read-only afterwards.
         std::unordered_map<std::string, RE::FormID> intelInfos;
-        std::array<RE::FormID, 5>                   layerForms{};
         RE::FormID                                  entryInfo{ 0 };
 
-        std::mutex                            linesLock;   // lastLines is read from the hooked ctor too
-        std::array<std::string, 5>            lastLines;
+        // Main thread only (all work is queued through SKSE's task interface).
         std::vector<Domain::IntelFact>        pending;
+        std::string                           lastBriefing;
         std::chrono::steady_clock::time_point lastCommit{};
         std::chrono::steady_clock::time_point lastPrepare{};
 
@@ -64,98 +63,29 @@ namespace SW::Game::IntelWatch
             return out;
         }
 
-        // The generated ESP is localized (STRINGS), but the officer's line depends on live game state.
-        // Overwriting NAM1 on the main thread before the topic is selected is the only way to keep
-        // the two-part dialogue (S-36) while still using L10n for every string.
-        void WriteResponse(const std::string& a_key, const std::string& a_text)
+        // The ESP has one conditioned INFO per category (SW_IntelL2), selected by GetGlobalValue.
+        // Category numbers match the intel.cat.* responses in esp/src/plugin.json.
+        int CategoryOf(const Domain::IntelFact& a_fact)
         {
-            const auto it = intelInfos.find(a_key);
-            if (it == intelInfos.end()) return;
-            auto* info = RE::TESForm::LookupByID<RE::TESTopicInfo>(it->second);
-            if (!info) return;
-            RE::TESTopicInfo::TESResponseList list{};
-            auto* responses = info->GetResponseList(&list);
-            if (!responses) return;
-            for (auto* r = responses->head; r; r = r->next) {
-                r->responseText = RE::BSFixedString(a_text.c_str());
+            static constexpr std::pair<std::string_view, int> kMap[]{
+                { "intel.place.", 1 }, { "intel.bounty.", 2 },     { "intel.weather.", 3 },
+                { "intel.civilwar.", 4 }, { "intel.history.", 5 },  { "intel.station.", 6 },
+                { "intel.recruit.", 7 }, { "intel.mainquest.", 8 }, { "intel.sidequest.", 9 },
+            };
+            for (const auto& [prefix, category] : kMap) {
+                if (a_fact.id.starts_with(prefix)) return category;
             }
-            logger::info("IntelWatch: wrote {} -> '{}'", a_key, a_text);
+            return 0;
         }
 
-        // The engine constructs a DialogueItem immediately before a line is shown (CommonLibSSE-NG
-        // RELOCATION_ID 34413 / 35220). Patching its responses at construction is the earliest
-        // reachable point: kTopicBegin already fires after the subtitle text has been taken.
-        using CtorFn = RE::DialogueItem* (*)(RE::DialogueItem*, RE::TESQuest*, RE::TESTopic*,
-                                             RE::TESTopicInfo*, RE::TESObjectREFR*);
-        std::uintptr_t originalCtor{ 0 };
-
-        void PatchDialogueItem(RE::DialogueItem* a_item)
+        void WriteSelection(int a_category)
         {
-            if (!a_item || !a_item->info) return;
-            const auto fid = a_item->info->GetFormID();
-            for (std::size_t i = 0; i < layerForms.size(); ++i) {
-                if (layerForms[i] == 0 || layerForms[i] != fid) continue;
-                const std::scoped_lock l(linesLock);
-                for (auto* r : a_item->responses) {
-                    if (r) r->text = lastLines[i].c_str();
-                }
-                logger::info("IntelWatch: hook patched DialogueItem 0x{:08X} -> '{}'", fid, lastLines[i]);
+            auto* glob = RE::TESForm::LookupByEditorID<RE::TESGlobal>("SW_IntelSelect");
+            if (!glob) {
+                logger::warn("IntelWatch: SW_IntelSelect global missing");
                 return;
             }
-        }
-
-        RE::DialogueItem* DialogueItemCtorHook(RE::DialogueItem* a_self, RE::TESQuest* a_quest,
-                                                RE::TESTopic* a_topic, RE::TESTopicInfo* a_info,
-                                                RE::TESObjectREFR* a_speaker)
-        {
-            const auto fn = reinterpret_cast<CtorFn>(originalCtor);
-            auto*      item = fn(a_self, a_quest, a_topic, a_info, a_speaker);
-            if (item) PatchDialogueItem(item);
-            return item;
-        }
-
-        void InstallSubtitleHook()
-        {
-            REL::Relocation<std::uintptr_t> ctor{ RELOCATION_ID(34413, 35220) };
-            originalCtor = ctor.write_branch<5>(&DialogueItemCtorHook);
-            logger::info("IntelWatch: DialogueItem ctor hook installed (orig 0x{:X})", originalCtor);
-        }
-
-        // The subtitle actually shown by the game is DialogueResponse::text inside
-        // MenuTopicManager::dialogueList - a COPY made when the dialogue menu builds its topic list.
-        // Overwriting TESTopicInfo's NAM1 alone only affects lists built afterwards, so both places
-        // must be patched, on every INFO event (the linked topics rebuild the list as they play).
-        void ApplyLines()
-        {
-            const std::scoped_lock l(linesLock);
-            for (std::size_t i = 0; i < kLayerKeys.size(); ++i) {
-                WriteResponse(kLayerKeys[i], lastLines[i]);
-            }
-            auto* mgr = RE::MenuTopicManager::GetSingleton();
-            if (!mgr) return;
-            int patched = 0;
-            const auto patchList = [&](RE::BSSimpleList<RE::MenuTopicManager::Dialogue*>* a_list) {
-                if (!a_list) return;
-                for (auto* d : *a_list) {
-                    if (!d || !d->parentTopicInfo) continue;
-                    const auto fid = d->parentTopicInfo->GetFormID();
-                    for (std::size_t i = 0; i < layerForms.size(); ++i) {
-                        if (layerForms[i] == 0 || layerForms[i] != fid) continue;
-                        for (auto* r : d->responses) {
-                            if (r) {
-                                r->text = lastLines[i].c_str();
-                                ++patched;
-                            }
-                        }
-                        break;
-                    }
-                }
-            };
-            patchList(mgr->dialogueList);
-            // Linked topics keep their lists on a stack; patch them too so the next layer is ready
-            // before its subtitle is taken.
-            for (auto* n = mgr->dialogueListStack; n; n = n->next) patchList(n->item);
-            logger::info("IntelWatch: applied to dialogueList ({} response(s) patched)", patched);
+            glob->value = static_cast<float>(a_category);
         }
 
         struct Pool
@@ -223,6 +153,8 @@ namespace SW::Game::IntelWatch
             auto facts = IntelSources::Gather(*model);
             auto selected = Domain::Select(facts, history, today, 2, seed);
             pending = selected;
+            const int category = selected.empty() ? 0 : CategoryOf(selected.front());
+            WriteSelection(category);
 
             const auto  pool = LoadPool();
             const float since = history.lastBriefing >= 0.0f ? today - history.lastBriefing : 0.0f;
@@ -230,56 +162,38 @@ namespace SW::Game::IntelWatch
             const float hour = calendar ? calendar->GetHour() : 12.0f;
             const std::string time = T(hour < 6.0f || hour >= 20.0f ? "intel.time.night" : "intel.time.day");
 
-            // (1) greeting - varies with the gap since the last briefing
-            const std::string greeting = since >= 3.0f ? "intel.greet.long" : Pick(pool.greeting, seed);
-            // (2) intelligence - real facts only; an empty pool falls back to a fixed line, never a made-up state
             std::string briefing;
             for (const auto& f : selected) {
                 if (!briefing.empty()) briefing += "  ";
                 briefing += L10n::Format(f.templateKey, f.args);
             }
             if (briefing.empty()) briefing = T(Pick(pool.empty, seed));
-            // (3) situation, (4) persona, (5) summary
-            const std::string context = L10n::Format(Pick(pool.context, seed), { { "time", time } });
-            const std::string persona = T(PersonaKey(*model));
-            const std::string summary = T(Pick(pool.summary, seed));
+            lastBriefing = briefing;
 
-            {
-                const std::scoped_lock l(linesLock);
-                lastLines = { T(greeting), briefing, context, persona, summary };
-            }
-            ApplyLines();
-            logger::info("IntelWatch: briefing prepared ({} fact(s), seed {}) [1] {} | [2] {} | [3] {} | [4] {} | [5] {}",
-                         selected.size(), seed, lastLines[0], lastLines[1], lastLines[2], lastLines[3], lastLines[4]);
+            logger::info("IntelWatch: briefing prepared ({} fact(s), seed {}, category {}) [1] {} | [2] {} | [3] {} | [4] {} | [5] {}",
+                         selected.size(), seed, category,
+                         T(since >= 3.0f ? "intel.greet.long" : Pick(pool.greeting, seed)), briefing,
+                         L10n::Format(Pick(pool.context, seed), { { "time", time } }),
+                         T(PersonaKey(*model)), T(Pick(pool.summary, seed)));
         }
 
         void Commit();   // defined below
 
-        // MenuOpenCloseEvent is NOT dispatched in this build (confirmed 2026-12-05: neither the
-        // 0.3.1 S-33 menu probe nor IntelWatch ever saw one). TESTopicInfoEvent is reliable.
-        // Any INFO starting arms the first briefing; throttled so the linked chain does not recompute.
+        // Any INFO event arms the next briefing. The ESP condition is evaluated when layer 2 plays,
+        // which is well after these events, so writing the global here is in time.
         void PrepareThrottled()
         {
             const auto now = std::chrono::steady_clock::now();
-            if (now - lastPrepare < std::chrono::seconds(3)) {
-                ApplyLines();   // the list was rebuilt for a linked topic: re-apply the current lines
-                return;
-            }
+            if (now - lastPrepare < kPrepareGuard) return;
             lastPrepare = now;
             Prepare();
         }
 
-        // Called on every click of "Any news?". Layers 2..5 play 1-5 s after the entry INFO, so
-        // rewriting their NAM1 here is in time. Prepare() sets pending, Commit() records exactly
-        // those facts -> the seed advances and anti-repeat/cooldown actually take effect.
         void OnIntelTopicBegin()
         {
             Prepare();
-            // Reliable channel: the 0.3.1 Notify() path. The dialogue subtitle pipeline keeps its
-            // own copies of the response text, so the real intelligence is also shown as a HUD
-            // line the moment the topic is selected. Not a popup, does not pause the game.
-            if (!lastLines[1].empty()) {
-                RE::SendHUDMessage::ShowHUDMessage(lastLines[1].c_str(), nullptr, false);
+            if (!lastBriefing.empty()) {
+                RE::SendHUDMessage::ShowHUDMessage(lastBriefing.c_str(), nullptr, false);
             }
             Commit();
         }
@@ -304,12 +218,7 @@ namespace SW::Game::IntelWatch
             RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
             {
                 using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
-                if (!a_event) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                if (a_event->type.get() == Type::kTopicEnd) {
-                    // The next line's text is taken between kTopicEnd and kTopicBegin.
-                    SKSE::GetTaskInterface()->AddTask([]() { ApplyLines(); });
+                if (!a_event || a_event->type.get() != Type::kTopicBegin) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (entryInfo != 0 && a_event->topicInfoFormID == entryInfo) {
@@ -327,10 +236,6 @@ namespace SW::Game::IntelWatch
         static TopicSink topicSink;
         intelInfos = ResolveIntelInfos();
         entryInfo = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
-        for (std::size_t i = 0; i < kLayerKeys.size(); ++i) {
-            const auto it = intelInfos.find(kLayerKeys[i]);
-            layerForms[i] = it == intelInfos.end() ? 0 : it->second;
-        }
         if (entryInfo == 0) {
             logger::warn("IntelWatch: no intel INFO forms resolved, not installed");
             return;
@@ -338,7 +243,6 @@ namespace SW::Game::IntelWatch
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
         }
-        InstallSubtitleHook();
-        logger::info("IntelWatch: installed, {} intel INFO form(s)", intelInfos.size());
+        logger::info("IntelWatch: installed, {} intel INFO form(s), GLOB-selected subtitles", intelInfos.size());
     }
 }

@@ -12,6 +12,12 @@
       "id": "0x8B0",
       "type": "short",
       "value": 0
+    },
+    {
+      "edid": "SW_IntelSelect",
+      "id": "0x8B8",
+      "type": "short",
+      "value": 0
     }
   ],
   "factions": [
@@ -2335,29 +2341,248 @@
         "en": "(briefing)",
         "zh": "（情报简报）"
       },
-      "firstInfoId": "0x971",
+      "firstInfoId": "0x980",
       "priority": 50,
       "responses": [
         {
-          "key": "intel.layer.2",
-          "id": "0x971",
+          "key": "intel.cat.place",
+          "id": "0x980",
           "flags": [
             "invisibleContinue"
           ],
           "linkTo": "SW_IntelL3",
           "text": {
-            "en": "There is something worth reporting.",
-            "zh": "有一件值得回禀的事。"
+            "en": "Scouts marked a place nearby that nobody has visited yet.",
+            "zh": "斥候在附近标了处没人去过的地方。"
           },
           "conditions": [
             {
               "func": "GetInFaction",
               "form": "SW_Warband",
               "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 1
             }
           ]
+        },
+        {
+          "key": "intel.cat.bounty",
+          "id": "0x981",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "There's a bounty with your name on it in one of the holds. The guards are asking.",
+            "zh": "有个领地挂着您的赏金，守卫正在打听。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.weather",
+          "id": "0x982",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "Mind the weather out there before you set off.",
+            "zh": "出门前留意外头的天色。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.civilwar",
+          "id": "0x983",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "The war in the holds is still moving. I won't name names.",
+            "zh": "各领地的战事还在推进，细节我就不多嘴了。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.history",
+          "id": "0x984",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "The last order is still fresh on the roster.",
+            "zh": "名册上最近那道号令还热着呢。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.station",
+          "id": "0x985",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "One of our stations needs looking at.",
+            "zh": "有处驻地得请您过问一下。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.recruit",
+          "id": "0x986",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "Someone travelling with you is not on the roster yet.",
+            "zh": "跟着您的人里，还有没进名册的。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.mainquest",
+          "id": "0x987",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "The main business is still waiting on you. I will say no more.",
+            "zh": "主线那件事还等着您，我就不多说了。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.sidequest",
+          "id": "0x988",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "One of the guilds has been asking after you lately.",
+            "zh": "某个公会那边最近还在打听您。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "key": "intel.cat.none",
+          "id": "0x989",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "Nothing worth your time today, Captain. The watch is quiet.",
+            "zh": "今天没有值得惊动团长的消息，值勤一切如常。"
+          }
         }
-      ]
+      ],
+      "_comment": "Layer 2: one INFO per intelligence category, selected by the SW_IntelSelect GLOB written by the DLL. Unconditioned fallback last."
     },
     {
       "edid": "SW_IntelL3",
