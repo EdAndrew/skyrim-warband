@@ -3,6 +3,7 @@
 #include <array>
 #include <chrono>
 #include <format>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -33,7 +34,7 @@ namespace SW::Game::IntelWatch
         std::array<RE::FormID, 5>                   layerForms{};
         RE::FormID                                  entryInfo{ 0 };
 
-        // Main thread only.
+        std::mutex                            linesLock;   // lastLines is read from the hooked ctor too
         std::array<std::string, 5>            lastLines;
         std::vector<Domain::IntelFact>        pending;
         std::chrono::steady_clock::time_point lastCommit{};
@@ -81,34 +82,79 @@ namespace SW::Game::IntelWatch
             logger::info("IntelWatch: wrote {} -> '{}'", a_key, a_text);
         }
 
+        // The engine constructs a DialogueItem immediately before a line is shown (CommonLibSSE-NG
+        // RELOCATION_ID 34413 / 35220). Patching its responses at construction is the earliest
+        // reachable point: kTopicBegin already fires after the subtitle text has been taken.
+        using CtorFn = RE::DialogueItem* (*)(RE::DialogueItem*, RE::TESQuest*, RE::TESTopic*,
+                                             RE::TESTopicInfo*, RE::TESObjectREFR*);
+        std::uintptr_t originalCtor{ 0 };
+
+        void PatchDialogueItem(RE::DialogueItem* a_item)
+        {
+            if (!a_item || !a_item->info) return;
+            const auto fid = a_item->info->GetFormID();
+            for (std::size_t i = 0; i < layerForms.size(); ++i) {
+                if (layerForms[i] == 0 || layerForms[i] != fid) continue;
+                const std::scoped_lock l(linesLock);
+                for (auto* r : a_item->responses) {
+                    if (r) r->text = lastLines[i].c_str();
+                }
+                logger::info("IntelWatch: hook patched DialogueItem 0x{:08X} -> '{}'", fid, lastLines[i]);
+                return;
+            }
+        }
+
+        RE::DialogueItem* DialogueItemCtorHook(RE::DialogueItem* a_self, RE::TESQuest* a_quest,
+                                                RE::TESTopic* a_topic, RE::TESTopicInfo* a_info,
+                                                RE::TESObjectREFR* a_speaker)
+        {
+            const auto fn = reinterpret_cast<CtorFn>(originalCtor);
+            auto*      item = fn(a_self, a_quest, a_topic, a_info, a_speaker);
+            if (item) PatchDialogueItem(item);
+            return item;
+        }
+
+        void InstallSubtitleHook()
+        {
+            REL::Relocation<std::uintptr_t> ctor{ RELOCATION_ID(34413, 35220) };
+            originalCtor = ctor.write_branch<5>(&DialogueItemCtorHook);
+            logger::info("IntelWatch: DialogueItem ctor hook installed (orig 0x{:X})", originalCtor);
+        }
+
         // The subtitle actually shown by the game is DialogueResponse::text inside
         // MenuTopicManager::dialogueList - a COPY made when the dialogue menu builds its topic list.
         // Overwriting TESTopicInfo's NAM1 alone only affects lists built afterwards, so both places
         // must be patched, on every INFO event (the linked topics rebuild the list as they play).
         void ApplyLines()
         {
+            const std::scoped_lock l(linesLock);
             for (std::size_t i = 0; i < kLayerKeys.size(); ++i) {
                 WriteResponse(kLayerKeys[i], lastLines[i]);
             }
             auto* mgr = RE::MenuTopicManager::GetSingleton();
-            if (!mgr || !mgr->dialogueList) return;
+            if (!mgr) return;
             int patched = 0;
-            for (auto* d : *mgr->dialogueList) {
-                if (!d || !d->parentTopicInfo) continue;
-                const auto fid = d->parentTopicInfo->GetFormID();
-                for (std::size_t i = 0; i < layerForms.size(); ++i) {
-                    if (layerForms[i] == 0 || layerForms[i] != fid) continue;
-                    for (auto* r : d->responses) {
-                        if (r) {
-                            logger::info("IntelWatch: dialogue entry topic='{}' info=0x{:08X} text before='{}' after='{}'",
-                                         d->topicText.c_str(), fid, r->text.c_str(), lastLines[i].c_str());
-                            r->text = lastLines[i].c_str();
-                            ++patched;
+            const auto patchList = [&](RE::BSSimpleList<RE::MenuTopicManager::Dialogue*>* a_list) {
+                if (!a_list) return;
+                for (auto* d : *a_list) {
+                    if (!d || !d->parentTopicInfo) continue;
+                    const auto fid = d->parentTopicInfo->GetFormID();
+                    for (std::size_t i = 0; i < layerForms.size(); ++i) {
+                        if (layerForms[i] == 0 || layerForms[i] != fid) continue;
+                        for (auto* r : d->responses) {
+                            if (r) {
+                                r->text = lastLines[i].c_str();
+                                ++patched;
+                            }
                         }
+                        break;
                     }
-                    break;
                 }
-            }
+            };
+            patchList(mgr->dialogueList);
+            // Linked topics keep their lists on a stack; patch them too so the next layer is ready
+            // before its subtitle is taken.
+            for (auto* n = mgr->dialogueListStack; n; n = n->next) patchList(n->item);
             logger::info("IntelWatch: applied to dialogueList ({} response(s) patched)", patched);
         }
 
@@ -198,7 +244,10 @@ namespace SW::Game::IntelWatch
             const std::string persona = T(PersonaKey(*model));
             const std::string summary = T(Pick(pool.summary, seed));
 
-            lastLines = { T(greeting), briefing, context, persona, summary };
+            {
+                const std::scoped_lock l(linesLock);
+                lastLines = { T(greeting), briefing, context, persona, summary };
+            }
             ApplyLines();
             logger::info("IntelWatch: briefing prepared ({} fact(s), seed {}) [1] {} | [2] {} | [3] {} | [4] {} | [5] {}",
                          selected.size(), seed, lastLines[0], lastLines[1], lastLines[2], lastLines[3], lastLines[4]);
@@ -255,7 +304,12 @@ namespace SW::Game::IntelWatch
             RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
             {
                 using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
-                if (!a_event || a_event->type.get() != Type::kTopicBegin) {
+                if (!a_event) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (a_event->type.get() == Type::kTopicEnd) {
+                    // The next line's text is taken between kTopicEnd and kTopicBegin.
+                    SKSE::GetTaskInterface()->AddTask([]() { ApplyLines(); });
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (entryInfo != 0 && a_event->topicInfoFormID == entryInfo) {
@@ -284,6 +338,7 @@ namespace SW::Game::IntelWatch
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
         }
+        InstallSubtitleHook();
         logger::info("IntelWatch: installed, {} intel INFO form(s)", intelInfos.size());
     }
 }
