@@ -271,7 +271,7 @@ namespace SW::Game::IntelSources
                     const auto count = a_model.posts.OwnCountOf(unit.id);
                     if (count.total <= count.filled) continue;
                     const std::string name = unit.nameZh.empty() ? unit.name : unit.nameZh;
-                    auto f = Fact("intel.roster.gap." + unit.id, "intel.roster.gap", 0, 0);
+                    auto f = Fact("intel.roster.gap." + unit.id, "intel.roster.gap", 0, 2);
                     Arg(f, "unit", name);
                     Arg(f, "missing", std::to_string(count.total - count.filled));
                     Arg(f, "filled", std::to_string(count.filled));

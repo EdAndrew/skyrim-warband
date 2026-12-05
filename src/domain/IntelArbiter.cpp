@@ -81,11 +81,12 @@ namespace SW::Domain
                 out.push_back(*band[a_seed % band.size()]);
             }
         };
+        std::vector<const IntelFact*> urgent;
         for (const auto& f : a_facts) {
-            if (f.priority != 0 || out.size() >= a_max) {
-                continue;
-            }
-            out.push_back(f);
+            if (f.priority == 0) urgent.push_back(&f);
+        }
+        for (std::size_t k = 0; k < urgent.size() && out.size() < a_max; ++k) {
+            out.push_back(*urgent[(a_seed + k) % urgent.size()]);
         }
         takeOne(1);
         takeOne(2);
