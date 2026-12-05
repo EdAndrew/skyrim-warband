@@ -100,6 +100,8 @@ namespace SW::Game::IntelWatch
                     if (layerForms[i] == 0 || layerForms[i] != fid) continue;
                     for (auto* r : d->responses) {
                         if (r) {
+                            logger::info("IntelWatch: dialogue entry topic='{}' info=0x{:08X} text before='{}' after='{}'",
+                                         d->topicText.c_str(), fid, r->text.c_str(), lastLines[i].c_str());
                             r->text = lastLines[i].c_str();
                             ++patched;
                         }
@@ -224,6 +226,12 @@ namespace SW::Game::IntelWatch
         void OnIntelTopicBegin()
         {
             Prepare();
+            // Reliable channel: the 0.3.1 Notify() path. The dialogue subtitle pipeline keeps its
+            // own copies of the response text, so the real intelligence is also shown as a HUD
+            // line the moment the topic is selected. Not a popup, does not pause the game.
+            if (!lastLines[1].empty()) {
+                RE::SendHUDMessage::ShowHUDMessage(lastLines[1].c_str(), nullptr, false);
+            }
             Commit();
         }
 
