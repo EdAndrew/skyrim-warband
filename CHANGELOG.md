@@ -15,7 +15,7 @@ The intelligence officer: a five-layer briefing whose category is chosen from re
 ### Changed
 - P0 items (lost station markers, serious establishment gaps) are now high-weight candidates in the rotation rather than unconditional mandatory reports that repeated every briefing.
 - Removed the follow-up "Ask a follow-up" step and the duplicate HUD notice; the five-layer dialogue now ends after its closing line.
-- Removed `[Warband]` / `【战团】` prefixes from dialogue prompts.
+- Removed `[Warband]` / `【战团】` prefixes from dialogue prompts, and replaced the out-of-world "main quest" wording with an in-world prophecy line.
 - Subtitles are selected by ESP globals (`SW_IntelSelect`, `SW_IntelPersona`) instead of runtime text patching, avoiding the engine's dialogue caches entirely. Layer 2 speaks a category-level line; exact numbers and names are formatted for the log only. Dynamic value subtitles are planned for 0.3.3.
 
 ### Upgrading from 0.3.1
