@@ -2300,6 +2300,7 @@
       },
       "firstInfoId": "0x970",
       "priority": 50,
+      "_comment": "Layer 1 is a silent entry marker: the DLL writes SW_IntelSelect here, before the conditioned layer-2 INFOs are evaluated. Empty NAM1 means no subtitle is shown.",
       "responses": [
         {
           "key": "intel.layer.1",
@@ -2309,8 +2310,8 @@
           ],
           "linkTo": "SW_IntelL2",
           "text": {
-            "en": "The intelligence officer gathers herself.",
-            "zh": "情报官整理了一下手中的简报。"
+            "en": "",
+            "zh": ""
           },
           "conditions": [
             {
