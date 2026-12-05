@@ -1,5 +1,6 @@
 #include "game/IntelWatch.h"
 
+#include <array>
 #include <chrono>
 #include <format>
 #include <string>
@@ -24,12 +25,16 @@ namespace SW::Game::IntelWatch
     {
         constexpr std::string_view kInfoPrefix = "INFO:SW_Intel";
         constexpr auto             kRepeatGuard = std::chrono::seconds(2);
+        constexpr std::array<const char*, 5> kLayerKeys{
+            "intel.layer.1", "intel.layer.2", "intel.layer.3", "intel.layer.4", "intel.layer.5" };
 
         // Written once in Install(), read-only afterwards.
         std::unordered_map<std::string, RE::FormID> intelInfos;
+        std::array<RE::FormID, 5>                   layerForms{};
         RE::FormID                                  entryInfo{ 0 };
 
         // Main thread only.
+        std::array<std::string, 5>            lastLines;
         std::vector<Domain::IntelFact>        pending;
         std::chrono::steady_clock::time_point lastCommit{};
         std::chrono::steady_clock::time_point lastPrepare{};
@@ -74,6 +79,35 @@ namespace SW::Game::IntelWatch
                 r->responseText = RE::BSFixedString(a_text.c_str());
             }
             logger::info("IntelWatch: wrote {} -> '{}'", a_key, a_text);
+        }
+
+        // The subtitle actually shown by the game is DialogueResponse::text inside
+        // MenuTopicManager::dialogueList - a COPY made when the dialogue menu builds its topic list.
+        // Overwriting TESTopicInfo's NAM1 alone only affects lists built afterwards, so both places
+        // must be patched, on every INFO event (the linked topics rebuild the list as they play).
+        void ApplyLines()
+        {
+            for (std::size_t i = 0; i < kLayerKeys.size(); ++i) {
+                WriteResponse(kLayerKeys[i], lastLines[i]);
+            }
+            auto* mgr = RE::MenuTopicManager::GetSingleton();
+            if (!mgr || !mgr->dialogueList) return;
+            int patched = 0;
+            for (auto* d : *mgr->dialogueList) {
+                if (!d || !d->parentTopicInfo) continue;
+                const auto fid = d->parentTopicInfo->GetFormID();
+                for (std::size_t i = 0; i < layerForms.size(); ++i) {
+                    if (layerForms[i] == 0 || layerForms[i] != fid) continue;
+                    for (auto* r : d->responses) {
+                        if (r) {
+                            r->text = lastLines[i].c_str();
+                            ++patched;
+                        }
+                    }
+                    break;
+                }
+            }
+            logger::info("IntelWatch: applied to dialogueList ({} response(s) patched)", patched);
         }
 
         struct Pool
@@ -162,13 +196,10 @@ namespace SW::Game::IntelWatch
             const std::string persona = T(PersonaKey(*model));
             const std::string summary = T(Pick(pool.summary, seed));
 
-            WriteResponse("intel.layer.1", T(greeting));
-            WriteResponse("intel.layer.2", briefing);
-            WriteResponse("intel.layer.3", context);
-            WriteResponse("intel.layer.4", persona);
-            WriteResponse("intel.layer.5", summary);
+            lastLines = { T(greeting), briefing, context, persona, summary };
+            ApplyLines();
             logger::info("IntelWatch: briefing prepared ({} fact(s), seed {}) [1] {} | [2] {} | [3] {} | [4] {} | [5] {}",
-                         selected.size(), seed, T(greeting), briefing, context, persona, summary);
+                         selected.size(), seed, lastLines[0], lastLines[1], lastLines[2], lastLines[3], lastLines[4]);
         }
 
         void Commit();   // defined below
@@ -179,7 +210,10 @@ namespace SW::Game::IntelWatch
         void PrepareThrottled()
         {
             const auto now = std::chrono::steady_clock::now();
-            if (now - lastPrepare < std::chrono::seconds(3)) return;
+            if (now - lastPrepare < std::chrono::seconds(3)) {
+                ApplyLines();   // the list was rebuilt for a linked topic: re-apply the current lines
+                return;
+            }
             lastPrepare = now;
             Prepare();
         }
@@ -231,6 +265,10 @@ namespace SW::Game::IntelWatch
         static TopicSink topicSink;
         intelInfos = ResolveIntelInfos();
         entryInfo = intelInfos.contains("intel.layer.1") ? intelInfos.at("intel.layer.1") : 0;
+        for (std::size_t i = 0; i < kLayerKeys.size(); ++i) {
+            const auto it = intelInfos.find(kLayerKeys[i]);
+            layerForms[i] = it == intelInfos.end() ? 0 : it->second;
+        }
         if (entryInfo == 0) {
             logger::warn("IntelWatch: no intel INFO forms resolved, not installed");
             return;
