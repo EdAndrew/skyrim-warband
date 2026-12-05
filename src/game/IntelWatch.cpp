@@ -71,6 +71,7 @@ namespace SW::Game::IntelWatch
                 { "intel.place.", 1 }, { "intel.bounty.", 2 },     { "intel.weather.", 3 },
                 { "intel.civilwar.", 4 }, { "intel.history.", 5 },  { "intel.station.", 6 },
                 { "intel.recruit.", 7 }, { "intel.mainquest.", 8 }, { "intel.sidequest.", 9 },
+                { "intel.roster.", 10 },
             };
             for (const auto& [prefix, category] : kMap) {
                 if (a_fact.id.starts_with(prefix)) return category;
@@ -198,9 +199,6 @@ namespace SW::Game::IntelWatch
             const int category = pending.empty() ? 0 : CategoryOf(pending.front());
             WriteSelection(category);
             logger::info("IntelWatch: selection {}", category);
-            if (!lastBriefing.empty()) {
-                RE::SendHUDMessage::ShowHUDMessage(lastBriefing.c_str(), nullptr, false);
-            }
             Commit();
         }
 

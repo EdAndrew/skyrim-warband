@@ -259,11 +259,25 @@ namespace SW::Game::IntelSources
             [[nodiscard]] std::string_view Id() const override { return "intel.station"; }
             [[nodiscard]] bool IsAvailable(const Model& a_model) const override
             {
-                return a_model.hasState && !a_model.state.stations.empty();
+                return a_model.hasState;   // establishment gaps exist even before any station is placed
             }
 
             void Collect(const Model& a_model, std::vector<IntelFact>& a_out) const override
             {
+                // docs/18 4.2: "establishment gap" is not a tenth Provider; it belongs here with
+                // the warband's own status report. PostSystem::OwnCountOf is 0.3.1 data, so this is
+                // the cheapest real fact we have (P0, no fabricated values).
+                for (const auto& unit : a_model.roster.units) {
+                    const auto count = a_model.posts.OwnCountOf(unit.id);
+                    if (count.total <= count.filled) continue;
+                    const std::string name = unit.nameZh.empty() ? unit.name : unit.nameZh;
+                    auto f = Fact("intel.roster.gap." + unit.id, "intel.roster.gap", 0, 0);
+                    Arg(f, "unit", name);
+                    Arg(f, "missing", std::to_string(count.total - count.filled));
+                    Arg(f, "filled", std::to_string(count.filled));
+                    Arg(f, "total", std::to_string(count.total));
+                    a_out.push_back(std::move(f));
+                }
                 for (const auto& st : a_model.state.stations) {
                     if (st.markerFormId == 0 || !StationSync::Describe(st.markerFormId)) {
                         auto f = Fact("intel.station.lost." + st.id, "intel.station.markerLost", 0, 0);
@@ -389,6 +403,9 @@ namespace SW::Game::IntelSources
             provider->Collect(a_model, facts);
         }
         logger::info("IntelSources: {}/9 providers available, {} fact(s)", available, facts.size());
+        for (const auto& f : facts) {
+            logger::info("IntelSources:   P{} {} ({})", f.priority, f.id, f.templateKey);
+        }
         return facts;
     }
 

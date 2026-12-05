@@ -370,5 +370,6 @@
   "intel.mainquest.active": "主线那件事还等着您，我就不多说了。",
   "intel.sidequest.active": "某个公会那边最近还在打听您。",
   "intel.persona.sofia": "私下说一句，角落那桶酒今早一直惦记着我。",
-  "intel.persona.ashe": "看简报就行，别看我的脸色。就这些。"
+  "intel.persona.ashe": "看简报就行，别看我的脸色。就这些。",
+  "intel.roster.gap": "{unit}还缺{missing}个岗位：编制{total}人，实有{filled}人。"
 }

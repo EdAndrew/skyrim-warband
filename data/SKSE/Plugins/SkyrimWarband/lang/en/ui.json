@@ -370,5 +370,6 @@
   "intel.mainquest.active": "The main business is still waiting on you. I will say no more.",
   "intel.sidequest.active": "One of the guilds has been asking after you lately.",
   "intel.persona.sofia": "Between you and me, the cask in the corner has been asking after me all morning.",
-  "intel.persona.ashe": "Read the report, not my face. That is all."
+  "intel.persona.ashe": "Read the report, not my face. That is all.",
+  "intel.roster.gap": "{unit} is {missing} post(s) short: {filled} of {total} filled."
 }

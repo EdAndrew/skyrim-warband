@@ -113,6 +113,15 @@ TEST_CASE("Select: malformed facts are dropped, same seed is deterministic", "[i
     const auto again = Ids(Select(pool, {}, 1.0f, 2, 42));
     CHECK(first == again);           // same seed -> same choice
     CHECK(first.size() == 1);        // one P2 band slot (docs/18 5.2)
+
+    // Nearby seeds must actually rotate the band: folding the seed into a sort hash used to keep
+    // the same winner for seeds 321..324, repeating one topic for twenty briefings.
+    std::vector<std::string> seen;
+    for (std::uint32_t seed = 320; seed < 324; ++seed) {
+        seen.push_back(Select(pool, {}, 1.0f, 2, seed).front().id);
+    }
+    std::ranges::sort(seen);
+    CHECK(std::ranges::unique(seen).begin() == seen.end());
 }
 
 TEST_CASE("Record: writes cooldown day and anti-repeat memory", "[intel]")

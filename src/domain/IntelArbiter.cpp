@@ -8,18 +8,6 @@ namespace SW::Domain
 {
     namespace
     {
-        // FNV-1a: a stable, dependency-free ordering key. Combined with the seed it rotates the
-        // candidates inside one priority band without a global random state.
-        std::uint32_t Hash(std::string_view a_text, std::uint32_t a_seed)
-        {
-            std::uint32_t h = 2166136261u ^ a_seed;
-            for (const unsigned char ch : a_text) {
-                h ^= ch;
-                h *= 16777619u;
-            }
-            return h;
-        }
-
         bool InRecent(const IntelHistory& a_history, std::string_view a_id)
         {
             return std::ranges::find(a_history.recent, std::string(a_id)) != a_history.recent.end();
@@ -72,12 +60,11 @@ namespace SW::Domain
             return f.priority > 0 && InRecent(a_history, f.id);
         });
 
-        // 2. Stable order: priority ascending, then a seed-rotated stable key inside the band.
-        std::ranges::stable_sort(a_facts, [&](const IntelFact& a, const IntelFact& b) {
-            if (a.priority != b.priority) {
-                return a.priority < b.priority;
-            }
-            return Hash(a.id, a_seed) < Hash(b.id, a_seed);
+        // 2. Stable order by priority then id; the seed rotates the START of each band instead of
+        //    being folded into the sort key. Folding it into a hash kept nearby seeds (321..324)
+        //    producing the same winner, which made the officer repeat one topic for 20 briefings.
+        std::ranges::stable_sort(a_facts, [](const IntelFact& a, const IntelFact& b) {
+            return a.priority != b.priority ? a.priority < b.priority : a.id < b.id;
         });
 
         // 3. Per-band quotas (docs/18 5.2): P0 all, P1 at most one, P2 one, P3 filler only.
@@ -86,11 +73,12 @@ namespace SW::Domain
             if (out.size() >= a_max) {
                 return;
             }
+            std::vector<const IntelFact*> band;
             for (const auto& f : a_facts) {
-                if (f.priority == a_band) {
-                    out.push_back(f);
-                    return;
-                }
+                if (f.priority == a_band) band.push_back(&f);
+            }
+            if (!band.empty()) {
+                out.push_back(*band[a_seed % band.size()]);
             }
         };
         for (const auto& f : a_facts) {

@@ -2570,6 +2570,31 @@
           ]
         },
         {
+          "key": "intel.cat.roster",
+          "id": "0x98A",
+          "flags": [
+            "invisibleContinue"
+          ],
+          "linkTo": "SW_IntelL3",
+          "text": {
+            "en": "The roster still has posts nobody is holding.",
+            "zh": "名册上还有空着的位子，编制没补齐。"
+          },
+          "conditions": [
+            {
+              "func": "GetInFaction",
+              "form": "SW_Warband",
+              "value": 1
+            },
+            {
+              "func": "GetGlobalValue",
+              "form": "SW_IntelSelect",
+              "op": "==",
+              "value": 10
+            }
+          ]
+        },
+        {
           "key": "intel.cat.none",
           "id": "0x989",
           "flags": [
