@@ -331,7 +331,7 @@ namespace SW::UI
 
             ImGuiMCP::Spacing();
             ImGuiMCP::SeparatorText("S-31 / S-32 / S-34 / S-35 / S-36 probes (dev only)");
-            ImGuiMCP::TextWrapped("%s", "DUMP snapshots quest stages / map markers; MARK anchors the timeline in SkyrimWarband.log. All probe lines carry a [dev] prefix and only exist while devTools=true. Clear before each scenario.");
+            ImGuiMCP::TextWrapped("%s", "DUMP snapshots quest stages / map markers; DUMP sheet reads the member selected on the Roster page (S-37..S-41); MARK anchors the timeline in SkyrimWarband.log. All probe lines carry a [dev] prefix and only exist while devTools=true. Clear before each scenario.");
             if (ImGuiMCP::Button("Clear probe log")) {
                 Spikes::ClearDialogueProbes();
             }
@@ -342,6 +342,22 @@ namespace SW::UI
             ImGuiMCP::SameLine();
             if (ImGuiMCP::Button("DUMP markers")) {
                 Spikes::DumpMarkers();
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("DUMP sheet")) {
+                Spikes::DumpSheet(Pages::SelectedMemberId());
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-40 near")) {
+                Spikes::MarkDialogueProbe("S-40 near");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-40 far")) {
+                Spikes::MarkDialogueProbe("S-40 far");
+            }
+            ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("MARK S-40 teleported")) {
+                Spikes::MarkDialogueProbe("S-40 teleported");
             }
 
             if (ImGuiMCP::Button("MARK S-34 baseline")) {

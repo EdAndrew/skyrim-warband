@@ -19,6 +19,8 @@
 #include "domain/FormRef.h"
 #include "game/FormLookup.h"
 #include "game/GameForms.h"
+#include "game/MemberSheetReader.h"
+#include "game/Warband.h"
 
 namespace SW::Spikes
 {
@@ -430,5 +432,23 @@ namespace SW::Spikes
         }
         ProbeLog(std::format("S-35: summary formArrayRefs={} runtimeRefs={} markers={} visible={} canTravel={} printed={}",
             formArrayRefs, runtimeRefs, markers, visible, canTravel, chosen.size()));
+    }
+
+    void DumpSheet(std::string a_member)
+    {
+        if (a_member.empty()) {
+            ProbeLog("S-37: select a member in the roster first, then press DUMP sheet");
+            return;
+        }
+        // RE:: objects are read on the main thread only; the page button runs on the render thread.
+        SKSE::GetTaskInterface()->AddTask([id = std::move(a_member)]() {
+            float today = 0.0f;
+            if (auto* calendar = RE::Calendar::GetSingleton()) today = calendar->GetDaysPassed();
+            ProbeLog(std::format("S-37: ---- DUMP sheet member={} day={:.2f} ----", id, today));
+            const auto target = Game::Warband::Get().SheetTarget(id);
+            for (auto& line : Game::MemberSheetReader::Diagnose(id, target, today)) {
+                ProbeLog(std::move(line));
+            }
+        });
     }
 }

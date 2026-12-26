@@ -1,0 +1,126 @@
+#pragma once
+
+// 0.3.3 member sheet: personal data the roster page does not show yet (level, attributes, skills,
+// perks, spells). Pure data and presentation helpers on purpose - the unit-test target only links
+// src/domain + src/data, so everything that reads game objects lives in game/MemberSheetReader.
+// Name, post, rank and status are NOT part of the sheet: the roster profile already shows them.
+
+#include <array>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace SW::Domain
+{
+    // Where the numbers came from. Never invented: when nothing could be read the sheet is Unavailable.
+    enum class SheetSource
+    {
+        Unavailable,   // nothing readable
+        BaseOnly,      // only the NPC record (no actor): skills / level base values, no live modifiers
+        Cached,        // last successful live observation, older than this refresh
+        Live,          // read from a live actor in this refresh
+    };
+
+    // One attribute / skill value. known=false renders as "-"; it must never default to 0.
+    struct StatValue
+    {
+        float current{ 0.0f };     // includes temporary modifiers
+        float permanent{ 0.0f };   // permanent value (training, enchantments, perks)
+        float base{ 0.0f };        // record value
+        bool  known{ false };
+    };
+
+    constexpr int kSkillCount = 18;
+
+    // Stable skill index = TESNPC::Skills order (not the ActorValue number).
+    enum class SkillGroup { Combat, Stealth, Magic };
+
+    [[nodiscard]] SkillGroup      SkillGroupOf(int a_skill);                 // 0..5 combat, 6..11 stealth, 12..17 magic
+    [[nodiscard]] std::string_view SkillKey(int a_skill);                    // "oneHanded", "restoration", ...
+
+    struct SkillEntry
+    {
+        int         skill{ 0 };        // 0..17
+        std::string name;              // game-localized name
+        StatValue   value;
+    };
+
+    struct PerkEntry
+    {
+        std::string name;
+        std::string description;
+        std::string tree;              // game-localized skill name, empty = not in a skill tree
+        int         treeSkill{ -1 };   // 0..17, -1 = other
+        int         requiredLevel{ 0 };
+        int         rank{ 1 };
+        int         numRanks{ 1 };
+    };
+
+    enum class SpellKind { Spell, Power, LesserPower, Ability, Shout, Other };
+
+    struct SpellEntry
+    {
+        std::string name;
+        SpellKind   kind{ SpellKind::Spell };
+        std::string school;            // game-localized skill name, empty = none
+        int         schoolSkill{ -1 }; // 0..17, -1 = none
+        float       cost{ -1.0f };     // magicka, <0 = unknown
+        std::string origin;            // "record" / "added" / "race" - developer text only
+    };
+
+    enum class SheetPath { None, Record, Scan };   // how perks / spells were gathered, drives the UI hint
+
+    struct MemberSheet
+    {
+        std::string memberId;
+        SheetSource source{ SheetSource::Unavailable };
+        float       capturedDay{ -1.0f };   // game days passed at capture, for the "N days ago" text
+        bool        dead{ false };
+        bool        player{ false };        // the Commander: the sheet is not provided in 0.3.3
+
+        int         level{ 0 };             // 0 = unknown
+        bool        levelScaled{ false };   // follows the player's level
+        std::string race;
+        std::string sex;                    // "male" / "female" / empty
+
+        StatValue   health, magicka, stamina, carryWeight, armor;
+        std::vector<std::pair<std::string, StatValue>> resistances;   // localized name, value
+
+        std::vector<SkillEntry> skills;     // up to 18, in stable index order
+        std::vector<PerkEntry>  perks;
+        std::vector<SpellEntry> spells;
+        std::vector<SpellEntry> shouts;
+        int                     unexpandedLeveledLists{ 0 };
+
+        SheetPath perkPath{ SheetPath::None };
+        SheetPath spellPath{ SheetPath::None };
+    };
+
+    // ---- presentation helpers (pure) ---------------------------------------------------------
+    [[nodiscard]] float       Delta(const StatValue& a_value);                  // current - permanent, 0 when unknown
+    [[nodiscard]] std::string FormatStat(const StatValue& a_value);            // "45", "62 (+10)", "-" when unknown
+    [[nodiscard]] std::string FormatPair(const StatValue& a_value);            // "412 / 412" (current / permanent), "-" when unknown
+    [[nodiscard]] int         AgeDays(float a_today, float a_captured);        // whole days, never negative, 0 when unknown
+
+    struct PerkGroup
+    {
+        std::string            tree;       // empty = other
+        int                    treeSkill{ -1 };
+        std::vector<PerkEntry> perks;
+    };
+
+    struct SpellGroup
+    {
+        SpellKind              kind{ SpellKind::Spell };
+        std::string            school;     // empty = none
+        int                    schoolSkill{ -1 };
+        std::vector<SpellEntry> spells;
+    };
+
+    // Skill tree order (index), "other" last; inside a group by required level then name.
+    [[nodiscard]] std::vector<PerkGroup>  GroupPerks(std::vector<PerkEntry> a_perks);
+    // Kind order (spell, power, lesser power, ability, other), then school order; inside by name.
+    [[nodiscard]] std::vector<SpellGroup> GroupSpells(std::vector<SpellEntry> a_spells);
+    // Skills filtered to one group, in stable index order.
+    [[nodiscard]] std::vector<const SkillEntry*> SkillsOf(const MemberSheet& a_sheet, SkillGroup a_group);
+}

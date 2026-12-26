@@ -1,10 +1,14 @@
 #include "ui/Pages.h"
 
+#include <array>
+#include <format>
+
 #include "core/Settings.h"
 #include "domain/Commands.h"
 #include "domain/MemberId.h"
 #include "domain/Names.h"
 #include "domain/RankSystem.h"
+#include "domain/MemberSheet.h"
 #include "domain/Stations.h"
 #include "game/Candidates.h"
 #include "game/Items.h"
@@ -828,6 +832,186 @@ namespace SW::UI::Pages
             RenderConfirm(a_model);
         }
 
+        // ------------------------------------------------------------ member sheet (0.3.3)
+        // Only what the profile above does not show: level, attributes, skills, perks, spells.
+        // Collapsed by default; while collapsed nothing is requested and nothing is read.
+        const ImGuiMCP::ImVec4 kBoost{ 0.45f, 0.9f, 0.45f, 1.0f };
+
+        std::string Num(float a_value) { return std::format("{:.0f}", a_value); }
+
+        void StatCell(const char* a_label, const Domain::StatValue& a_value, bool a_pair)
+        {
+            ImGuiMCP::Text("%s", a_label);
+            ImGuiMCP::SameLine(150.0f);
+            const auto text = a_pair ? Domain::FormatPair(a_value) : Domain::FormatStat(a_value);
+            const float delta = Domain::Delta(a_value);
+            if (!a_pair && delta > 0.5f) {
+                ImGuiMCP::TextColored(kBoost, "%s", text.c_str());
+            } else if (!a_pair && delta < -0.5f) {
+                ImGuiMCP::TextColored(kError, "%s", text.c_str());
+            } else {
+                ImGuiMCP::Text("%s", text.c_str());
+            }
+        }
+
+        const char* KindLabel(Domain::SpellKind a_kind)
+        {
+            switch (a_kind) {
+                case Domain::SpellKind::Spell: return L10n::T("sheet.kind.spell");
+                case Domain::SpellKind::Power: return L10n::T("sheet.kind.power");
+                case Domain::SpellKind::LesserPower: return L10n::T("sheet.kind.lesserPower");
+                case Domain::SpellKind::Ability: return L10n::T("sheet.kind.ability");
+                case Domain::SpellKind::Shout: return L10n::T("sheet.kind.shout");
+                default: return L10n::T("sheet.kind.other");
+            }
+        }
+
+        void RenderSheetBody(const Domain::MemberSheet& a_sheet, const G::RuntimeSnapshot* a_runtime)
+        {
+            // source badge: never hides how old or how thin the data is
+            switch (a_sheet.source) {
+                case Domain::SheetSource::Live:
+                    ImGuiMCP::TextColored(kBoost, "%s", L10n::T("sheet.source.live"));
+                    break;
+                case Domain::SheetSource::Cached: {
+                    const int days = Domain::AgeDays(a_runtime ? a_runtime->today.days : 0.0f, a_sheet.capturedDay);
+                    ImGuiMCP::TextColored(kWarn, "%s", L10n::Format("sheet.source.cached", { { "days", std::to_string(days) } }).c_str());
+                    break;
+                }
+                case Domain::SheetSource::BaseOnly:
+                    ImGuiMCP::TextColored(kWarn, "%s", L10n::T("sheet.source.baseOnly"));
+                    break;
+                case Domain::SheetSource::Unavailable:
+                    ImGuiMCP::TextDisabled("%s", L10n::T("sheet.source.unavailable"));
+                    return;
+            }
+            if (a_sheet.dead) {
+                ImGuiMCP::SameLine();
+                ImGuiMCP::TextColored(kError, "%s", L10n::T("sheet.dead"));
+            }
+
+            // personal: level, race, sex (name, post, rank and status are in the profile above)
+            ImGuiMCP::SeparatorText(L10n::T("sheet.section.personal"));
+            std::string personal = a_sheet.level > 0 ? L10n::Format("sheet.level", { { "level", std::to_string(a_sheet.level) } }) : std::string("-");
+            if (a_sheet.levelScaled) personal += "  " + std::string(L10n::T("sheet.levelScaled"));
+            if (!a_sheet.race.empty()) personal += "  ·  " + a_sheet.race;
+            if (a_sheet.sex == "female") personal += std::string("  ·  ") + L10n::T("sheet.sex.female");
+            else if (a_sheet.sex == "male") personal += std::string("  ·  ") + L10n::T("sheet.sex.male");
+            ImGuiMCP::Text("%s", personal.c_str());
+
+            if (a_sheet.source == Domain::SheetSource::Live) {
+                ImGuiMCP::SeparatorText(L10n::T("sheet.section.attributes"));
+                StatCell(L10n::T("sheet.attr.health"), a_sheet.health, true);
+                StatCell(L10n::T("sheet.attr.magicka"), a_sheet.magicka, true);
+                StatCell(L10n::T("sheet.attr.stamina"), a_sheet.stamina, true);
+                StatCell(L10n::T("sheet.attr.carry"), a_sheet.carryWeight, false);
+                StatCell(L10n::T("sheet.attr.armor"), a_sheet.armor, false);
+                for (const auto& [name, value] : a_sheet.resistances) {
+                    StatCell((name.empty() ? "?" : name.c_str()), value, false);
+                }
+            }
+
+            ImGuiMCP::SeparatorText(L10n::T("sheet.section.skills"));
+            const ImGuiMCP::ImGuiTableFlags flags = ImGuiMCP::ImGuiTableFlags_Borders | ImGuiMCP::ImGuiTableFlags_RowBg;
+            if (ImGuiMCP::BeginTable("##sheetSkills", 3, flags)) {
+                ImGuiMCP::TableSetupColumn(L10n::T("sheet.group.combat"));
+                ImGuiMCP::TableSetupColumn(L10n::T("sheet.group.stealth"));
+                ImGuiMCP::TableSetupColumn(L10n::T("sheet.group.magic"));
+                ImGuiMCP::TableHeadersRow();
+                const std::array groups{ Domain::SkillGroup::Combat, Domain::SkillGroup::Stealth, Domain::SkillGroup::Magic };
+                std::array<std::vector<const Domain::SkillEntry*>, 3> columns;
+                for (std::size_t i = 0; i < groups.size(); ++i) columns[i] = Domain::SkillsOf(a_sheet, groups[i]);
+                for (std::size_t row = 0; row < 6; ++row) {
+                    ImGuiMCP::TableNextRow();
+                    for (std::size_t col = 0; col < 3; ++col) {
+                        ImGuiMCP::TableNextColumn();
+                        if (row >= columns[col].size()) continue;
+                        const auto& skill = *columns[col][row];
+                        const auto  value = Domain::FormatStat(skill.value);
+                        const float delta = Domain::Delta(skill.value);
+                        const auto  text  = std::format("{}  {}", skill.name.empty() ? "?" : skill.name, value);
+                        if (delta > 0.5f) ImGuiMCP::TextColored(kBoost, "%s", text.c_str());
+                        else if (delta < -0.5f) ImGuiMCP::TextColored(kError, "%s", text.c_str());
+                        else ImGuiMCP::Text("%s", text.c_str());
+                    }
+                }
+                ImGuiMCP::EndTable();
+            }
+
+            // perks
+            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.perks", { { "n", std::to_string(a_sheet.perks.size()) } }).c_str());
+            if (a_sheet.perkPath == Domain::SheetPath::Record) {
+                ImGuiMCP::TextColored(kMuted, "%s", L10n::T("sheet.perk.recordOnly"));
+            }
+            if (a_sheet.perks.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.perk.none"));
+            }
+            for (const auto& group : Domain::GroupPerks(a_sheet.perks)) {
+                ImGuiMCP::TextColored(kMuted, "%s (%d)", group.tree.empty() ? L10n::T("sheet.perk.other") : group.tree.c_str(), static_cast<int>(group.perks.size()));
+                for (const auto& perk : group.perks) {
+                    std::string line = perk.name.empty() ? "?" : perk.name;
+                    if (perk.numRanks > 1) line += std::format("  {}/{}", perk.rank, perk.numRanks);
+                    ImGuiMCP::BulletText("%s", line.c_str());
+                    if (perk.requiredLevel > 0) {
+                        ImGuiMCP::SameLine();
+                        ImGuiMCP::TextDisabled("%s", L10n::Format("sheet.perk.req", { { "level", std::to_string(perk.requiredLevel) } }).c_str());
+                    }
+                }
+            }
+
+            // spells, powers, abilities
+            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.spells", { { "n", std::to_string(a_sheet.spells.size()) } }).c_str());
+            if (a_sheet.spells.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.spell.none"));
+            }
+            for (const auto& group : Domain::GroupSpells(a_sheet.spells)) {
+                std::string heading = KindLabel(group.kind);
+                if (!group.school.empty()) heading += "  ·  " + group.school;
+                ImGuiMCP::TextColored(kMuted, "%s (%d)", heading.c_str(), static_cast<int>(group.spells.size()));
+                for (const auto& spell : group.spells) {
+                    ImGuiMCP::BulletText("%s", spell.name.c_str());
+                    if (spell.cost >= 0.0f) {
+                        ImGuiMCP::SameLine();
+                        ImGuiMCP::TextDisabled("%s", L10n::Format("sheet.spell.cost", { { "cost", Num(spell.cost) } }).c_str());
+                    }
+                }
+            }
+            if (a_sheet.unexpandedLeveledLists > 0) {
+                ImGuiMCP::TextDisabled("%s", L10n::Format("sheet.spell.leveled", { { "n", std::to_string(a_sheet.unexpandedLeveledLists) } }).c_str());
+            }
+            if (!a_sheet.shouts.empty()) {
+                ImGuiMCP::SeparatorText(L10n::Format("sheet.section.shouts", { { "n", std::to_string(a_sheet.shouts.size()) } }).c_str());
+                for (const auto& shout : a_sheet.shouts) {
+                    ImGuiMCP::BulletText("%s", shout.name.c_str());
+                }
+            }
+        }
+
+        void RenderSheet(const G::Model& a_model, const G::RuntimeSnapshot* a_runtime)
+        {
+            ImGuiMCP::Spacing();
+            if (!ImGuiMCP::CollapsingHeader(L10n::Label("sheet.header", "sheet").c_str())) {
+                return;   // collapsed by default: no request, no read, no cost
+            }
+            const auto* member = a_model.roster.FindMember(selectedMember);
+            if (!member) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.hint.select"));
+                return;
+            }
+            auto& warband = G::Warband::Get();
+            warband.RequestSheet(member->id);
+            const auto sheet = warband.GetSheet(member->id);
+            if (!sheet) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.loading"));
+                return;
+            }
+            if (sheet->player) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.player"));
+                return;
+            }
+            RenderSheetBody(*sheet, a_runtime);
+        }
+
         // ------------------------------------------------------------ organisation tree
         void RenderHolder(const G::Model& a_model, const Post& a_post, const Assignment* a_holder)
         {
@@ -1142,6 +1326,12 @@ namespace SW::UI::Pages
         }
         ImGuiMCP::Spacing();
         RenderProfile(*model, runtime.get());
+        RenderSheet(*model, runtime.get());   // 0.3.3: last on the page, collapsed by default
+    }
+
+    const std::string& SelectedMemberId()
+    {
+        return selectedMember;
     }
 
     void __stdcall Orders()

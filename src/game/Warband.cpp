@@ -383,6 +383,7 @@ namespace SW::Game
 
     void Warband::OnRevert()
     {
+        ClearSheets();
         _state = {};
         _stateLoaded = false;
         _needsInit = true;
@@ -725,6 +726,87 @@ namespace SW::Game
             Refresh();
             _refreshQueued = false;
         });
+    }
+
+    // ------------------------------------------------------------------------ member sheet (0.3.3)
+    void Warband::RequestSheet(const std::string& a_member)
+    {
+        if (a_member.empty()) {
+            return;
+        }
+        const auto now = NowMs();
+        {
+            const std::scoped_lock lock(_sheetLock);
+            const auto             it = _sheetLastMs.find(a_member);
+            if (it != _sheetLastMs.end() && now - it->second < 1000) {
+                return;   // one read per member per second, whatever the frame rate
+            }
+            _sheetLastMs[a_member] = now;
+        }
+        SKSE::GetTaskInterface()->AddTask([this, id = a_member]() { BuildSheet(id); });
+    }
+
+    std::shared_ptr<const Domain::MemberSheet> Warband::GetSheet(const std::string& a_member) const
+    {
+        const auto map = std::atomic_load(&_sheets);
+        const auto it  = map->find(a_member);
+        return it == map->end() ? nullptr : it->second;
+    }
+
+    MemberSheetReader::Target Warband::SheetTarget(const std::string& a_member)
+    {
+        MemberSheetReader::Target target;
+        const auto                model = GetModel();
+        const auto*               member = model ? model->roster.FindMember(a_member) : nullptr;
+        if (!member) {
+            return target;
+        }
+        target.npcs = NpcsOf(*member);
+        if (!target.npcs.empty()) {
+            target.actor = StationSync::ActorOf(target.npcs);
+        }
+        return target;
+    }
+
+    void Warband::ClearSheets()
+    {
+        std::atomic_store(&_sheets, std::make_shared<const SheetMap>());
+        const std::scoped_lock lock(_sheetLock);
+        _sheetLastMs.clear();
+    }
+
+    void Warband::BuildSheet(const std::string& a_member)
+    {
+        const auto model = GetModel();
+        const auto* member = model ? model->roster.FindMember(a_member) : nullptr;
+        if (!member) {
+            return;
+        }
+        float today = 0.0f;
+        if (auto* calendar = RE::Calendar::GetSingleton()) {
+            today = calendar->GetDaysPassed();
+        }
+
+        Domain::MemberSheet sheet;
+        if (member->isPlayer) {
+            sheet.memberId = a_member;   // the Commander: not provided in 0.3.3 (docs/20 D7)
+            sheet.player   = true;
+        } else {
+            sheet = MemberSheetReader::Collect(a_member, SheetTarget(a_member), today);
+        }
+
+        auto next = std::make_shared<SheetMap>(*std::atomic_load(&_sheets));
+        // A failed or record-only read must not wipe a good live observation: keep it as "last observed".
+        if (const auto it = next->find(a_member); it != next->end() && !sheet.player &&
+            sheet.source != Domain::SheetSource::Live && it->second->source != Domain::SheetSource::Unavailable &&
+            it->second->source != Domain::SheetSource::BaseOnly) {
+            auto kept   = std::make_shared<Domain::MemberSheet>(*it->second);
+            kept->source = Domain::SheetSource::Cached;
+            (*next)[a_member] = std::move(kept);
+        } else {
+            (*next)[a_member] = std::make_shared<const Domain::MemberSheet>(std::move(sheet));
+        }
+        std::atomic_store(&_sheets, std::shared_ptr<const SheetMap>(std::move(next)));
     }
 
     void Warband::Refresh()

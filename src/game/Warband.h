@@ -1,16 +1,19 @@
 #pragma once
 
 #include <atomic>
+#include <mutex>
 #include <thread>
 #include <unordered_set>
 
 #include "domain/Commands.h"
+#include "domain/MemberSheet.h"
 #include "domain/Plan.h"
 #include "domain/PostSystem.h"
 #include "domain/RankSystem.h"
 #include "domain/State.h"
 #include "domain/Types.h"
 #include "domain/Validation.h"
+#include "game/MemberSheetReader.h"
 
 // Runtime owner of the warband data. The roster is loaded once at plugin load;
 // the runtime snapshot is rebuilt on the main thread and read by the UI thread.
@@ -105,6 +108,13 @@ namespace SW::Game
         void GoToStation(std::string a_station);       // teleports the Commander to the station marker
 
         void RequestRefresh();          // UI thread: queue a throttled runtime refresh
+
+        // 0.3.3 member sheet. RequestSheet is cheap and may be called every frame while the sheet is open:
+        // it queues one main-thread read per member per second. GetSheet returns the latest immutable snapshot.
+        void RequestSheet(const std::string& a_member);   // UI thread
+        [[nodiscard]] std::shared_ptr<const Domain::MemberSheet> GetSheet(const std::string& a_member) const;   // UI thread
+        [[nodiscard]] MemberSheetReader::Target SheetTarget(const std::string& a_member);   // main thread only: her forms + actor
+        void ClearSheets();             // main thread: forget cached sheets (new game / load)
         void SetHelloChance(int a_percent);   // UI thread: write GLOB SW_HelloChance on the main thread
         void ApplyHelloChance();        // main thread: Settings::helloChance -> SW_HelloChance (globals reset on load)
 
@@ -143,5 +153,12 @@ namespace SW::Game
         std::vector<HealthItem>                                   _staticHealth;
         std::atomic<bool>                                         _refreshQueued{ false };
         std::atomic<long long>                                    _lastRefreshMs{ 0 };
+
+        // 0.3.3 sheet snapshots: copy-on-write map published as an immutable shared_ptr, like _runtime.
+        using SheetMap = std::unordered_map<std::string, std::shared_ptr<const Domain::MemberSheet>>;
+        void BuildSheet(const std::string& a_member);   // main thread
+        std::shared_ptr<const SheetMap>                           _sheets{ std::make_shared<SheetMap>() };
+        mutable std::mutex                                        _sheetLock;       // guards _sheetLastMs only
+        std::unordered_map<std::string, long long>                _sheetLastMs;
     };
 }
