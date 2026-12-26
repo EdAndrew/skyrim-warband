@@ -421,5 +421,21 @@
   "sheet.kind.lesserPower": "小型力量",
   "sheet.kind.ability": "能力",
   "sheet.kind.shout": "吼声",
-  "sheet.kind.other": "其他"
+  "sheet.kind.other": "其他",
+  "sheet.res.fire": "火焰抗性",
+  "sheet.res.frost": "寒霜抗性",
+  "sheet.res.shock": "闪电抗性",
+  "sheet.res.magic": "魔法抗性",
+  "sheet.res.poison": "毒素抗性",
+  "sheet.res.disease": "疾病抗性",
+  "sheet.perk.from": "来自 {plugin}",
+  "sheet.spell.showPerkGranted": "显示 Perk 附带的能力（{n}）",
+  "sheet.tip.stat": "基础 {base} · 永久 {perm} · 当前 {cur}",
+  "sheet.tip.noDescription": "（模组没有提供说明文字。）",
+  "sheet.tip.tree": "技能树：{tree}",
+  "sheet.tip.level": "需要等级 {level}",
+  "sheet.tip.rank": "第 {rank} 阶，共 {max} 阶",
+  "sheet.tip.source": "来源：{plugin}",
+  "sheet.tip.sourceUnknown": "来源：未知",
+  "sheet.tip.perkGranted": "由同名 Perk 附带。"
 }

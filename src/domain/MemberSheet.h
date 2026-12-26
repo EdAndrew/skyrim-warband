@@ -48,7 +48,8 @@ namespace SW::Domain
     struct PerkEntry
     {
         std::string name;
-        std::string description;
+        std::string description;       // game text as the perk menu shows it, may be empty (many mod perks have none)
+        std::string source;            // plugin that defines the perk, e.g. "Skyrim.esm"; empty = unknown
         std::string tree;              // game-localized skill name, empty = not in a skill tree
         int         treeSkill{ -1 };   // 0..17, -1 = other
         int         requiredLevel{ 0 };
@@ -61,6 +62,9 @@ namespace SW::Domain
     struct SpellEntry
     {
         std::string name;
+        std::string description;       // game text, may be empty
+        std::string source;            // defining plugin, empty = unknown
+        bool        perkGranted{ false };   // an ability that a listed perk with the same name brings along
         SpellKind   kind{ SpellKind::Spell };
         std::string school;            // game-localized skill name, empty = none
         int         schoolSkill{ -1 }; // 0..17, -1 = none
@@ -84,7 +88,7 @@ namespace SW::Domain
         std::string sex;                    // "male" / "female" / empty
 
         StatValue   health, magicka, stamina, carryWeight, armor;
-        std::vector<std::pair<std::string, StatValue>> resistances;   // localized name, value
+        std::vector<std::pair<std::string, StatValue>> resistances;   // key ("fire", "frost", "shock", "magic", "poison", "disease"), value
 
         std::vector<SkillEntry> skills;     // up to 18, in stable index order
         std::vector<PerkEntry>  perks;
@@ -104,8 +108,9 @@ namespace SW::Domain
 
     struct PerkGroup
     {
-        std::string            tree;       // empty = other
+        std::string            tree;       // skill name; empty = not in a skill tree
         int                    treeSkill{ -1 };
+        std::string            source;     // plugin name, set only for groups outside the skill trees
         std::vector<PerkEntry> perks;
     };
 
@@ -114,13 +119,23 @@ namespace SW::Domain
         SpellKind              kind{ SpellKind::Spell };
         std::string            school;     // empty = none
         int                    schoolSkill{ -1 };
+        std::string            source;     // plugin name, set for powers / abilities / other
         std::vector<SpellEntry> spells;
     };
 
-    // Skill tree order (index), "other" last; inside a group by required level then name.
+    // Perks in a skill tree first (tree order). Everything else is grouped by the plugin that defines it:
+    // base game first, then other plugins alphabetically. This is what makes perk and ability mods that
+    // bring their own trees (or no tree at all) show up under their own name instead of one "other" pile.
     [[nodiscard]] std::vector<PerkGroup>  GroupPerks(std::vector<PerkEntry> a_perks);
-    // Kind order (spell, power, lesser power, ability, other), then school order; inside by name.
+    // Spells split by school; powers, abilities and the rest split by kind, then by defining plugin.
     [[nodiscard]] std::vector<SpellGroup> GroupSpells(std::vector<SpellEntry> a_spells);
+
+    // Base-game plugins (Skyrim, its updates and the official DLC, Creation Club "cc*") sort before mods.
+    [[nodiscard]] bool IsBaseGamePlugin(std::string_view a_plugin);
+
+    // Drops exact duplicates (same name, kind and source) and marks abilities that a listed perk grants.
+    // Returns how many spells carry perkGranted afterwards.
+    int TidySpells(std::vector<SpellEntry>& a_spells, const std::vector<PerkEntry>& a_perks);
     // Skills filtered to one group, in stable index order.
     [[nodiscard]] std::vector<const SkillEntry*> SkillsOf(const MemberSheet& a_sheet, SkillGroup a_group);
 }

@@ -23,9 +23,10 @@ namespace
         return v;
     }
 
-    PerkEntry Perk(std::string a_name, int a_skill, int a_level, std::string a_tree = {})
+    PerkEntry Perk(std::string a_name, int a_skill, int a_level, std::string a_tree = {}, std::string a_source = {})
     {
         PerkEntry p;
+        p.source = std::move(a_source);
         p.name = std::move(a_name);
         p.treeSkill = a_skill;
         p.requiredLevel = a_level;
@@ -33,9 +34,10 @@ namespace
         return p;
     }
 
-    SpellEntry Spell(std::string a_name, SpellKind a_kind, int a_school = -1)
+    SpellEntry Spell(std::string a_name, SpellKind a_kind, int a_school = -1, std::string a_source = {})
     {
         SpellEntry s;
+        s.source = std::move(a_source);
         s.name = std::move(a_name);
         s.kind = a_kind;
         s.schoolSkill = a_school;
@@ -202,4 +204,88 @@ TEST_CASE("Sheet: English and Chinese interface keys stay in step", "[sheet][l10
     for (int i = 0; i < kSkillCount; ++i) {
         CHECK_FALSE(SkillKey(i).empty());
     }
+}
+
+TEST_CASE("Sheet: perks outside the skill trees are grouped by the plugin that brought them", "[sheet]")
+{
+    const std::vector<PerkEntry> perks{
+        Perk("Alchemy Controller", -1, 0, "", "Apothecary.esp"),
+        Perk("Dodge Roll", -1, 0, "", "DodgeMod.esp"),
+        Perk("Sky Child", -1, 0, "", "Skyrim.esm"),
+        Perk("Armsman", 0, 0, "One-handed", "Skyrim.esm"),
+        Perk("Enchanting Controller", -1, 0, "", "Thaumaturgy.esp"),
+        Perk("Second Apothecary Perk", -1, 5, "", "Apothecary.esp"),
+        Perk("Mystery", -1, 0, "", ""),
+    };
+    const auto groups = GroupPerks(perks);
+    REQUIRE(groups.size() == 6);
+    CHECK(groups[0].treeSkill == 0);                          // trees first
+    CHECK(groups[0].source.empty());
+    CHECK(groups[1].source == "Skyrim.esm");                  // base game before mods
+    CHECK(groups[2].source == "Apothecary.esp");              // mods alphabetical
+    CHECK(groups[2].perks.size() == 2);
+    CHECK(groups[2].perks[0].name == "Alchemy Controller");   // level 0 before level 5
+    CHECK(groups[3].source == "DodgeMod.esp");
+    CHECK(groups[4].source == "Thaumaturgy.esp");
+    CHECK(groups[5].source.empty());                          // unknown source last
+    CHECK(groups[5].treeSkill == -1);
+}
+
+TEST_CASE("Sheet: abilities group by plugin, spells still by school", "[sheet]")
+{
+    std::vector<SpellEntry> spells{
+        Spell("Nord Blood", SpellKind::Ability, -1, "Skyrim.esm"),
+        Spell("Race Monitor", SpellKind::Ability, -1, "RaceMod.esp"),
+        Spell("Flames", SpellKind::Spell, 14, "Skyrim.esm"),
+        Spell("Follower Spell", SpellKind::Ability, -1, "RaceMod.esp"),
+        Spell("Voice", SpellKind::Power, -1, "Skyrim.esm"),
+    };
+    const auto groups = GroupSpells(spells);
+    REQUIRE(groups.size() == 4);
+    CHECK(groups[0].kind == SpellKind::Spell);
+    CHECK(groups[0].source.empty());
+    CHECK(groups[1].kind == SpellKind::Power);
+    CHECK(groups[1].source == "Skyrim.esm");
+    CHECK(groups[2].kind == SpellKind::Ability);
+    CHECK(groups[2].source == "Skyrim.esm");                  // base game first
+    CHECK(groups[3].source == "RaceMod.esp");
+    CHECK(groups[3].spells.size() == 2);
+}
+
+TEST_CASE("Sheet: base-game plugin detection", "[sheet]")
+{
+    CHECK(IsBaseGamePlugin("Skyrim.esm"));
+    CHECK(IsBaseGamePlugin("skyrim.ESM"));
+    CHECK(IsBaseGamePlugin("Dawnguard.esm"));
+    CHECK(IsBaseGamePlugin("ccBGSSSE001-Fish.esm"));
+    CHECK_FALSE(IsBaseGamePlugin("Apothecary.esp"));
+    CHECK_FALSE(IsBaseGamePlugin("Cats.esp"));          // starts with "c" but not a Creation Club file
+    CHECK_FALSE(IsBaseGamePlugin(""));
+}
+
+TEST_CASE("Sheet: duplicate abilities collapse and perk-granted ones are marked", "[sheet]")
+{
+    std::vector<PerkEntry> perks{ Perk("Intruder", 9, 0, "", "Skyrim.esm") };
+    std::vector<SpellEntry> spells{
+        Spell("Nord Blood", SpellKind::Ability, -1, "Skyrim.esm"),
+        Spell("Nord Blood", SpellKind::Ability, -1, "Skyrim.esm"),      // exact duplicate
+        Spell("Nord Blood", SpellKind::Ability, -1, "OtherMod.esp"),    // same name, other plugin: kept
+        Spell("Intruder", SpellKind::Ability, -1, "Skyrim.esm"),
+        Spell("Intruder", SpellKind::Spell, 9, "Skyrim.esm"),           // a real spell is never folded away
+    };
+    const int granted = TidySpells(spells, perks);
+    CHECK(spells.size() == 4);
+    CHECK(granted == 1);
+    int marked = 0;
+    for (const auto& s : spells) {
+        if (s.perkGranted) {
+            ++marked;
+            CHECK(s.kind == SpellKind::Ability);
+            CHECK(s.name == "Intruder");
+        }
+    }
+    CHECK(marked == 1);
+
+    std::vector<SpellEntry> none;
+    CHECK(TidySpells(none, perks) == 0);
 }

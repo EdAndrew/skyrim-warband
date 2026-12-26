@@ -1,8 +1,10 @@
 #include "domain/MemberSheet.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
+#include <unordered_set>
 
 namespace SW::Domain
 {
@@ -13,6 +15,26 @@ namespace SW::Domain
             "lightArmor", "pickpocket", "lockpicking", "sneak", "alchemy", "speech",
             "alteration", "conjuration", "destruction", "illusion", "restoration", "enchanting",
         };
+
+        std::string Lower(std::string_view a_text)
+        {
+            std::string out(a_text);
+            std::ranges::transform(out, out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            return out;
+        }
+
+        // 0 = base game, 1 = mod, 2 = unknown source
+        int SourceClass(std::string_view a_source)
+        {
+            if (a_source.empty()) return 2;
+            return IsBaseGamePlugin(a_source) ? 0 : 1;
+        }
+
+        bool SourceLess(const std::string& a, const std::string& b)
+        {
+            if (SourceClass(a) != SourceClass(b)) return SourceClass(a) < SourceClass(b);
+            return Lower(a) < Lower(b);
+        }
 
         int TreeOrder(int a_skill)
         {
@@ -69,20 +91,39 @@ namespace SW::Domain
         return static_cast<int>(a_today - a_captured);
     }
 
+    bool IsBaseGamePlugin(std::string_view a_plugin)
+    {
+        const auto name = Lower(a_plugin);
+        for (const std::string_view official : { "skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm" }) {
+            if (name == official) return true;
+        }
+        return name.starts_with("cc") && (name.ends_with(".esl") || name.ends_with(".esm") || name.ends_with(".esp"));   // Creation Club
+    }
+
     std::vector<PerkGroup> GroupPerks(std::vector<PerkEntry> a_perks)
     {
+        // key: in a tree -> tree order; outside a tree -> after all trees, by source
         std::ranges::stable_sort(a_perks, [](const PerkEntry& a, const PerkEntry& b) {
-            if (TreeOrder(a.treeSkill) != TreeOrder(b.treeSkill)) return TreeOrder(a.treeSkill) < TreeOrder(b.treeSkill);
+            const bool ta = a.treeSkill >= 0, tb = b.treeSkill >= 0;
+            if (ta != tb) return ta;   // tree perks first
+            if (ta) {
+                if (a.treeSkill != b.treeSkill) return a.treeSkill < b.treeSkill;
+            } else if (a.source != b.source) {
+                return SourceLess(a.source, b.source);
+            }
             if (a.requiredLevel != b.requiredLevel) return a.requiredLevel < b.requiredLevel;
             return a.name < b.name;
         });
         std::vector<PerkGroup> out;
         for (auto& perk : a_perks) {
-            const int order = TreeOrder(perk.treeSkill);
-            if (out.empty() || TreeOrder(out.back().treeSkill) != order) {
+            const bool inTree = perk.treeSkill >= 0;
+            const bool sameGroup = !out.empty() && (inTree ? out.back().treeSkill == perk.treeSkill
+                                                           : out.back().treeSkill < 0 && out.back().source == perk.source);
+            if (!sameGroup) {
                 PerkGroup group;
-                group.tree      = order == kSkillCount ? std::string{} : perk.tree;
-                group.treeSkill = order == kSkillCount ? -1 : perk.treeSkill;
+                group.treeSkill = inTree ? perk.treeSkill : -1;
+                group.tree      = inTree ? perk.tree : std::string{};
+                group.source    = inTree ? std::string{} : perk.source;
                 out.push_back(std::move(group));
             }
             out.back().perks.push_back(std::move(perk));
@@ -92,28 +133,51 @@ namespace SW::Domain
 
     std::vector<SpellGroup> GroupSpells(std::vector<SpellEntry> a_spells)
     {
-        const auto schoolOrder = [](const SpellEntry& a) {
-            return a.kind == SpellKind::Spell ? TreeOrder(a.schoolSkill) : kSkillCount;   // only spells split by school
-        };
+        const auto schooled = [](const SpellEntry& a) { return a.kind == SpellKind::Spell; };
         std::ranges::stable_sort(a_spells, [&](const SpellEntry& a, const SpellEntry& b) {
             if (KindOrder(a.kind) != KindOrder(b.kind)) return KindOrder(a.kind) < KindOrder(b.kind);
-            if (schoolOrder(a) != schoolOrder(b)) return schoolOrder(a) < schoolOrder(b);
+            if (schooled(a)) {
+                if (TreeOrder(a.schoolSkill) != TreeOrder(b.schoolSkill)) return TreeOrder(a.schoolSkill) < TreeOrder(b.schoolSkill);
+            } else if (a.source != b.source) {
+                return SourceLess(a.source, b.source);
+            }
             return a.name < b.name;
         });
         std::vector<SpellGroup> out;
         for (auto& spell : a_spells) {
-            const bool schooled = spell.kind == SpellKind::Spell;   // only spells are split by school
-            const int  order    = schooled ? TreeOrder(spell.schoolSkill) : kSkillCount;
-            if (out.empty() || out.back().kind != spell.kind || TreeOrder(out.back().schoolSkill) != order) {
+            const bool isSpell = schooled(spell);
+            const int  order   = isSpell ? TreeOrder(spell.schoolSkill) : kSkillCount;
+            const bool same = !out.empty() && out.back().kind == spell.kind &&
+                              (isSpell ? TreeOrder(out.back().schoolSkill) == order : out.back().source == spell.source);
+            if (!same) {
                 SpellGroup group;
                 group.kind        = spell.kind;
                 group.school      = order == kSkillCount ? std::string{} : spell.school;
                 group.schoolSkill = order == kSkillCount ? -1 : spell.schoolSkill;
+                group.source      = isSpell ? std::string{} : spell.source;
                 out.push_back(std::move(group));
             }
             out.back().spells.push_back(std::move(spell));
         }
         return out;
+    }
+
+    int TidySpells(std::vector<SpellEntry>& a_spells, const std::vector<PerkEntry>& a_perks)
+    {
+        std::unordered_set<std::string> seen;
+        std::erase_if(a_spells, [&](const SpellEntry& s) {
+            return !seen.insert(std::format("{}|{}|{}", static_cast<int>(s.kind), s.source, s.name)).second;
+        });
+        std::unordered_set<std::string> perkNames;
+        for (const auto& perk : a_perks) {
+            if (!perk.name.empty()) perkNames.insert(perk.name);
+        }
+        int count = 0;
+        for (auto& s : a_spells) {
+            s.perkGranted = s.kind == SpellKind::Ability && perkNames.contains(s.name);
+            if (s.perkGranted) ++count;
+        }
+        return count;
     }
 
     std::vector<const SkillEntry*> SkillsOf(const MemberSheet& a_sheet, SkillGroup a_group)

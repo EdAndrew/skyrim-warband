@@ -75,6 +75,31 @@ namespace SW::Game::MemberSheetReader
             return map;
         }
 
+        // The plugin that first defined the form (not the last one that overrode it).
+        std::string SourceOf(const RE::TESForm* a_form)
+        {
+            if (!a_form) return {};
+            if (const auto* file = a_form->GetFile(0)) return std::string(file->GetFilename());
+            return {};
+        }
+
+        // The text the game's own menus show, with <...> tokens resolved by the game. Cached per form:
+        // descriptions do not change during a session and building one allocates.
+        template <class T>
+        std::string DescriptionOf(T* a_form)
+        {
+            if (!a_form) return {};
+            static std::unordered_map<RE::FormID, std::string> cache;
+            const auto id = a_form->GetFormID();
+            if (const auto it = cache.find(id); it != cache.end()) return it->second;
+            std::string text;
+            RE::BSString buffer;
+            a_form->GetDescription(buffer, a_form);
+            if (const char* raw = buffer.c_str()) text = raw;
+            cache.emplace(id, text);
+            return text;
+        }
+
         StatValue ReadStat(RE::ActorValueOwner* a_owner, RE::ActorValue a_av)
         {
             StatValue v;
@@ -110,8 +135,10 @@ namespace SW::Game::MemberSheetReader
         {
             SpellEntry e;
             if (const char* name = a_spell->GetFullName(); name && *name) e.name = name;
-            e.kind   = KindOf(a_spell->GetSpellType());
-            e.origin = a_origin;
+            e.kind        = KindOf(a_spell->GetSpellType());
+            e.origin      = a_origin;
+            e.source      = SourceOf(a_spell);
+            e.description = DescriptionOf(a_spell);
             if (e.kind == SpellKind::Spell) {
                 const int skill = SkillIndexOf(a_spell->GetAssociatedSkill());
                 e.schoolSkill = skill;
@@ -126,6 +153,8 @@ namespace SW::Game::MemberSheetReader
         {
             PerkEntry e;
             if (const char* name = a_perk->GetFullName(); name && *name) e.name = name;
+            e.description   = DescriptionOf(a_perk);
+            e.source        = SourceOf(a_perk);
             e.requiredLevel = a_perk->data.level;
             e.numRanks      = std::max<int>(1, a_perk->data.numRanks);
             e.rank          = std::clamp(a_rank, 1, e.numRanks);
@@ -185,8 +214,10 @@ namespace SW::Game::MemberSheetReader
                 if (!shout) continue;
                 SpellEntry e;
                 if (const char* name = shout->GetFullName(); name && *name) e.name = name;
-                e.kind   = SpellKind::Shout;
-                e.origin = a_origin;
+                e.kind        = SpellKind::Shout;
+                e.origin      = a_origin;
+                e.source      = SourceOf(shout);
+                e.description = DescriptionOf(shout);
                 a_shouts.push_back(std::move(e));
             }
             a_leveled += static_cast<int>(a_list->numlevSpells);
@@ -242,16 +273,17 @@ namespace SW::Game::MemberSheetReader
             sheet.stamina     = ReadStat(owner, RE::ActorValue::kStamina);
             sheet.carryWeight = ReadStat(owner, RE::ActorValue::kCarryWeight);
             sheet.armor       = ReadStat(owner, RE::ActorValue::kDamageResist);
-            const std::pair<RE::ActorValue, RE::ActorValue> resists[]{
-                { RE::ActorValue::kResistFire, RE::ActorValue::kResistFire },
-                { RE::ActorValue::kResistFrost, RE::ActorValue::kResistFrost },
-                { RE::ActorValue::kResistShock, RE::ActorValue::kResistShock },
-                { RE::ActorValue::kResistMagic, RE::ActorValue::kResistMagic },
-                { RE::ActorValue::kPoisonResist, RE::ActorValue::kPoisonResist },
-                { RE::ActorValue::kResistDisease, RE::ActorValue::kResistDisease },
+            // The game gives no display name to magic / poison / disease resistance, so the sheet names all six itself.
+            const std::pair<const char*, RE::ActorValue> resists[]{
+                { "fire", RE::ActorValue::kResistFire },
+                { "frost", RE::ActorValue::kResistFrost },
+                { "shock", RE::ActorValue::kResistShock },
+                { "magic", RE::ActorValue::kResistMagic },
+                { "poison", RE::ActorValue::kPoisonResist },
+                { "disease", RE::ActorValue::kResistDisease },
             };
-            for (const auto& [av, unused] : resists) {
-                sheet.resistances.emplace_back(NameOf(av), ReadStat(owner, av));
+            for (const auto& [key, av] : resists) {
+                sheet.resistances.emplace_back(key, ReadStat(owner, av));
             }
             for (int i = 0; i < Domain::kSkillCount; ++i) {
                 Domain::SkillEntry e;
@@ -298,6 +330,7 @@ namespace SW::Game::MemberSheetReader
             }
             Merge(spells, std::move(added));
         }
+        Domain::TidySpells(spells, sheet.perks);
         sheet.spells                 = std::move(spells);
         sheet.shouts                 = std::move(shouts);
         sheet.unexpandedLeveledLists = leveled;
@@ -375,7 +408,8 @@ namespace SW::Game::MemberSheetReader
         line(std::format("S-38: perkTree map entries={} mappedInList={}/{}", PerkTrees().size(), treeMapped,
             (scanPerks.empty() ? recordPerks : scanPerks).size()));
         for (const auto& p : (scanPerks.empty() ? recordPerks : scanPerks)) {
-            line(std::format("S-38: perk '{}' tree='{}' level={} rank={}/{}", p.name, p.tree, p.requiredLevel, p.rank, p.numRanks));
+            line(std::format("S-38: perk '{}' tree='{}' src={} level={} rank={}/{} desc='{}'", p.name, p.tree, p.source, p.requiredLevel, p.rank,
+                p.numRanks, p.description.substr(0, 120)));
         }
 
         // S-39: spells by source
@@ -396,12 +430,13 @@ namespace SW::Game::MemberSheetReader
             added.size(), raceSpells.size(), recordShouts.size(), raceShouts.size(), recordLeveled, raceLeveled));
         const auto dumpSpells = [&](const std::vector<SpellEntry>& a_list) {
             for (const auto& s : a_list) {
-                line(std::format("S-39: {} '{}' kind={} school='{}' cost={:.0f} hasSpell={}", s.origin, s.name, static_cast<int>(s.kind),
-                    s.school, s.cost, "?"));
+                line(std::format("S-39: {} '{}' kind={} school='{}' cost={:.0f} src={} desc='{}'", s.origin, s.name, static_cast<int>(s.kind),
+                    s.school, s.cost, s.source, s.description.substr(0, 120)));
             }
         };
         dumpSpells(recordSpells);
         dumpSpells(added);
+        dumpSpells(raceSpells);
         // HasSpell cross-check on everything listed
         if (actor) {
             int checked = 0, agreed = 0;

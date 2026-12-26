@@ -421,5 +421,21 @@
   "sheet.kind.lesserPower": "Lesser powers",
   "sheet.kind.ability": "Abilities",
   "sheet.kind.shout": "Shouts",
-  "sheet.kind.other": "Other"
+  "sheet.kind.other": "Other",
+  "sheet.res.fire": "Fire resistance",
+  "sheet.res.frost": "Frost resistance",
+  "sheet.res.shock": "Shock resistance",
+  "sheet.res.magic": "Magic resistance",
+  "sheet.res.poison": "Poison resistance",
+  "sheet.res.disease": "Disease resistance",
+  "sheet.perk.from": "From {plugin}",
+  "sheet.spell.showPerkGranted": "Show abilities brought by perks ({n})",
+  "sheet.tip.stat": "Base {base} · permanent {perm} · current {cur}",
+  "sheet.tip.noDescription": "(No description provided by the mod.)",
+  "sheet.tip.tree": "Skill tree: {tree}",
+  "sheet.tip.level": "Requires level {level}",
+  "sheet.tip.rank": "Rank {rank} of {max}",
+  "sheet.tip.source": "Source: {plugin}",
+  "sheet.tip.sourceUnknown": "Source: unknown",
+  "sheet.tip.perkGranted": "Brought along by a perk of the same name."
 }
