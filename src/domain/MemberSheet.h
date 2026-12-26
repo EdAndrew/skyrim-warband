@@ -110,7 +110,6 @@ namespace SW::Domain
     {
         std::string            tree;       // skill name; empty = not in a skill tree
         int                    treeSkill{ -1 };
-        std::string            source;     // plugin name, set only for groups outside the skill trees
         std::vector<PerkEntry> perks;
     };
 
@@ -119,16 +118,29 @@ namespace SW::Domain
         SpellKind              kind{ SpellKind::Spell };
         std::string            school;     // empty = none
         int                    schoolSkill{ -1 };
-        std::string            source;     // plugin name, set for powers / abilities / other
         std::vector<SpellEntry> spells;
     };
 
-    // Perks in a skill tree first (tree order). Everything else is grouped by the plugin that defines it:
-    // base game first, then other plugins alphabetically. This is what makes perk and ability mods that
-    // bring their own trees (or no tree at all) show up under their own name instead of one "other" pile.
+    // The page shows three separate lists. Within each, entries are ordered by defining plugin (base game
+    // first) so a mod's entries sit together, but the plugin name itself is only shown in the tooltip.
+    struct SpellSections
+    {
+        std::vector<SpellEntry> spells;      // kind Spell
+        std::vector<SpellEntry> powers;      // Power, LesserPower
+        std::vector<SpellEntry> abilities;   // Ability and everything else
+    };
+
+    // Perks in a skill tree first (tree order, then level, then name). Every perk outside the skill trees goes
+    // into ONE trailing group, ordered by defining plugin so a mod's perks stay together.
     [[nodiscard]] std::vector<PerkGroup>  GroupPerks(std::vector<PerkEntry> a_perks);
-    // Spells split by school; powers, abilities and the rest split by kind, then by defining plugin.
+    // Spells grouped by school (school order, then name). Used for the "Spells" list only.
     [[nodiscard]] std::vector<SpellGroup> GroupSpells(std::vector<SpellEntry> a_spells);
+    // Splits a mixed list into the three page lists and orders powers / abilities by plugin then name.
+    [[nodiscard]] SpellSections           SplitSpells(std::vector<SpellEntry> a_spells);
+
+    // Expands the <mag>, <dur> and <area> tokens of an effect description with the effect's own numbers.
+    // Any other <...> token is dropped, an unclosed '<' is kept as text.
+    [[nodiscard]] std::string ExpandEffectText(std::string_view a_text, float a_magnitude, int a_duration, int a_area);
 
     // Base-game plugins (Skyrim, its updates and the official DLC, Creation Club "cc*") sort before mods.
     [[nodiscard]] bool IsBaseGamePlugin(std::string_view a_plugin);

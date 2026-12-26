@@ -411,7 +411,7 @@
   "sheet.perk.other": "Other",
   "sheet.perk.recordOnly": "From the character record; perks added later by mods or scripts may be missing.",
   "sheet.perk.req": "Lv {level}",
-  "sheet.section.spells": "Spells and abilities ({n})",
+  "sheet.section.spells": "Spells ({n})",
   "sheet.spell.none": "None.",
   "sheet.spell.cost": "{cost} magicka",
   "sheet.spell.leveled": "{n} leveled spell list(s) are not expanded.",
@@ -428,7 +428,6 @@
   "sheet.res.magic": "Magic resistance",
   "sheet.res.poison": "Poison resistance",
   "sheet.res.disease": "Disease resistance",
-  "sheet.perk.from": "From {plugin}",
   "sheet.spell.showPerkGranted": "Show abilities brought by perks ({n})",
   "sheet.tip.stat": "Base {base} · permanent {perm} · current {cur}",
   "sheet.tip.noDescription": "(No description provided by the mod.)",
@@ -437,5 +436,7 @@
   "sheet.tip.rank": "Rank {rank} of {max}",
   "sheet.tip.source": "Source: {plugin}",
   "sheet.tip.sourceUnknown": "Source: unknown",
-  "sheet.tip.perkGranted": "Brought along by a perk of the same name."
+  "sheet.tip.perkGranted": "Brought along by a perk of the same name.",
+  "sheet.section.powers": "Powers ({n})",
+  "sheet.section.abilities": "Abilities ({n})"
 }

@@ -102,28 +102,25 @@ namespace SW::Domain
 
     std::vector<PerkGroup> GroupPerks(std::vector<PerkEntry> a_perks)
     {
-        // key: in a tree -> tree order; outside a tree -> after all trees, by source
         std::ranges::stable_sort(a_perks, [](const PerkEntry& a, const PerkEntry& b) {
             const bool ta = a.treeSkill >= 0, tb = b.treeSkill >= 0;
-            if (ta != tb) return ta;   // tree perks first
+            if (ta != tb) return ta;   // skill-tree perks first
             if (ta) {
                 if (a.treeSkill != b.treeSkill) return a.treeSkill < b.treeSkill;
             } else if (a.source != b.source) {
-                return SourceLess(a.source, b.source);
+                return SourceLess(a.source, b.source);   // outside the trees: keep one mod's perks together
             }
             if (a.requiredLevel != b.requiredLevel) return a.requiredLevel < b.requiredLevel;
             return a.name < b.name;
         });
         std::vector<PerkGroup> out;
         for (auto& perk : a_perks) {
-            const bool inTree = perk.treeSkill >= 0;
-            const bool sameGroup = !out.empty() && (inTree ? out.back().treeSkill == perk.treeSkill
-                                                           : out.back().treeSkill < 0 && out.back().source == perk.source);
+            const bool inTree    = perk.treeSkill >= 0;
+            const bool sameGroup = !out.empty() && (inTree ? out.back().treeSkill == perk.treeSkill : out.back().treeSkill < 0);
             if (!sameGroup) {
                 PerkGroup group;
                 group.treeSkill = inTree ? perk.treeSkill : -1;
                 group.tree      = inTree ? perk.tree : std::string{};
-                group.source    = inTree ? std::string{} : perk.source;
                 out.push_back(std::move(group));
             }
             out.back().perks.push_back(std::move(perk));
@@ -133,31 +130,64 @@ namespace SW::Domain
 
     std::vector<SpellGroup> GroupSpells(std::vector<SpellEntry> a_spells)
     {
-        const auto schooled = [](const SpellEntry& a) { return a.kind == SpellKind::Spell; };
-        std::ranges::stable_sort(a_spells, [&](const SpellEntry& a, const SpellEntry& b) {
-            if (KindOrder(a.kind) != KindOrder(b.kind)) return KindOrder(a.kind) < KindOrder(b.kind);
-            if (schooled(a)) {
-                if (TreeOrder(a.schoolSkill) != TreeOrder(b.schoolSkill)) return TreeOrder(a.schoolSkill) < TreeOrder(b.schoolSkill);
-            } else if (a.source != b.source) {
-                return SourceLess(a.source, b.source);
-            }
+        std::ranges::stable_sort(a_spells, [](const SpellEntry& a, const SpellEntry& b) {
+            if (TreeOrder(a.schoolSkill) != TreeOrder(b.schoolSkill)) return TreeOrder(a.schoolSkill) < TreeOrder(b.schoolSkill);
             return a.name < b.name;
         });
         std::vector<SpellGroup> out;
         for (auto& spell : a_spells) {
-            const bool isSpell = schooled(spell);
-            const int  order   = isSpell ? TreeOrder(spell.schoolSkill) : kSkillCount;
-            const bool same = !out.empty() && out.back().kind == spell.kind &&
-                              (isSpell ? TreeOrder(out.back().schoolSkill) == order : out.back().source == spell.source);
-            if (!same) {
+            const int order = TreeOrder(spell.schoolSkill);
+            if (out.empty() || TreeOrder(out.back().schoolSkill) != order) {
                 SpellGroup group;
-                group.kind        = spell.kind;
+                group.kind        = SpellKind::Spell;
                 group.school      = order == kSkillCount ? std::string{} : spell.school;
                 group.schoolSkill = order == kSkillCount ? -1 : spell.schoolSkill;
-                group.source      = isSpell ? std::string{} : spell.source;
                 out.push_back(std::move(group));
             }
             out.back().spells.push_back(std::move(spell));
+        }
+        return out;
+    }
+
+    SpellSections SplitSpells(std::vector<SpellEntry> a_spells)
+    {
+        SpellSections out;
+        for (auto& spell : a_spells) {
+            switch (spell.kind) {
+                case SpellKind::Spell: out.spells.push_back(std::move(spell)); break;
+                case SpellKind::Power:
+                case SpellKind::LesserPower: out.powers.push_back(std::move(spell)); break;
+                default: out.abilities.push_back(std::move(spell)); break;
+            }
+        }
+        const auto byPluginThenName = [](const SpellEntry& a, const SpellEntry& b) {
+            if (a.source != b.source) return SourceLess(a.source, b.source);
+            return a.name < b.name;
+        };
+        std::ranges::stable_sort(out.powers, byPluginThenName);
+        std::ranges::stable_sort(out.abilities, byPluginThenName);
+        return out;
+    }
+
+    std::string ExpandEffectText(std::string_view a_text, float a_magnitude, int a_duration, int a_area)
+    {
+        const auto number = [](float v) {
+            return std::fabs(v - std::round(v)) < 0.05f ? std::format("{:.0f}", v) : std::format("{:.1f}", v);
+        };
+        std::string out;
+        for (std::size_t i = 0; i < a_text.size();) {
+            if (a_text[i] == '<') {
+                if (const auto end = a_text.find('>', i); end != std::string_view::npos) {
+                    const auto token = Lower(a_text.substr(i + 1, end - i - 1));
+                    if (token == "mag") out += number(a_magnitude);
+                    else if (token == "dur") out += std::to_string(a_duration);
+                    else if (token == "area") out += std::to_string(a_area);
+                    // any other token is dropped: an unresolved <...> must not reach the screen
+                    i = end + 1;
+                    continue;
+                }
+            }
+            out += a_text[i++];
         }
         return out;
     }

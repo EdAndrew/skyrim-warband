@@ -411,7 +411,7 @@
   "sheet.perk.other": "其他",
   "sheet.perk.recordOnly": "取自角色记录；模组或脚本后加的 Perk 可能未列出。",
   "sheet.perk.req": "Lv {level}",
-  "sheet.section.spells": "法术与能力（{n}）",
+  "sheet.section.spells": "法术（{n}）",
   "sheet.spell.none": "无。",
   "sheet.spell.cost": "魔法消耗 {cost}",
   "sheet.spell.leveled": "另有 {n} 个等级法术表未展开。",
@@ -428,7 +428,6 @@
   "sheet.res.magic": "魔法抗性",
   "sheet.res.poison": "毒素抗性",
   "sheet.res.disease": "疾病抗性",
-  "sheet.perk.from": "来自 {plugin}",
   "sheet.spell.showPerkGranted": "显示 Perk 附带的能力（{n}）",
   "sheet.tip.stat": "基础 {base} · 永久 {perm} · 当前 {cur}",
   "sheet.tip.noDescription": "（模组没有提供说明文字。）",
@@ -437,5 +436,7 @@
   "sheet.tip.rank": "第 {rank} 阶，共 {max} 阶",
   "sheet.tip.source": "来源：{plugin}",
   "sheet.tip.sourceUnknown": "来源：未知",
-  "sheet.tip.perkGranted": "由同名 Perk 附带。"
+  "sheet.tip.perkGranted": "由同名 Perk 附带。",
+  "sheet.section.powers": "力量（{n}）",
+  "sheet.section.abilities": "能力（{n}）"
 }

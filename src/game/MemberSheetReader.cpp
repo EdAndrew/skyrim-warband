@@ -100,6 +100,47 @@ namespace SW::Game::MemberSheetReader
             return text;
         }
 
+        // Most spells have an empty DESC: the game's own magic menu shows the effect descriptions instead,
+        // with <mag> / <dur> / <area> filled from each effect. Build the same text from the effects.
+        std::string EffectsText(const RE::MagicItem* a_item)
+        {
+            std::string out;
+            if (!a_item) return out;
+            for (const auto* effect : a_item->effects) {
+                if (!effect || !effect->baseEffect) continue;
+                std::string line;
+                if (const char* raw = effect->baseEffect->magicItemDescription.c_str(); raw && *raw) {
+                    line = Domain::ExpandEffectText(raw, effect->effectItem.magnitude, static_cast<int>(effect->effectItem.duration),
+                        static_cast<int>(effect->effectItem.area));
+                }
+                if (line.empty()) {
+                    if (const char* name = effect->baseEffect->GetFullName(); name && *name) line = name;
+                }
+                if (line.empty()) continue;
+                if (!out.empty()) out += '\n';
+                out += line;
+                if (out.size() > 600) break;
+            }
+            return out;
+        }
+
+        std::string SpellDescription(RE::SpellItem* a_spell)
+        {
+            static std::unordered_map<RE::FormID, std::string> cache;
+            const auto id = a_spell->GetFormID();
+            if (const auto it = cache.find(id); it != cache.end()) return it->second;
+            auto text = DescriptionOf(a_spell);
+            if (text.empty()) text = EffectsText(a_spell);
+            cache.emplace(id, text);
+            return text;
+        }
+
+        // The perk filter the page uses everywhere: a perk the player would see in a perk menu.
+        bool ShownPerk(const RE::BGSPerk* a_perk)
+        {
+            return a_perk && a_perk->data.playable && !a_perk->data.hidden && !a_perk->data.trait;
+        }
+
         StatValue ReadStat(RE::ActorValueOwner* a_owner, RE::ActorValue a_av)
         {
             StatValue v;
@@ -138,7 +179,7 @@ namespace SW::Game::MemberSheetReader
             e.kind        = KindOf(a_spell->GetSpellType());
             e.origin      = a_origin;
             e.source      = SourceOf(a_spell);
-            e.description = DescriptionOf(a_spell);
+            e.description = SpellDescription(a_spell);
             if (e.kind == SpellKind::Spell) {
                 const int skill = SkillIndexOf(a_spell->GetAssociatedSkill());
                 e.schoolSkill = skill;
@@ -166,20 +207,22 @@ namespace SW::Game::MemberSheetReader
             return e;
         }
 
-        // Path A: the NPC record's perk array (what the plugin says).
+        // Path A: the NPC record's perk array (what the plugin says). Same visibility filter as the scan.
         std::vector<PerkEntry> PerksFromRecord(const RE::TESNPC* a_npc)
         {
             std::vector<PerkEntry> out;
             if (!a_npc || !a_npc->perks) return out;
             for (std::uint32_t i = 0; i < a_npc->perkCount; ++i) {
                 const auto& data = a_npc->perks[i];
-                if (data.perk) out.push_back(MakePerk(data.perk, data.currentRank + 1));
+                if (ShownPerk(data.perk)) out.push_back(MakePerk(data.perk, data.currentRank + 1));
             }
             return out;
         }
 
-        // Path B: every playable perk, asked of the live actor. Covers perks added after load.
-        // Rank is taken from the record when it lists the perk; HasPerk does not expose ranks.
+        // Path B: every perk, asked of the live actor. Finds perks added after load by scripts or mods.
+        // Field finding (2026-12-27, S-40): while the actor's 3D is NOT loaded HasPerk answers false for
+        // everything, so this path alone would make a far-away follower look perk-less. Callers must
+        // merge it with Path A, never use it alone.
         std::vector<PerkEntry> PerksFromScan(RE::Actor* a_actor, const RE::TESNPC* a_npc)
         {
             std::vector<PerkEntry> out;
@@ -192,10 +235,21 @@ namespace SW::Game::MemberSheetReader
                 }
             }
             for (auto* perk : data->GetFormArray<RE::BGSPerk>()) {
-                if (!perk || !perk->data.playable || perk->data.hidden || perk->data.trait) continue;
-                if (!a_actor->HasPerk(perk)) continue;
+                if (!ShownPerk(perk) || !a_actor->HasPerk(perk)) continue;
                 const auto it = recorded.find(perk);
                 out.push_back(MakePerk(perk, it != recorded.end() ? it->second : 1));
+            }
+            return out;
+        }
+
+        // Record first, then whatever the live scan adds on top (same perk never twice).
+        std::vector<PerkEntry> PerksMerged(RE::Actor* a_actor, const RE::TESNPC* a_npc)
+        {
+            auto out = PerksFromRecord(a_npc);
+            std::unordered_set<std::string> seen;
+            for (const auto& p : out) seen.insert(p.source + "|" + p.name);
+            for (auto& p : PerksFromScan(a_actor, a_npc)) {
+                if (seen.insert(p.source + "|" + p.name).second) out.push_back(std::move(p));
             }
             return out;
         }
@@ -307,14 +361,10 @@ namespace SW::Game::MemberSheetReader
             sheet.source = Domain::SheetSource::BaseOnly;
         }
 
-        // ---- perks: the live scan when there is an actor, the record otherwise -----------------
-        if (actor) {
-            sheet.perks    = PerksFromScan(actor, npc);
-            sheet.perkPath = SheetPath::Scan;
-        } else {
-            sheet.perks    = PerksFromRecord(npc);
-            sheet.perkPath = SheetPath::Record;
-        }
+        // ---- perks: record + live scan merged. The scan only works while her 3D is loaded, so without it
+        //      the sheet says honestly that it only knows the record.
+        sheet.perks    = PerksMerged(actor, npc);
+        sheet.perkPath = actor && actor->Is3DLoaded() ? SheetPath::Scan : SheetPath::Record;
 
         // ---- spells: record + added at runtime + race ------------------------------------------
         std::vector<SpellEntry> spells, shouts;
@@ -391,6 +441,7 @@ namespace SW::Game::MemberSheetReader
         // S-38: three ways to know a perk
         t0 = Clock::now();
         const auto recordPerks = PerksFromRecord(npc);
+        const auto mergedPerks = PerksMerged(actor, npc);
         const double recordMs  = MsSince(t0);
         t0 = Clock::now();
         const auto scanPerks = PerksFromScan(actor, npc);
@@ -401,13 +452,12 @@ namespace SW::Game::MemberSheetReader
         std::string onlyRecord, onlyScan;
         for (const auto& n : recordNames) if (!scanNames.contains(n)) onlyRecord += (onlyRecord.empty() ? "" : ", ") + n;
         for (const auto& n : scanNames) if (!recordNames.contains(n)) onlyScan += (onlyScan.empty() ? "" : ", ") + n;
-        line(std::format("S-38: perks record={} scan={} onlyInRecord=[{}] onlyInScan=[{}]", recordPerks.size(),
-            actor ? static_cast<int>(scanPerks.size()) : -1, onlyRecord, onlyScan));
+        line(std::format("S-38: perks record(filtered)={} scan={} merged={} loaded3D={} onlyInRecord=[{}] onlyInScan=[{}]", recordPerks.size(),
+            actor ? static_cast<int>(scanPerks.size()) : -1, mergedPerks.size(), actor && actor->Is3DLoaded() ? 1 : 0, onlyRecord, onlyScan));
         std::size_t treeMapped = 0;
-        for (const auto& p : scanPerks.empty() ? recordPerks : scanPerks) if (p.treeSkill >= 0) ++treeMapped;
-        line(std::format("S-38: perkTree map entries={} mappedInList={}/{}", PerkTrees().size(), treeMapped,
-            (scanPerks.empty() ? recordPerks : scanPerks).size()));
-        for (const auto& p : (scanPerks.empty() ? recordPerks : scanPerks)) {
+        for (const auto& p : mergedPerks) if (p.treeSkill >= 0) ++treeMapped;
+        line(std::format("S-38: perkTree map entries={} mappedInList={}/{}", PerkTrees().size(), treeMapped, mergedPerks.size()));
+        for (const auto& p : mergedPerks) {
             line(std::format("S-38: perk '{}' tree='{}' src={} level={} rank={}/{} desc='{}'", p.name, p.tree, p.source, p.requiredLevel, p.rank,
                 p.numRanks, p.description.substr(0, 120)));
         }

@@ -1018,7 +1018,8 @@ namespace SW::UI::Pages
                 ImGuiMCP::EndTable();
             }
 
-            // perks: skill trees first, then one group per plugin that brought its own
+            // perks: skill trees first, then one trailing group for everything outside the trees.
+            // The defining plugin is only ever shown in the tooltip, never on the page.
             ImGuiMCP::SeparatorText(L10n::Format("sheet.section.perks", { { "n", std::to_string(a_sheet.perks.size()) } }).c_str());
             if (a_sheet.perkPath == Domain::SheetPath::Record) {
                 ImGuiMCP::TextColored(kMuted, "%s", L10n::T("sheet.perk.recordOnly"));
@@ -1027,39 +1028,56 @@ namespace SW::UI::Pages
                 ImGuiMCP::TextDisabled("%s", L10n::T("sheet.perk.none"));
             }
             for (const auto& group : Domain::GroupPerks(a_sheet.perks)) {
-                std::string heading = !group.tree.empty() ? group.tree
-                                    : group.source.empty() ? std::string(L10n::T("sheet.perk.other"))
-                                                           : L10n::Format("sheet.perk.from", { { "plugin", group.source } });
-                ImGuiMCP::TextColored(kMuted, "%s (%d)", heading.c_str(), static_cast<int>(group.perks.size()));
+                const char* heading = group.tree.empty() ? L10n::T("sheet.perk.other") : group.tree.c_str();
+                ImGuiMCP::TextColored(kMuted, "%s (%d)", heading, static_cast<int>(group.perks.size()));
                 for (const auto& perk : group.perks) PerkRow(perk);
             }
 
-            // spells, powers, abilities: spells by school, the rest by kind and plugin
+            // spells, powers and abilities are three separate lists
             int perkGranted = 0;
-            std::vector<Domain::SpellEntry> shown;
+            std::vector<Domain::SpellEntry> visible;
             for (const auto& spell : a_sheet.spells) {
                 if (spell.perkGranted) ++perkGranted;
-                if (!spell.perkGranted || sheetShowPerkAbilities) shown.push_back(spell);
+                if (!spell.perkGranted || sheetShowPerkAbilities) visible.push_back(spell);
             }
-            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.spells", { { "n", std::to_string(a_sheet.spells.size()) } }).c_str());
-            if (perkGranted > 0) {
-                ImGuiMCP::Checkbox(L10n::Format("sheet.spell.showPerkGranted", { { "n", std::to_string(perkGranted) } }).append("##sheetPG").c_str(), &sheetShowPerkAbilities);
+            auto sections = Domain::SplitSpells(std::move(visible));
+            std::size_t spellCount = 0, powerCount = 0, abilityCount = 0;
+            for (const auto& s : a_sheet.spells) {
+                switch (s.kind) {
+                    case Domain::SpellKind::Spell: ++spellCount; break;
+                    case Domain::SpellKind::Power:
+                    case Domain::SpellKind::LesserPower: ++powerCount; break;
+                    default: ++abilityCount; break;
+                }
             }
-            if (shown.empty()) {
+
+            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.spells", { { "n", std::to_string(spellCount) } }).c_str());
+            if (sections.spells.empty()) {
                 ImGuiMCP::TextDisabled("%s", L10n::T("sheet.spell.none"));
             }
-            for (const auto& group : Domain::GroupSpells(std::move(shown))) {
-                std::string heading = KindLabel(group.kind);
-                if (!group.school.empty()) heading += "  ·  " + group.school;
-                else if (group.kind != Domain::SpellKind::Spell) {
-                    heading += "  ·  " + (group.source.empty() ? std::string(L10n::T("sheet.perk.other")) : L10n::Format("sheet.perk.from", { { "plugin", group.source } }));
-                }
-                ImGuiMCP::TextColored(kMuted, "%s (%d)", heading.c_str(), static_cast<int>(group.spells.size()));
+            for (const auto& group : Domain::GroupSpells(std::move(sections.spells))) {
+                ImGuiMCP::TextColored(kMuted, "%s (%d)", group.school.empty() ? L10n::T("sheet.perk.other") : group.school.c_str(),
+                    static_cast<int>(group.spells.size()));
                 for (const auto& spell : group.spells) SpellRow(spell);
             }
             if (a_sheet.unexpandedLeveledLists > 0) {
                 ImGuiMCP::TextDisabled("%s", L10n::Format("sheet.spell.leveled", { { "n", std::to_string(a_sheet.unexpandedLeveledLists) } }).c_str());
             }
+
+            if (powerCount > 0) {
+                ImGuiMCP::SeparatorText(L10n::Format("sheet.section.powers", { { "n", std::to_string(powerCount) } }).c_str());
+                for (const auto& spell : sections.powers) SpellRow(spell);
+            }
+
+            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.abilities", { { "n", std::to_string(abilityCount) } }).c_str());
+            if (perkGranted > 0) {
+                ImGuiMCP::Checkbox(L10n::Format("sheet.spell.showPerkGranted", { { "n", std::to_string(perkGranted) } }).append("##sheetPG").c_str(), &sheetShowPerkAbilities);
+            }
+            if (sections.abilities.empty()) {
+                ImGuiMCP::TextDisabled("%s", L10n::T("sheet.spell.none"));
+            }
+            for (const auto& spell : sections.abilities) SpellRow(spell);
+
             if (!a_sheet.shouts.empty()) {
                 ImGuiMCP::SeparatorText(L10n::Format("sheet.section.shouts", { { "n", std::to_string(a_sheet.shouts.size()) } }).c_str());
                 for (const auto& shout : a_sheet.shouts) SpellRow(shout);

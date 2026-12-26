@@ -133,34 +133,6 @@ TEST_CASE("Sheet: perks group by skill tree, other last, level then name", "[she
     CHECK(GroupPerks({}).empty());
 }
 
-TEST_CASE("Sheet: spells group by kind, schools only split real spells", "[sheet]")
-{
-    std::vector<SpellEntry> spells{
-        Spell("Waterbreathing", SpellKind::Ability),
-        Spell("Flames", SpellKind::Spell, 14),
-        Spell("Healing", SpellKind::Spell, 16),
-        Spell("Candlelight", SpellKind::Spell, 12),
-        Spell("Voice of the Emperor", SpellKind::Power),
-        Spell("Resist Frost", SpellKind::Ability, 14),   // an ability's school must be ignored
-        Spell("Fire Rune", SpellKind::Spell, 14),
-    };
-    const auto groups = GroupSpells(spells);
-    REQUIRE(groups.size() == 5);
-    CHECK(groups[0].kind == SpellKind::Spell);
-    CHECK(groups[0].schoolSkill == 12);               // alteration first
-    CHECK(groups[1].kind == SpellKind::Spell);
-    CHECK(groups[1].schoolSkill == 14);               // destruction
-    REQUIRE(groups[1].spells.size() == 2);
-    CHECK(groups[1].spells[0].name == "Fire Rune");   // name order inside a school
-    CHECK(groups[2].schoolSkill == 16);
-    CHECK(groups[3].kind == SpellKind::Power);
-    CHECK(groups[4].kind == SpellKind::Ability);
-    CHECK(groups[4].spells.size() == 2);              // both abilities in one group
-    CHECK(groups[4].school.empty());
-
-    CHECK(GroupSpells({}).empty());
-}
-
 TEST_CASE("Sheet: the sheet never repeats what the roster profile already shows", "[sheet][contract]")
 {
     // MemberSheet must stay the complement of the roster profile (docs/20 section 1.1a).
@@ -206,7 +178,7 @@ TEST_CASE("Sheet: English and Chinese interface keys stay in step", "[sheet][l10
     }
 }
 
-TEST_CASE("Sheet: perks outside the skill trees are grouped by the plugin that brought them", "[sheet]")
+TEST_CASE("Sheet: perks outside the trees form one trailing group, a mod's perks stay together", "[sheet]")
 {
     const std::vector<PerkEntry> perks{
         Perk("Alchemy Controller", -1, 0, "", "Apothecary.esp"),
@@ -218,38 +190,81 @@ TEST_CASE("Sheet: perks outside the skill trees are grouped by the plugin that b
         Perk("Mystery", -1, 0, "", ""),
     };
     const auto groups = GroupPerks(perks);
-    REQUIRE(groups.size() == 6);
-    CHECK(groups[0].treeSkill == 0);                          // trees first
-    CHECK(groups[0].source.empty());
-    CHECK(groups[1].source == "Skyrim.esm");                  // base game before mods
-    CHECK(groups[2].source == "Apothecary.esp");              // mods alphabetical
-    CHECK(groups[2].perks.size() == 2);
-    CHECK(groups[2].perks[0].name == "Alchemy Controller");   // level 0 before level 5
-    CHECK(groups[3].source == "DodgeMod.esp");
-    CHECK(groups[4].source == "Thaumaturgy.esp");
-    CHECK(groups[5].source.empty());                          // unknown source last
-    CHECK(groups[5].treeSkill == -1);
+    REQUIRE(groups.size() == 2);                              // one tree group + ONE trailing group
+    CHECK(groups[0].treeSkill == 0);
+    CHECK(groups[1].treeSkill == -1);
+    CHECK(groups[1].tree.empty());
+    REQUIRE(groups[1].perks.size() == 6);
+    // base game first, then mods alphabetically, unknown source last; level then name inside a plugin
+    CHECK(groups[1].perks[0].name == "Sky Child");
+    CHECK(groups[1].perks[1].name == "Alchemy Controller");
+    CHECK(groups[1].perks[2].name == "Second Apothecary Perk");
+    CHECK(groups[1].perks[3].name == "Dodge Roll");
+    CHECK(groups[1].perks[4].name == "Enchanting Controller");
+    CHECK(groups[1].perks[5].name == "Mystery");
 }
 
-TEST_CASE("Sheet: abilities group by plugin, spells still by school", "[sheet]")
+TEST_CASE("Sheet: spells group by school only", "[sheet]")
+{
+    std::vector<SpellEntry> spells{
+        Spell("Flames", SpellKind::Spell, 14, "Skyrim.esm"),
+        Spell("Healing", SpellKind::Spell, 16, "Skyrim.esm"),
+        Spell("Candlelight", SpellKind::Spell, 12, "Skyrim.esm"),
+        Spell("Fire Rune", SpellKind::Spell, 14, "Skyrim.esm"),
+        Spell("Mod Cantrip", SpellKind::Spell, -1, "SomeMod.esp"),
+    };
+    const auto groups = GroupSpells(spells);
+    REQUIRE(groups.size() == 4);
+    CHECK(groups[0].schoolSkill == 12);
+    CHECK(groups[1].schoolSkill == 14);
+    REQUIRE(groups[1].spells.size() == 2);
+    CHECK(groups[1].spells[0].name == "Fire Rune");
+    CHECK(groups[2].schoolSkill == 16);
+    CHECK(groups[3].schoolSkill == -1);                       // no school last
+    CHECK(groups[3].school.empty());
+    CHECK(GroupSpells({}).empty());
+}
+
+TEST_CASE("Sheet: spells, powers and abilities are three separate lists", "[sheet]")
 {
     std::vector<SpellEntry> spells{
         Spell("Nord Blood", SpellKind::Ability, -1, "Skyrim.esm"),
         Spell("Race Monitor", SpellKind::Ability, -1, "RaceMod.esp"),
         Spell("Flames", SpellKind::Spell, 14, "Skyrim.esm"),
-        Spell("Follower Spell", SpellKind::Ability, -1, "RaceMod.esp"),
-        Spell("Voice", SpellKind::Power, -1, "Skyrim.esm"),
+        Spell("Follower Spell", SpellKind::Ability, -1, "AaaMod.esp"),
+        Spell("Voice of the Emperor", SpellKind::Power, -1, "Skyrim.esm"),
+        Spell("Minor Gift", SpellKind::LesserPower, -1, "Skyrim.esm"),
+        Spell("Odd One", SpellKind::Other, -1, "Skyrim.esm"),
+        Spell("Ancient", SpellKind::Shout, -1, "Skyrim.esm"),
     };
-    const auto groups = GroupSpells(spells);
-    REQUIRE(groups.size() == 4);
-    CHECK(groups[0].kind == SpellKind::Spell);
-    CHECK(groups[0].source.empty());
-    CHECK(groups[1].kind == SpellKind::Power);
-    CHECK(groups[1].source == "Skyrim.esm");
-    CHECK(groups[2].kind == SpellKind::Ability);
-    CHECK(groups[2].source == "Skyrim.esm");                  // base game first
-    CHECK(groups[3].source == "RaceMod.esp");
-    CHECK(groups[3].spells.size() == 2);
+    const auto sections = SplitSpells(spells);
+    REQUIRE(sections.spells.size() == 1);
+    CHECK(sections.spells[0].name == "Flames");
+    REQUIRE(sections.powers.size() == 2);                     // power and lesser power together
+    REQUIRE(sections.abilities.size() == 5);                  // abilities and everything else
+    // base game before mods, mods alphabetically, then by name
+    CHECK(sections.abilities[0].name == "Ancient");
+    CHECK(sections.abilities[1].name == "Nord Blood");
+    CHECK(sections.abilities[2].name == "Odd One");
+    CHECK(sections.abilities[3].source == "AaaMod.esp");
+    CHECK(sections.abilities[4].source == "RaceMod.esp");
+
+    const auto empty = SplitSpells({});
+    CHECK(empty.spells.empty());
+    CHECK(empty.powers.empty());
+    CHECK(empty.abilities.empty());
+}
+
+TEST_CASE("Sheet: effect descriptions expand their own numbers and drop unknown tokens", "[sheet]")
+{
+    CHECK(ExpandEffectText("Fortify health by <mag> points for <dur> seconds.", 25.0f, 60, 0) ==
+          "Fortify health by 25 points for 60 seconds.");
+    CHECK(ExpandEffectText("Damage <MAG> in <area> feet", 12.5f, 0, 10) == "Damage 12.5 in 10 feet");   // case-insensitive
+    CHECK(ExpandEffectText("Unknown <foo> token stays gone", 1, 1, 1) == "Unknown  token stays gone");
+    CHECK(ExpandEffectText("a < b and no closing", 1, 1, 1) == "a < b and no closing");                 // unclosed '<' kept
+    CHECK(ExpandEffectText("", 1, 1, 1).empty());
+    CHECK(ExpandEffectText("plain text", 5, 5, 5) == "plain text");
+    CHECK(ExpandEffectText("<mag>", 0.0f, 0, 0) == "0");                                                // zero is a real value
 }
 
 TEST_CASE("Sheet: base-game plugin detection", "[sheet]")
