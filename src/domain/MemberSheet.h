@@ -50,6 +50,8 @@ namespace SW::Domain
         std::string name;
         std::string description;       // game text as the perk menu shows it, may be empty (many mod perks have none)
         std::string source;            // plugin that defines the perk, e.g. "Skyrim.esm"; empty = unknown
+        std::string editorId;          // may be empty: only used to tag the perk for the class inference
+        std::vector<std::string> tags; // class-inference tags (fire, dualWield, ...), set by TagsForPerk
         bool        internal{ false }; // a mod's helper perk (see IsInternalName); can be hidden on the page
         std::string tree;              // game-localized skill name, empty = not in a skill tree
         int         treeSkill{ -1 };   // 0..17, -1 = other
@@ -67,6 +69,7 @@ namespace SW::Domain
         std::string source;            // defining plugin, empty = unknown
         bool        perkGranted{ false };   // an ability that a listed perk with the same name brings along
         bool        internal{ false };      // a mod's helper ability (name keyword, or every effect hidden in the UI and no text)
+        std::vector<std::string> tags;      // class-inference tags from the effects (fire, frost, shock, heal, undeadHunt, necro, daedra)
         SpellKind   kind{ SpellKind::Spell };
         std::string school;            // game-localized skill name, empty = none
         int         schoolSkill{ -1 }; // 0..17, -1 = none
@@ -93,6 +96,7 @@ namespace SW::Domain
         std::vector<std::pair<std::string, StatValue>> resistances;   // key ("fire", "frost", "shock", "magic", "poison", "disease"), value
 
         std::vector<SkillEntry> skills;     // up to 18, in stable index order
+        std::array<int, kSkillCount> treeSizes{};   // perks in each skill's tree (0 = unknown), for the class inference
         std::vector<PerkEntry>  perks;
         std::vector<SpellEntry> spells;
         std::vector<SpellEntry> shouts;

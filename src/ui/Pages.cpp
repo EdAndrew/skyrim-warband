@@ -1,6 +1,7 @@
 #include "ui/Pages.h"
 
 #include <array>
+#include <unordered_map>
 #include <format>
 
 #include "core/Settings.h"
@@ -8,9 +9,11 @@
 #include "domain/MemberId.h"
 #include "domain/Names.h"
 #include "domain/RankSystem.h"
+#include "domain/ClassInference.h"
 #include "domain/MemberSheet.h"
 #include "domain/Stations.h"
 #include "game/Candidates.h"
+#include "game/ClassRulesStore.h"
 #include "game/Items.h"
 #include "game/Text.h"
 #include "game/Warband.h"
@@ -907,6 +910,57 @@ namespace SW::UI::Pages
             return L10n::T("sheet.res." + a_key);
         }
 
+        // ---- class (read-only label, worked out from skills, perks and spells; never saved) --------
+        std::unordered_map<std::string, Domain::ClassResult> lastClass;   // UI thread only: damps flicker between refreshes
+
+        std::string ClassName(const Domain::ClassResult& a_result)
+        {
+            std::string name;
+            if (a_result.composite.size() == 2 && a_result.id.ends_with(".composite")) {
+                name = L10n::Format("class.compose." + a_result.system, { { "a", L10n::T("class.short." + a_result.composite[0]) },
+                                                                          { "b", L10n::T("class.short." + a_result.composite[1]) } });
+            } else {
+                name = L10n::T("class." + a_result.id);
+            }
+            if (!a_result.alsoTrains.empty()) {
+                name = L10n::Format("class.alsoTrains", { { "name", name }, { "other", L10n::T("class." + a_result.alsoTrains) } });
+            }
+            return name;
+        }
+
+        void RenderClass(const Domain::MemberSheet& a_sheet)
+        {
+            if (a_sheet.skills.empty()) return;   // nothing readable: say nothing rather than guess
+            auto&       previous = lastClass[a_sheet.memberId];
+            const auto  result = Domain::Infer(a_sheet, G::ClassRulesStore::Get(), previous.id.empty() ? nullptr : &previous);
+            previous = result;
+
+            const auto name = ClassName(result);
+            ImGuiMCP::Text("%s", L10n::Format("sheet.class", { { "name", name } }).c_str());
+            if (result.path.size() > 1 && result.reason != "supportOverride") {
+                std::string path;
+                for (const auto& id : result.path) path += (path.empty() ? "" : "  ›  ") + std::string(L10n::T("class." + id));
+                ImGuiMCP::SameLine();
+                ImGuiMCP::TextDisabled("%s", path.c_str());
+            }
+
+            // the reasoning: why this label, and how close the nearest lines were
+            std::vector<TipLine> tip;
+            tip.push_back({ L10n::Format("sheet.class.reason." + result.reason, { { "name", name } }), false });
+            for (const auto& e : result.evidence) {
+                tip.push_back({ L10n::Format("sheet.class.tip.evidence", { { "line", L10n::T("class." + e.line) }, { "skill", Num(e.skill) },
+                                                                              { "perks", std::to_string(e.perks) },
+                                                                              { "score", std::format("{:.0f}", e.score * 100.0f) } }), true });
+            }
+            if (!result.branches.empty()) {
+                std::string list;
+                for (const auto& [id, n] : result.branches) list += (list.empty() ? "" : "  ·  ") + std::format("{} {}", L10n::T("class." + id), n);
+                tip.push_back({ L10n::Format("sheet.class.tip.branches", { { "list", list } }), true });
+            }
+            if (result.lowLevel) tip.push_back({ L10n::T("sheet.class.lowLevel"), true });
+            ShowTooltip(L10n::Format("sheet.class.tip.title", { { "pct", std::format("{:.0f}", result.confidence * 100.0f) } }), tip);
+        }
+
         void PerkRow(const Domain::PerkEntry& a_perk)
         {
             std::string line = a_perk.name.empty() ? "?" : a_perk.name;
@@ -974,8 +1028,8 @@ namespace SW::UI::Pages
             const auto internal = Domain::CountInternal(a_sheet);
             if (internal.Total() > 0) {
                 const auto label = L10n::Format("sheet.hideInternal", { { "n", std::to_string(internal.Total()) } }) + "##sheetHideInternal";
-                if (ImGuiMCP::Checkbox(label.c_str(), &settings.hideInternalAbilities)) {
-                    settings.Save();
+                if (ImGuiMCP::Checkbox(label.c_str(), &settings.hideInternalAbilities) && !settings.Save()) {
+                    logger::warn("Member sheet: could not save the 'hide internal abilities' choice");
                 }
                 ShowTooltip(L10n::T("sheet.hideInternal.title"), { { L10n::T("sheet.hideInternal.help"), false } });
             }
@@ -989,6 +1043,7 @@ namespace SW::UI::Pages
             if (a_sheet.sex == "female") personal += std::string("  ·  ") + L10n::T("sheet.sex.female");
             else if (a_sheet.sex == "male") personal += std::string("  ·  ") + L10n::T("sheet.sex.male");
             ImGuiMCP::Text("%s", personal.c_str());
+            RenderClass(a_sheet);
 
             if (a_sheet.source == Domain::SheetSource::Live) {
                 ImGuiMCP::SeparatorText(L10n::T("sheet.section.attributes"));

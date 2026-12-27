@@ -19,7 +19,10 @@
 #include "domain/FormRef.h"
 #include "game/FormLookup.h"
 #include "game/GameForms.h"
+#include "domain/ClassInference.h"
+#include "game/ClassRulesStore.h"
 #include "game/MemberSheetReader.h"
+#include "game/Text.h"
 #include "game/Warband.h"
 
 namespace SW::Spikes
@@ -449,6 +452,37 @@ namespace SW::Spikes
             for (auto& line : Game::MemberSheetReader::Diagnose(id, target, today)) {
                 ProbeLog(std::move(line));
             }
+        });
+    }
+
+    void DumpClasses()
+    {
+        SKSE::GetTaskInterface()->AddTask([]() {
+            const auto model = Game::Warband::Get().GetModel();
+            if (!model) {
+                ProbeLog("S-44: no model yet");
+                return;
+            }
+            float today = 0.0f;
+            if (auto* calendar = RE::Calendar::GetSingleton()) today = calendar->GetDaysPassed();
+            const auto& rules = Game::ClassRulesStore::Get();
+            ProbeLog(std::format("S-44: ---- DUMP classes day={:.2f} rules: {} systems, {} lines ----", today, rules.systems.size(), rules.lines.size()));
+            int count = 0;
+            for (const auto& member : model->roster.members) {
+                if (member.isPlayer || member.status != Domain::MemberStatus::Active) continue;
+                const auto sheet = Game::MemberSheetReader::Collect(member.id, Game::Warband::Get().SheetTarget(member.id), today);
+                const auto cls = Domain::Infer(sheet, rules);
+                std::string path;
+                for (const auto& id : cls.path) path += (path.empty() ? "" : "/") + id;
+                std::string top;
+                for (const auto& e : cls.evidence) top += std::format("{}{}={:.2f}(sk {:.0f},pk {})", top.empty() ? "" : " ", e.line, e.score, e.skill, e.perks);
+                std::string branches;
+                for (const auto& [id, n] : cls.branches) branches += std::format("{}{}={}", branches.empty() ? "" : ",", id, n);
+                ProbeLog(std::format("S-44: {} lv={} src={} -> {} [{}] conf={:.2f}{} top=[{}] branches=[{}]", Game::Text::MemberName(*model, member.id),
+                    sheet.level, static_cast<int>(sheet.source), path, cls.reason, cls.confidence, cls.lowLevel ? " lowLevel" : "", top, branches));
+                ++count;
+            }
+            ProbeLog(std::format("S-44: ---- {} member(s) ----", count));
         });
     }
 }

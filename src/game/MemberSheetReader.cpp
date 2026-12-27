@@ -2,8 +2,10 @@
 
 #include "core/Json.h"
 #include "core/Paths.h"
+#include "game/ClassRulesStore.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <format>
 #include <unordered_map>
@@ -56,6 +58,13 @@ namespace SW::Game::MemberSheetReader
         }
 
         // perk -> skill index, built once from the skill perk trees (BFS from each tree root).
+        // Also counts the perks of every tree: the class inference needs "how much of the tree she owns".
+        std::array<int, Domain::kSkillCount>& TreeSizesMutable()
+        {
+            static std::array<int, Domain::kSkillCount> sizes{};
+            return sizes;
+        }
+
         const std::unordered_map<const RE::BGSPerk*, int>& PerkTrees()
         {
             static std::unordered_map<const RE::BGSPerk*, int> map;
@@ -71,7 +80,7 @@ namespace SW::Game::MemberSheetReader
                     const auto* node = stack.back();
                     stack.pop_back();
                     if (!node || !seen.insert(node).second) continue;
-                    if (node->perk) map.try_emplace(node->perk, i);
+                    if (node->perk && map.try_emplace(node->perk, i).second) ++TreeSizesMutable()[static_cast<std::size_t>(i)];
                     for (const auto* child : node->children) stack.push_back(child);
                 }
             }
@@ -202,6 +211,39 @@ namespace SW::Game::MemberSheetReader
             return kind != SpellKind::Other;
         }
 
+        // Tags that tell WHAT a spell does, taken from its effects: the game's own data, not names, so they
+        // hold for any mod and any language. Only castable spells are tagged.
+        std::vector<std::string> SpellTags(const RE::SpellItem* a_spell)
+        {
+            std::vector<std::string> tags;
+            if (!a_spell) return tags;
+            const auto add = [&](const char* a_tag) {
+                if (std::ranges::find(tags, a_tag) == tags.end()) tags.emplace_back(a_tag);
+            };
+            using Arch = RE::EffectSetting::Archetype;
+            for (const auto* effect : a_spell->effects) {
+                const auto* base = effect ? effect->baseEffect : nullptr;
+                if (!base) continue;
+                switch (base->data.resistVariable) {
+                    case RE::ActorValue::kResistFire: add("fire"); break;
+                    case RE::ActorValue::kResistFrost: add("frost"); break;
+                    case RE::ActorValue::kResistShock: add("shock"); break;
+                    default: break;
+                }
+                switch (base->GetArchetype()) {
+                    case Arch::kTurnUndead: add("undeadHunt"); break;
+                    case Arch::kReanimate: add("necro"); break;
+                    case Arch::kBanish: add("daedra"); break;
+                    case Arch::kValueModifier:
+                    case Arch::kPeakValueModifier:
+                        if (base->data.primaryAV == RE::ActorValue::kHealth && !base->IsHostile() && !base->IsDetrimental()) add("heal");
+                        break;
+                    default: break;
+                }
+            }
+            return tags;
+        }
+
         SpellEntry MakeSpell(RE::SpellItem* a_spell, RE::Actor* a_actor, const char* a_origin)
         {
             SpellEntry e;
@@ -214,6 +256,7 @@ namespace SW::Game::MemberSheetReader
             e.internal = e.kind == SpellKind::Ability &&
                          (Domain::IsInternalName(e.name, InternalKeywords()) || (AllEffectsHidden(a_spell) && e.description.empty()));
             if (e.kind == SpellKind::Spell) {
+                e.tags = SpellTags(a_spell);
                 const int skill = SkillIndexOf(a_spell->GetAssociatedSkill());
                 e.schoolSkill = skill;
                 if (skill >= 0) e.school = SkillNames()[static_cast<std::size_t>(skill)];
@@ -229,6 +272,7 @@ namespace SW::Game::MemberSheetReader
             if (const char* name = a_perk->GetFullName(); name && *name) e.name = name;
             e.description   = DescriptionOf(a_perk);
             e.source        = SourceOf(a_perk);
+            if (const char* edid = a_perk->GetFormEditorID(); edid && *edid) e.editorId = edid;
             e.internal      = Domain::IsInternalName(e.name, InternalKeywords());
             e.requiredLevel = a_perk->data.level;
             e.numRanks      = std::max<int>(1, a_perk->data.numRanks);
@@ -238,6 +282,7 @@ namespace SW::Game::MemberSheetReader
                 e.treeSkill = it->second;
                 e.tree      = SkillNames()[static_cast<std::size_t>(it->second)];
             }
+            e.tags = Domain::TagsForPerk(e, ClassRulesStore::Get());
             return e;
         }
 
@@ -341,6 +386,9 @@ namespace SW::Game::MemberSheetReader
         auto*             actor = a_target.actor;
         const RE::TESNPC* npc   = BaseNpc(a_target);
         if (!npc && !actor) return sheet;   // Unavailable: nothing to read
+
+        (void)PerkTrees();   // builds the tree map and the tree sizes once
+        sheet.treeSizes = TreeSizesMutable();
 
         // ---- personal -------------------------------------------------------------------------
         sheet.level       = actor ? actor->GetLevel() : npc->GetLevel();
@@ -492,6 +540,10 @@ namespace SW::Game::MemberSheetReader
         for (const auto& p : mergedPerks) if (p.treeSkill >= 0) ++treeMapped;
         line(std::format("S-38: perkTree map entries={} mappedInList={}/{}", PerkTrees().size(), treeMapped, mergedPerks.size()));
         for (const auto& p : mergedPerks) {
+            std::string tags;
+            for (const auto& tag : p.tags) tags += (tags.empty() ? "" : ",") + tag;
+            line(std::format("S-42: perk '{}' edid={} tree='{}' tags=[{}] internal={} desc='{}'", p.name, p.editorId, p.tree, tags, p.internal ? 1 : 0,
+                p.description.substr(0, 80)));
             line(std::format("S-38: perk '{}' tree='{}' src={} internal={} level={} rank={}/{} desc='{}'", p.name, p.tree, p.source, p.internal ? 1 : 0,
                 p.requiredLevel, p.rank, p.numRanks, p.description.substr(0, 120)));
         }
@@ -514,6 +566,9 @@ namespace SW::Game::MemberSheetReader
             added.size(), raceSpells.size(), recordShouts.size(), raceShouts.size(), recordLeveled, raceLeveled));
         const auto dumpSpells = [&](const std::vector<SpellEntry>& a_list) {
             for (const auto& s : a_list) {
+                std::string tags;
+                for (const auto& tag : s.tags) tags += (tags.empty() ? "" : ",") + tag;
+                line(std::format("S-43: spell '{}' kind={} school='{}' tags=[{}]", s.name, static_cast<int>(s.kind), s.school, tags));
                 line(std::format("S-39: {} '{}' kind={} school='{}' cost={:.0f} src={} internal={} desc='{}'", s.origin, s.name, static_cast<int>(s.kind),
                     s.school, s.cost, s.source, s.internal ? 1 : 0, s.description.substr(0, 120)));
             }
@@ -544,6 +599,17 @@ namespace SW::Game::MemberSheetReader
         const double collectMs = MsSince(t0);
         line(std::format("S-41: ms stats={:.3f} perkRecord={:.3f} perkScan={:.3f} spells={:.3f} | Collect total={:.3f} (perkTrees warm)", statsMs,
             recordMs, scanMs, spellMs, collectMs));
+        {
+            const auto cls = Domain::Infer(sheet, ClassRulesStore::Get());
+            std::string top;
+            for (const auto& e : cls.evidence) top += std::format("{}{}={:.2f}(skill {:.0f}, perks {})", top.empty() ? "" : " ", e.line, e.score, e.skill, e.perks);
+            std::string branches;
+            for (const auto& [id, n] : cls.branches) branches += std::format("{}{}={}", branches.empty() ? "" : ",", id, n);
+            std::string path;
+            for (const auto& id : cls.path) path += (path.empty() ? "" : "/") + id;
+            line(std::format("S-44: class id={} path={} reason={} conf={:.2f} lowLevel={} top=[{}] branches=[{}]", cls.id, path, cls.reason,
+                cls.confidence, cls.lowLevel ? 1 : 0, top, branches));
+        }
         line(std::format("S-41: sheet source={} level={} skills={} perks={}({}) spells={}({}) shouts={} leveled={}",
             static_cast<int>(sheet.source), sheet.level, sheet.skills.size(), sheet.perks.size(), static_cast<int>(sheet.perkPath),
             sheet.spells.size(), static_cast<int>(sheet.spellPath), sheet.shouts.size(), sheet.unexpandedLeveledLists));

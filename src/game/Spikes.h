@@ -20,4 +20,6 @@ namespace SW::Spikes
     void DumpMarkers();
     // S-37..S-41: read the selected roster member every independent way and log the comparison.
     void DumpSheet(std::string a_member);
+    // S-44: infer the class of every active roster member and log it, for a one-pass review.
+    void DumpClasses();
 }

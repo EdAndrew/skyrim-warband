@@ -348,6 +348,10 @@ namespace SW::UI
                 Spikes::DumpSheet(Pages::SelectedMemberId());
             }
             ImGuiMCP::SameLine();
+            if (ImGuiMCP::Button("DUMP classes")) {
+                Spikes::DumpClasses();
+            }
+            ImGuiMCP::SameLine();
             if (ImGuiMCP::Button("MARK S-40 near")) {
                 Spikes::MarkDialogueProbe("S-40 near");
             }
