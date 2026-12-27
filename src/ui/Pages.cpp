@@ -921,6 +921,7 @@ namespace SW::UI::Pages
             if (!a_perk.tree.empty()) tip.push_back({ L10n::Format("sheet.tip.tree", { { "tree", a_perk.tree } }), true });
             if (a_perk.requiredLevel > 0) tip.push_back({ L10n::Format("sheet.tip.level", { { "level", std::to_string(a_perk.requiredLevel) } }), true });
             if (a_perk.numRanks > 1) tip.push_back({ L10n::Format("sheet.tip.rank", { { "rank", std::to_string(a_perk.rank) }, { "max", std::to_string(a_perk.numRanks) } }), true });
+            if (a_perk.internal) tip.push_back({ L10n::T("sheet.tip.internal"), true });
             tip.push_back({ SourceLine(a_perk.source), true });
             ShowTooltip(a_perk.name.empty() ? "?" : a_perk.name, tip);
         }
@@ -939,6 +940,7 @@ namespace SW::UI::Pages
             tip.push_back({ kind, true });
             if (a_spell.cost >= 0.0f) tip.push_back({ L10n::Format("sheet.spell.cost", { { "cost", Num(a_spell.cost) } }), true });
             if (a_spell.perkGranted) tip.push_back({ L10n::T("sheet.tip.perkGranted"), true });
+            if (a_spell.internal) tip.push_back({ L10n::T("sheet.tip.internal"), true });
             tip.push_back({ SourceLine(a_spell.source), true });
             ShowTooltip(a_spell.name.empty() ? "?" : a_spell.name, tip);
         }
@@ -966,6 +968,18 @@ namespace SW::UI::Pages
                 ImGuiMCP::SameLine();
                 ImGuiMCP::TextColored(kError, "%s", L10n::T("sheet.dead"));
             }
+
+            // one switch for the whole page: mods' internal helper perks and abilities
+            auto&      settings = Settings::Get();
+            const auto internal = Domain::CountInternal(a_sheet);
+            if (internal.Total() > 0) {
+                const auto label = L10n::Format("sheet.hideInternal", { { "n", std::to_string(internal.Total()) } }) + "##sheetHideInternal";
+                if (ImGuiMCP::Checkbox(label.c_str(), &settings.hideInternalAbilities)) {
+                    settings.Save();
+                }
+                ShowTooltip(L10n::T("sheet.hideInternal.title"), { { L10n::T("sheet.hideInternal.help"), false } });
+            }
+            const bool hide = settings.hideInternalAbilities;
 
             // personal: level, race, sex (name, post, rank and status are in the profile above)
             ImGuiMCP::SeparatorText(L10n::T("sheet.section.personal"));
@@ -1020,14 +1034,18 @@ namespace SW::UI::Pages
 
             // perks: skill trees first, then one trailing group for everything outside the trees.
             // The defining plugin is only ever shown in the tooltip, never on the page.
-            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.perks", { { "n", std::to_string(a_sheet.perks.size()) } }).c_str());
+            std::vector<Domain::PerkEntry> shownPerks;
+            for (const auto& perk : a_sheet.perks) {
+                if (!(hide && perk.internal)) shownPerks.push_back(perk);
+            }
+            ImGuiMCP::SeparatorText(L10n::Format("sheet.section.perks", { { "n", std::to_string(shownPerks.size()) } }).c_str());
             if (a_sheet.perkPath == Domain::SheetPath::Record) {
                 ImGuiMCP::TextColored(kMuted, "%s", L10n::T("sheet.perk.recordOnly"));
             }
-            if (a_sheet.perks.empty()) {
+            if (shownPerks.empty()) {
                 ImGuiMCP::TextDisabled("%s", L10n::T("sheet.perk.none"));
             }
-            for (const auto& group : Domain::GroupPerks(a_sheet.perks)) {
+            for (const auto& group : Domain::GroupPerks(std::move(shownPerks))) {
                 const char* heading = group.tree.empty() ? L10n::T("sheet.perk.other") : group.tree.c_str();
                 ImGuiMCP::TextColored(kMuted, "%s (%d)", heading, static_cast<int>(group.perks.size()));
                 for (const auto& perk : group.perks) PerkRow(perk);
@@ -1037,12 +1055,14 @@ namespace SW::UI::Pages
             int perkGranted = 0;
             std::vector<Domain::SpellEntry> visible;
             for (const auto& spell : a_sheet.spells) {
+                if (hide && spell.internal) continue;
                 if (spell.perkGranted) ++perkGranted;
                 if (!spell.perkGranted || sheetShowPerkAbilities) visible.push_back(spell);
             }
             auto sections = Domain::SplitSpells(std::move(visible));
             std::size_t spellCount = 0, powerCount = 0, abilityCount = 0;
             for (const auto& s : a_sheet.spells) {
+                if (hide && s.internal) continue;
                 switch (s.kind) {
                     case Domain::SpellKind::Spell: ++spellCount; break;
                     case Domain::SpellKind::Power:

@@ -4,5 +4,6 @@
   "devTools": false,
   "helloChance": 0,
   "advancedMode": false,
-  "feeWaiver": true
+  "feeWaiver": true,
+  "hideInternalAbilities": true
 }

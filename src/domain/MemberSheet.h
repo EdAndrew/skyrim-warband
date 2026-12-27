@@ -50,6 +50,7 @@ namespace SW::Domain
         std::string name;
         std::string description;       // game text as the perk menu shows it, may be empty (many mod perks have none)
         std::string source;            // plugin that defines the perk, e.g. "Skyrim.esm"; empty = unknown
+        bool        internal{ false }; // a mod's helper perk (see IsInternalName); can be hidden on the page
         std::string tree;              // game-localized skill name, empty = not in a skill tree
         int         treeSkill{ -1 };   // 0..17, -1 = other
         int         requiredLevel{ 0 };
@@ -65,6 +66,7 @@ namespace SW::Domain
         std::string description;       // game text, may be empty
         std::string source;            // defining plugin, empty = unknown
         bool        perkGranted{ false };   // an ability that a listed perk with the same name brings along
+        bool        internal{ false };      // a mod's helper ability (name keyword, or every effect hidden in the UI and no text)
         SpellKind   kind{ SpellKind::Spell };
         std::string school;            // game-localized skill name, empty = none
         int         schoolSkill{ -1 }; // 0..17, -1 = none
@@ -141,6 +143,14 @@ namespace SW::Domain
     // Expands the <mag>, <dur> and <area> tokens of an effect description with the effect's own numbers.
     // Any other <...> token is dropped, an unclosed '<' is kept as text.
     [[nodiscard]] std::string ExpandEffectText(std::string_view a_text, float a_magnitude, int a_duration, int a_area);
+
+    // True when the name contains one of the keywords, case-insensitively. Empty names and empty keywords never match.
+    [[nodiscard]] bool IsInternalName(std::string_view a_name, const std::vector<std::string>& a_keywords);
+    // Built-in keyword list, used when data/.../sheet_internal.json is missing or unreadable.
+    [[nodiscard]] const std::vector<std::string>& DefaultInternalKeywords();
+    // Counts of entries flagged internal.
+    struct InternalCounts { int perks{ 0 }; int spells{ 0 }; [[nodiscard]] int Total() const { return perks + spells; } };
+    [[nodiscard]] InternalCounts CountInternal(const struct MemberSheet& a_sheet);
 
     // Base-game plugins (Skyrim, its updates and the official DLC, Creation Club "cc*") sort before mods.
     [[nodiscard]] bool IsBaseGamePlugin(std::string_view a_plugin);

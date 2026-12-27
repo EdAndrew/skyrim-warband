@@ -23,6 +23,7 @@ namespace SW
             helloChance = std::clamp(a_json.value("helloChance", helloChance), 0, 100);
             advancedMode = a_json.value("advancedMode", advancedMode);
             feeWaiver = a_json.value("feeWaiver", feeWaiver);
+            hideInternalAbilities = a_json.value("hideInternalAbilities", hideInternalAbilities);
             moveDistantMembers = a_json.value("moveDistantMembers", moveDistantMembers);
             if (a_json.contains("stationExempt") && a_json["stationExempt"].is_array()) {
                 stationExempt.clear();
@@ -62,6 +63,7 @@ namespace SW
             { "helloChance", helloChance },
             { "advancedMode", advancedMode },
             { "feeWaiver", feeWaiver },
+            { "hideInternalAbilities", hideInternalAbilities },
             { "moveDistantMembers", moveDistantMembers },
             { "stationExempt", stationExempt }
         };

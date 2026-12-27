@@ -304,3 +304,63 @@ TEST_CASE("Sheet: duplicate abilities collapse and perk-granted ones are marked"
     std::vector<SpellEntry> none;
     CHECK(TidySpells(none, perks) == 0);
 }
+
+TEST_CASE("Sheet: internal helper names are recognised case-insensitively, real content is left alone", "[sheet]")
+{
+    const auto& words = DefaultInternalKeywords();
+    REQUIRE_FALSE(words.empty());
+
+    // names observed in the 2026-12-27 in-game probe
+    CHECK(IsInternalName("Dodge Roll Controller Spell", words));
+    CHECK(IsInternalName("Follower Registration Spell", words));
+    CHECK(IsInternalName("General Racial Adjuster", words));
+    CHECK(IsInternalName("Nord Race Monitor", words));
+    CHECK(IsInternalName("Stamina Controller Ability", words));
+    CHECK(IsInternalName("Apothecary and Thaumaturgy Controller", words));
+    CHECK(IsInternalName("Bleed CONTROLLER Perk", words));        // case-insensitive
+    CHECK(IsInternalName("附魔控制器", words));                     // Chinese name from the same mods
+
+    // things a player actually owns must never be swallowed
+    CHECK_FALSE(IsInternalName("Armsman", words));
+    CHECK_FALSE(IsInternalName("诺德人血统", words));
+    CHECK_FALSE(IsInternalName("Healing", words));
+    CHECK_FALSE(IsInternalName("Fire Mastery", words));
+    CHECK_FALSE(IsInternalName("", words));
+    CHECK_FALSE(IsInternalName("Controller", {}));                 // no keywords, no match
+    CHECK_FALSE(IsInternalName("Controller", { "" }));             // an empty keyword never matches everything
+}
+
+TEST_CASE("Sheet: internal counts add up over perks and spells", "[sheet]")
+{
+    MemberSheet sheet;
+    CHECK(CountInternal(sheet).Total() == 0);
+    PerkEntry a = Perk("A", -1, 0), b = Perk("B", -1, 0);
+    a.internal = true;
+    sheet.perks = { a, b };
+    SpellEntry s1 = Spell("S1", SpellKind::Ability), s2 = Spell("S2", SpellKind::Ability), s3 = Spell("S3", SpellKind::Spell, 14);
+    s1.internal = true;
+    s2.internal = true;
+    sheet.spells = { s1, s2, s3 };
+    const auto counts = CountInternal(sheet);
+    CHECK(counts.perks == 1);
+    CHECK(counts.spells == 2);
+    CHECK(counts.Total() == 3);
+}
+
+TEST_CASE("Sheet: the shipped keyword file is valid and covers the default list", "[sheet][contract]")
+{
+    using nlohmann::json;
+    std::ifstream file(std::string(SW_SOURCE_DIR) + "/data/SKSE/Plugins/SkyrimWarband/sheet_internal.json");
+    REQUIRE(file.good());
+    const auto doc = json::parse(file);
+    REQUIRE(doc.contains("keywords"));
+    std::vector<std::string> shipped;
+    for (const auto& k : doc["keywords"]) shipped.push_back(k.get<std::string>());
+    for (const auto& word : DefaultInternalKeywords()) {
+        CHECK(std::ranges::find(shipped, word) != shipped.end());   // the built-in fallback never drifts from the data file
+    }
+
+    std::ifstream settings(std::string(SW_SOURCE_DIR) + "/data/SKSE/Plugins/SkyrimWarband/settings.json");
+    REQUIRE(settings.good());
+    CHECK(json::parse(settings).value("hideInternalAbilities", false));   // hidden by default
+}

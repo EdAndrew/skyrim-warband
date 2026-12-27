@@ -438,5 +438,9 @@
   "sheet.tip.sourceUnknown": "Source: unknown",
   "sheet.tip.perkGranted": "Brought along by a perk of the same name.",
   "sheet.section.powers": "Powers ({n})",
-  "sheet.section.abilities": "Abilities ({n})"
+  "sheet.section.abilities": "Abilities ({n})",
+  "sheet.hideInternal": "Hide mods' internal helper perks and abilities ({n})",
+  "sheet.hideInternal.title": "Internal helpers",
+  "sheet.hideInternal.help": "Mods such as combat, alchemy or follower frameworks add controller / monitor / registration entries that only they use. Hidden by default; the choice is saved. More words can be added in sheet_internal.json.",
+  "sheet.tip.internal": "A mod's internal helper (hidden when the switch is on)."
 }

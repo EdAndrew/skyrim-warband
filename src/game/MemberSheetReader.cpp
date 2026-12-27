@@ -1,5 +1,8 @@
 #include "game/MemberSheetReader.h"
 
+#include "core/Json.h"
+#include "core/Paths.h"
+
 #include <algorithm>
 #include <chrono>
 #include <format>
@@ -135,6 +138,33 @@ namespace SW::Game::MemberSheetReader
             return text;
         }
 
+        // Keywords come from data/.../sheet_internal.json so other mods' helper names can be added without a rebuild.
+        const std::vector<std::string>& InternalKeywords()
+        {
+            static std::vector<std::string> keywords;
+            static bool                     loaded = false;
+            if (loaded) return keywords;
+            loaded = true;
+            if (const auto doc = Json::Read(Paths::DataDir() / "sheet_internal.json"); doc && doc->contains("keywords") && (*doc)["keywords"].is_array()) {
+                for (const auto& k : (*doc)["keywords"]) {
+                    if (k.is_string() && !k.get<std::string>().empty()) keywords.push_back(k.get<std::string>());
+                }
+            }
+            if (keywords.empty()) keywords = Domain::DefaultInternalKeywords();
+            return keywords;
+        }
+
+        // Every effect is flagged "hide in UI": the game itself keeps it out of the active-effects list.
+        bool AllEffectsHidden(const RE::MagicItem* a_item)
+        {
+            if (!a_item || a_item->effects.empty()) return false;
+            for (const auto* effect : a_item->effects) {
+                if (!effect || !effect->baseEffect) return false;
+                if (!effect->baseEffect->data.flags.all(RE::EffectSetting::EffectSettingData::Flag::kHideInUI)) return false;
+            }
+            return true;
+        }
+
         // The perk filter the page uses everywhere: a perk the player would see in a perk menu.
         bool ShownPerk(const RE::BGSPerk* a_perk)
         {
@@ -180,6 +210,9 @@ namespace SW::Game::MemberSheetReader
             e.origin      = a_origin;
             e.source      = SourceOf(a_spell);
             e.description = SpellDescription(a_spell);
+            // Abilities only: powers and spells are things the player can actually use.
+            e.internal = e.kind == SpellKind::Ability &&
+                         (Domain::IsInternalName(e.name, InternalKeywords()) || (AllEffectsHidden(a_spell) && e.description.empty()));
             if (e.kind == SpellKind::Spell) {
                 const int skill = SkillIndexOf(a_spell->GetAssociatedSkill());
                 e.schoolSkill = skill;
@@ -196,6 +229,7 @@ namespace SW::Game::MemberSheetReader
             if (const char* name = a_perk->GetFullName(); name && *name) e.name = name;
             e.description   = DescriptionOf(a_perk);
             e.source        = SourceOf(a_perk);
+            e.internal      = Domain::IsInternalName(e.name, InternalKeywords());
             e.requiredLevel = a_perk->data.level;
             e.numRanks      = std::max<int>(1, a_perk->data.numRanks);
             e.rank          = std::clamp(a_rank, 1, e.numRanks);
@@ -458,8 +492,8 @@ namespace SW::Game::MemberSheetReader
         for (const auto& p : mergedPerks) if (p.treeSkill >= 0) ++treeMapped;
         line(std::format("S-38: perkTree map entries={} mappedInList={}/{}", PerkTrees().size(), treeMapped, mergedPerks.size()));
         for (const auto& p : mergedPerks) {
-            line(std::format("S-38: perk '{}' tree='{}' src={} level={} rank={}/{} desc='{}'", p.name, p.tree, p.source, p.requiredLevel, p.rank,
-                p.numRanks, p.description.substr(0, 120)));
+            line(std::format("S-38: perk '{}' tree='{}' src={} internal={} level={} rank={}/{} desc='{}'", p.name, p.tree, p.source, p.internal ? 1 : 0,
+                p.requiredLevel, p.rank, p.numRanks, p.description.substr(0, 120)));
         }
 
         // S-39: spells by source
@@ -480,8 +514,8 @@ namespace SW::Game::MemberSheetReader
             added.size(), raceSpells.size(), recordShouts.size(), raceShouts.size(), recordLeveled, raceLeveled));
         const auto dumpSpells = [&](const std::vector<SpellEntry>& a_list) {
             for (const auto& s : a_list) {
-                line(std::format("S-39: {} '{}' kind={} school='{}' cost={:.0f} src={} desc='{}'", s.origin, s.name, static_cast<int>(s.kind),
-                    s.school, s.cost, s.source, s.description.substr(0, 120)));
+                line(std::format("S-39: {} '{}' kind={} school='{}' cost={:.0f} src={} internal={} desc='{}'", s.origin, s.name, static_cast<int>(s.kind),
+                    s.school, s.cost, s.source, s.internal ? 1 : 0, s.description.substr(0, 120)));
             }
         };
         dumpSpells(recordSpells);

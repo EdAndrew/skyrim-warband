@@ -1,0 +1,17 @@
+{
+  "_comment": "Member sheet: a perk or ability whose name contains one of these words (case-insensitive) is treated as a mod's internal helper and can be hidden with the 'Hide internal abilities' switch. Add words here for other mods; no rebuild needed.",
+  "keywords": [
+    "controller",
+    "monitor",
+    "registration",
+    "adjuster",
+    "framework",
+    "manager",
+    "handler",
+    "控制器",
+    "监视器",
+    "监控器",
+    "注册",
+    "调节器"
+  ]
+}

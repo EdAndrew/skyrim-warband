@@ -91,6 +91,31 @@ namespace SW::Domain
         return static_cast<int>(a_today - a_captured);
     }
 
+    bool IsInternalName(std::string_view a_name, const std::vector<std::string>& a_keywords)
+    {
+        if (a_name.empty()) return false;
+        const auto name = Lower(a_name);
+        for (const auto& keyword : a_keywords) {
+            if (!keyword.empty() && name.find(Lower(keyword)) != std::string::npos) return true;
+        }
+        return false;
+    }
+
+    const std::vector<std::string>& DefaultInternalKeywords()
+    {
+        static const std::vector<std::string> keywords{ "controller", "monitor", "registration", "adjuster", "framework", "manager",
+            "handler", "控制器", "监视器", "监控器", "注册", "调节器" };
+        return keywords;
+    }
+
+    InternalCounts CountInternal(const MemberSheet& a_sheet)
+    {
+        InternalCounts counts;
+        for (const auto& perk : a_sheet.perks) counts.perks += perk.internal ? 1 : 0;
+        for (const auto& spell : a_sheet.spells) counts.spells += spell.internal ? 1 : 0;
+        return counts;
+    }
+
     bool IsBaseGamePlugin(std::string_view a_plugin)
     {
         const auto name = Lower(a_plugin);

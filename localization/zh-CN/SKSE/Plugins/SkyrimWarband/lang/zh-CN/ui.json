@@ -438,5 +438,9 @@
   "sheet.tip.sourceUnknown": "来源：未知",
   "sheet.tip.perkGranted": "由同名 Perk 附带。",
   "sheet.section.powers": "力量（{n}）",
-  "sheet.section.abilities": "能力（{n}）"
+  "sheet.section.abilities": "能力（{n}）",
+  "sheet.hideInternal": "隐藏模组内部的辅助 Perk 与能力（{n}）",
+  "sheet.hideInternal.title": "内部辅助项",
+  "sheet.hideInternal.help": "战斗、炼金、随从框架等模组会添加只供自己使用的控制器、监视器、注册类条目。默认隐藏，选择会被保存。可在 sheet_internal.json 里补充更多关键词。",
+  "sheet.tip.internal": "模组的内部辅助项（开关打开时隐藏）。"
 }

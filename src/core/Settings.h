@@ -17,6 +17,7 @@ namespace SW
         std::vector<std::string> stationExempt;   // member ids whose AI belongs to their own mod (no station is applied)
         bool        advancedMode{ false };   // registers the Candidates page (cheat tool); takes effect after a restart
         bool        feeWaiver{ true };       // refund a paid follower's re-hire fee while she is in the warband
+        bool        hideInternalAbilities{ true };   // member sheet: hide mods' internal controller perks / abilities
 
         [[nodiscard]] static Settings& Get();
 
