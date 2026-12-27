@@ -586,15 +586,16 @@ TEST_CASE("Class: every class the rules can produce has an English and a Chinese
 
 TEST_CASE("Class: level-10 followers read in game on 2026-12-27", "[class][observed]")
 {
-    // Lydia, screenshot 19:13: one-handed 39, block 31, heavy armour 30, two-handed 22, archery 23, no combat perks.
+    // Lokya (洛琪娅), screenshot 19:13: one-handed 39, block 31, heavy armour 30, two-handed 22, archery 23, no combat perks.
     // The first release called her an adventurer: perks were 40% of the score and she had none, so one-handed 39
     // scored 0.17 against a bar of 0.35. Perks now only add, so a perk-less follower is judged on her skills.
-    const auto lydia = Build{}.Level(10).Skill("oneHanded", 39).Skill("block", 31).Skill("heavyArmor", 30).Skill("twoHanded", 22).Skill("archery", 23).Run();
-    CHECK(lydia.id == "oneHanded");
-    CHECK(Join(lydia.path) == "warrior/oneHanded");
-    CHECK(lydia.reason == "dominant");
+    const auto lokya = Build{}.Level(10).Skill("oneHanded", 39).Skill("block", 31).Skill("heavyArmor", 30).Skill("twoHanded", 22).Skill("archery", 23).Run();
+    CHECK(lokya.id == "oneHanded");
+    CHECK(Join(lokya.path) == "warrior/oneHanded");
+    CHECK(lokya.reason == "dominant");
 
-    // the earlier read of the same follower, before the one-handed training
+    // Lydia (莱迪亚), a different follower, read at level 10 in the first probe: one-handed 29, two-handed 27,
+    // archery 23, block 28, heavy armour 35. No single route stands out, but she still leans warrior.
     const auto before = Build{}.Level(10).Skill("oneHanded", 29).Skill("twoHanded", 27).Skill("archery", 23).Skill("block", 28).Skill("heavyArmor", 35).Run();
     CHECK(before.system == "warrior");            // she leans warrior even when no single route stands out
     CHECK(before.id != "adventurer");
