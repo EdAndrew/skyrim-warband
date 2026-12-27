@@ -21,14 +21,13 @@ namespace SW::Domain
 {
     struct ClassParams
     {
-        float minSkill{ 30.0f };          // a skill below this does not count at all
-        float enterSystem{ 0.20f };       // below this the member is a plain adventurer
-        float enterLine{ 0.35f };         // a line must reach this to be named
+        float minSkill{ 25.0f };          // a skill below this does not count at all
+        float enterSystem{ 0.10f };       // below this the member is a plain adventurer
+        float enterLine{ 0.18f };         // a line must reach this to be named
         float margin{ 0.15f };            // lead needed over the runner-up
         float perkMargin{ 0.15f };        // perk lead that breaks a tie
         float perkSaturation{ 0.5f };     // owning this share of a tree counts as fully specialised
-        float weightSkill{ 0.6f };
-        float weightPerk{ 0.4f };
+        float perkBonus{ 0.2f };          // perks only ADD up to this share to the skill score, they never subtract
         int   branchMinEvidence{ 3 };     // evidence needed to go one layer deeper
         float branchRatio{ 1.6f };        // best branch vs the next one
         float branchShare{ 0.5f };        // best branch share of all branch evidence

@@ -70,7 +70,9 @@ namespace SW::Domain
             if (weight <= 0.0f) return out;
             out.skillNorm = skillSum / weight;
             out.perkNorm  = perkSum / weight;
-            out.score     = a_p.weightSkill * out.skillNorm + a_p.weightPerk * out.perkNorm;
+            // Skills carry the score; perks are a bonus on top. A young follower has few perks, and the old
+            // 60/40 split capped a perk-less follower at 60%: Lydia with one-handed 39 and no perks was an "adventurer".
+            out.score     = out.skillNorm * (1.0f - a_p.perkBonus + a_p.perkBonus * out.perkNorm);
             out.decision  = out.score;
             return out;
         }

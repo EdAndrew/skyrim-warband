@@ -1,16 +1,15 @@
 // Generated from data/SKSE/Plugins/SkyrimWarband/classes.json. Do not edit by hand: change the JSON,
 // regenerate with tools/gen_class_rules_default.py. tests/ClassTests.cpp fails when the two drift apart.
 R"JSON({
-  "_comment": "0.3.3 member sheet: class inference rules. Systems and lines are open: add a node here and the algorithm picks it up, no rebuild. Skills use the keys oneHanded twoHanded archery block smithing heavyArmor lightArmor pickpocket lockpicking sneak alchemy speech alteration conjuration destruction illusion restoration enchanting. Branch evidence: tree:<skill> = perks owned in that skill tree, perkTag:<tag>[@<skill>] = owned perks carrying a tag (optionally only inside one tree), spellTag:<tag> = known spells carrying a tag. Class names live in lang/<code>/ui.json as class.<id>.",
+  "_comment": "0.3.3 member sheet: class inference rules. A line scores its trained skill, plus up to perkBonus more for perks owned in its tree (perks only add, they never subtract: a young follower with no perks is still judged on her skills). Systems and lines are open: add a node here and the algorithm picks it up, no rebuild. Skills use the keys oneHanded twoHanded archery block smithing heavyArmor lightArmor pickpocket lockpicking sneak alchemy speech alteration conjuration destruction illusion restoration enchanting. Branch evidence: tree:<skill> = perks owned in that skill tree, perkTag:<tag>[@<skill>] = owned perks carrying a tag (optionally only inside one tree), spellTag:<tag> = known spells carrying a tag. Class names live in lang/<code>/ui.json as class.<id>.",
   "params": {
-    "minSkill": 30,
-    "enterSystem": 0.20,
-    "enterLine": 0.35,
+    "minSkill": 25,
+    "enterSystem": 0.10,
+    "enterLine": 0.18,
     "margin": 0.15,
     "perkMargin": 0.15,
     "perkSaturation": 0.5,
-    "weightSkill": 0.6,
-    "weightPerk": 0.4,
+    "perkBonus": 0.2,
     "branchMinEvidence": 3,
     "branchRatio": 1.6,
     "branchShare": 0.5,

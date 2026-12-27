@@ -58,8 +58,7 @@ namespace SW::Data
             Read(p, "margin", o.margin);
             Read(p, "perkMargin", o.perkMargin);
             Read(p, "perkSaturation", o.perkSaturation);
-            Read(p, "weightSkill", o.weightSkill);
-            Read(p, "weightPerk", o.weightPerk);
+            Read(p, "perkBonus", o.perkBonus);
             Read(p, "branchMinEvidence", o.branchMinEvidence);
             Read(p, "branchRatio", o.branchRatio);
             Read(p, "branchShare", o.branchShare);

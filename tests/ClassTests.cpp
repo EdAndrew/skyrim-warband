@@ -77,7 +77,8 @@ TEST_CASE("Class: the built-in rules are usable", "[class]")
     CHECK(!rules.hybrids.empty());
     CHECK(!rules.tops.empty());
     CHECK(!rules.perkTags.empty());
-    CHECK(rules.params.weightSkill + rules.params.weightPerk == 1.0f);
+    CHECK(rules.params.perkBonus > 0.0f);
+    CHECK(rules.params.perkBonus < 1.0f);
 }
 
 TEST_CASE("Class: nothing trained is a plain adventurer", "[class]")
@@ -93,11 +94,13 @@ TEST_CASE("Class: nothing trained is a plain adventurer", "[class]")
 
 TEST_CASE("Class: a skill under the minimum does not count at all", "[class]")
 {
-    // 29 is below minSkill (30), 30 is in: the same follower with one point more becomes something
-    const auto below = Build{}.Train("oneHanded", 29, 12).Run();
-    const auto at    = Build{}.Train("oneHanded", 30, 12).Run();
-    CHECK(below.id == "adventurer");      // perks alone, without a trained skill, are not enough on their own line
-    CHECK(at.line == "oneHanded");
+    // 24 is below minSkill (25), 25 is in. Perks without a trained skill behind them are noise (a script-added perk
+    // on an untrained follower), so even twelve of them do not make an untrained follower a fighter.
+    const auto below = Build{}.Train("oneHanded", 24, 12).Run();
+    const auto at    = Build{}.Train("oneHanded", 25, 12).Run();
+    CHECK(below.id == "adventurer");
+    CHECK(at.id != "adventurer");
+    CHECK(at.system == "warrior");
 }
 
 TEST_CASE("Class: warrior lines", "[class]")
@@ -336,23 +339,31 @@ TEST_CASE("Class: a craft far above everything else is her profession", "[class]
 
 TEST_CASE("Class: the previous label damps flicker at the margin", "[class]")
 {
-    // illusion 90 vs destruction 70: the lead is just under the margin, so a fresh read calls it a hybrid...
+    // illusion 70 vs destruction 52: illusion leads by a hair more than the margin, so a fresh read is clear...
     Build b;
-    b.Skill("illusion", 90).Skill("destruction", 70);
+    b.Skill("illusion", 70).Skill("destruction", 52);
     const auto fresh = b.Run();
-    CHECK(fresh.reason == "hybrid");
+    CHECK(fresh.reason == "dominant");
+    CHECK(fresh.line == "illusion");
 
-    // ...but someone who was just called an illusion mage stays one
+    // ...but someone who was just called a destruction mage does not flip the next second: the lead is inside
+    // the margin once her previous line gets its small bonus, so she reads as the two-school hybrid instead
     ClassResult previous;
-    previous.line = "illusion";
+    previous.line = "destruction";
     const auto steady = b.Run(&previous);
-    CHECK(steady.line == "illusion");
-    CHECK(steady.reason != "hybrid");
+    CHECK(steady.reason == "hybrid");
+
+    // a clear lead is never blocked by the previous label
+    Build clear;
+    clear.Skill("illusion", 80).Skill("destruction", 40);
+    CHECK(clear.Run(&previous).line == "illusion");
 
     // and a previous label never rescues a line that is no longer strong at all
     Build weak;
     weak.Skill("illusion", 20).Skill("destruction", 80);
-    CHECK(weak.Run(&previous).line == "destruction");
+    ClassResult wasIllusion;
+    wasIllusion.line = "illusion";
+    CHECK(weak.Run(&wasIllusion).line == "destruction");
 }
 
 TEST_CASE("Class: confidence and evidence", "[class]")
@@ -482,7 +493,7 @@ namespace
         std::ostringstream o;
         const auto& p = r.params;
         o << p.minSkill << ',' << p.enterSystem << ',' << p.enterLine << ',' << p.margin << ',' << p.perkMargin << ',' << p.perkSaturation << ','
-          << p.weightSkill << ',' << p.weightPerk << ',' << p.branchMinEvidence << ',' << p.branchRatio << ',' << p.branchShare << ','
+          << p.perkBonus << ',' << p.branchMinEvidence << ',' << p.branchRatio << ',' << p.branchShare << ','
           << p.supportMin << ',' << p.supportLead << ',' << p.hysteresis << '\n';
         for (const auto& s : r.systems) o << "S " << s << '\n';
         for (const auto& l : r.lines) {
@@ -571,4 +582,37 @@ TEST_CASE("Class: every class the rules can produce has an English and a Chinese
         CHECK(en.contains(key));
         CHECK(zh.contains(key));
     }
+}
+
+TEST_CASE("Class: level-10 followers read in game on 2026-12-27", "[class][observed]")
+{
+    // Lydia, screenshot 19:13: one-handed 39, block 31, heavy armour 30, two-handed 22, archery 23, no combat perks.
+    // The first release called her an adventurer: perks were 40% of the score and she had none, so one-handed 39
+    // scored 0.17 against a bar of 0.35. Perks now only add, so a perk-less follower is judged on her skills.
+    const auto lydia = Build{}.Level(10).Skill("oneHanded", 39).Skill("block", 31).Skill("heavyArmor", 30).Skill("twoHanded", 22).Skill("archery", 23).Run();
+    CHECK(lydia.id == "oneHanded");
+    CHECK(Join(lydia.path) == "warrior/oneHanded");
+    CHECK(lydia.reason == "dominant");
+
+    // the earlier read of the same follower, before the one-handed training
+    const auto before = Build{}.Level(10).Skill("oneHanded", 29).Skill("twoHanded", 27).Skill("archery", 23).Skill("block", 28).Skill("heavyArmor", 35).Run();
+    CHECK(before.system == "warrior");            // she leans warrior even when no single route stands out
+    CHECK(before.id != "adventurer");
+
+    // the thresholds still say no to people who have not trained anything
+    CHECK(Build{}.Level(5).Skill("oneHanded", 20).Skill("archery", 18).Run().id == "adventurer");
+    CHECK(Build{}.Level(10).Skill("oneHanded", 25).Skill("twoHanded", 22).Skill("archery", 20).Run().id != "oneHanded");
+    CHECK(Build{}.Level(1).Run().id == "adventurer");
+}
+
+TEST_CASE("Class: perks only ever add to a line, they never lower it", "[class]")
+{
+    const auto bare   = Build{}.Skill("destruction", 60).Run();
+    const auto perked = Build{}.Skill("destruction", 60).Perks("destruction", 8).Run();
+    REQUIRE_FALSE(bare.evidence.empty());
+    REQUIRE_FALSE(perked.evidence.empty());
+    CHECK(perked.evidence.front().score > bare.evidence.front().score);
+    CHECK(bare.evidence.front().score > 0.2f);      // 60 points with no perks is already a real destruction mage
+    CHECK(bare.id == "destruction");
+    CHECK(perked.id == "destruction");
 }
