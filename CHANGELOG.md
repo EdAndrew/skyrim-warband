@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.3 - 2027-01-01
+
+Member sheet: what each follower is made of - level, attributes, skills, perks, spells - and what she is best at.
+
+### Added
+- **"Attributes and abilities" section** on the Roster page, under the member's profile. It only appears once you have selected a member and is **collapsed by default**; while collapsed nothing is read from the game. It shows only what the profile above does not: level, race and sex, health / magicka / stamina, carry weight, armor rating, the six resistances, all 18 skills (with temporary bonuses in green and penalties in red), perks, spells, powers, abilities and shouts. The Commander's sheet is not provided in this version.
+- **Hover details** on every perk, spell, power, ability, shout and number: what it does (the game's own description, or built from the spell's effects with the real magnitude and duration when it has none), skill tree, level requirement, rank, magicka cost and **the plugin it comes from**. Plugin names are shown only in these tooltips, never on the page.
+- **Works with perk and magic overhauls.** Perks outside the vanilla skill trees are gathered into one trailing group, kept together by the mod that brought them. Spells, powers and abilities are three separate lists. Duplicates are merged, and abilities that a perk of the same name brings along are folded away by default.
+- **Hide internal helpers switch** (on by default, saved): mods add controller / monitor / registration entries that only they use. They are hidden and counted; the list of keywords lives in `sheet_internal.json` and can be extended without rebuilding.
+- **Class inference** (read-only, shown only in the sheet): a label for what a follower is good at, worked out from her skills, perks and known spells. It works in layers - system, route, branch - and stays on the upper layer when the evidence is balanced: a destruction mage with evenly spread elements is a *destruction mage*, one with clearly more fire perks is a *pyromancer*, and two evenly matched schools give a composite such as *illusion-destruction mage*. Strong craft skills (smithing, alchemy, enchanting, speech) far above her combat skills name her as an artisan or silver tongue; one-handed plus archery makes a hunter; mastering most schools makes an archmage. Hover the class to see why, the three nearest routes and how close they were. Young followers with no trained skill are simply adventurers. No equipment is used.
+- **Everything about classes is data** (`classes.json`): systems, routes, branches, hybrids, top titles, perk tags and thresholds can be changed or extended without rebuilding. A built-in copy is used when the file is missing or invalid.
+- Developer tools: `DUMP sheet` and `DUMP classes` read a member or the whole roster once and log what they found. Available only when `devTools` is on.
+
+### Changed
+- Spell element and purpose (fire, frost, shock, healing, undead, daedra) are taken from the spell's own effect data rather than from names, so they hold for any mod and any language.
+- Perk, spell and skill names follow the **game's** language, not the interface language: a Chinese interface on an English game shows English perk names. Names that a mod ships only in English cannot be translated.
+
+### Removed
+- **The event-listener developer probes** (S-31 topic, S-32 gold, S-33 menu, S-35 discovery, S-36 counting). They listened to dialogue events on the engine's dialogue threads, read engine dialogue state there and wrote one log line per event - about 15 lines a second, 99.6% of a 45-minute log. They had no use left. The button-driven `DUMP` probes remain. A shipped build never installed them (they needed `devTools`), but a freeze report on a `devTools` build led to a full review: no deadlock was found in the plugin's three unrelated locks, the cause of that freeze is **not determined**, and two tests now keep event listeners to plain values.
+- Dialogue and fee-refund listeners were checked and left as they are.
+
+### Upgrading from 0.3.2
+- Install both the main mod and the Simplified Chinese translation as a pair. No save migration is needed: nothing in the sheet or the class label is saved, and the co-save schema is unchanged (4).
+- New setting `hideInternalAbilities` (default on). New data files `classes.json` and `sheet_internal.json`.
+
 ## 0.3.2 - 2026-12-05
 
 The intelligence officer: a five-layer briefing whose category is chosen from real game state, spoken in the voice of whoever holds the post.
