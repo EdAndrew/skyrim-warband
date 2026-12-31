@@ -21,7 +21,7 @@ namespace
             SW::Game::Candidates::InstallCrosshair();
             SW::Game::IntelWatch::Install();     // 0.3.2: five-layer intelligence briefing
             if (SW::Settings::Get().devTools) {
-                SW::Spikes::InstallDialogueProbes();   // v0.3.1 S-31/32 + v0.3.2 S-34/35/36
+                SW::Spikes::InstallDialogueProbes();   // 0.3.3: button-driven DUMP probes only, no event listeners
             }
             break;
         case SKSE::MessagingInterface::kPostLoadGame:

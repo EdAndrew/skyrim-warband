@@ -1,7 +1,6 @@
 #include "game/Spikes.h"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -10,14 +9,9 @@
 #include <numeric>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
-#include "core/Json.h"
-#include "core/Paths.h"
-#include "domain/FormRef.h"
-#include "game/FormLookup.h"
 #include "game/GameForms.h"
 #include "domain/ClassInference.h"
 #include "game/ClassRulesStore.h"
@@ -33,13 +27,6 @@ namespace SW::Spikes
         std::vector<std::string> dialogueProbeLines;
         bool                     probesInstalled = false;
 
-        [[nodiscard]] std::int64_t NowMs()
-        {
-            return std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now().time_since_epoch())
-                .count();
-        }
-
         void ProbeLog(std::string a_line)
         {
             logger::info("[dev] {}", a_line);
@@ -50,148 +37,6 @@ namespace SW::Spikes
                 dialogueProbeLines.erase(dialogueProbeLines.begin(), dialogueProbeLines.begin() + 50);
             }
         }
-
-        const char* ProbeFormName(std::uint32_t a_id)
-        {
-            if (auto* form = RE::TESForm::LookupByID(a_id)) {
-                if (const auto* name = form->GetName()) return name;
-            }
-            return "?";
-        }
-
-        // -------------------------------------------------------------- S-36 (0.3.2) ------------
-        // The generated ESP is an ESL: the runtime FormID is the local ID plus the plugin's runtime
-        // base. Resolve the temporary probe INFOs from esp_forms.json by EditorID prefix, exactly the
-        // way DialogueWatch resolves SW_JoinTopic, instead of hardcoding a 0xFE0xx prefix.
-        constexpr std::string_view kProbeInfoPrefix = "INFO:SW_IntelProbe";
-
-        std::unordered_set<RE::FormID> probeInfos;   // filled once in Install, read-only afterwards
-        std::atomic<bool>              s36Armed{ false };
-        std::atomic<std::int64_t>      s36StartMs{ 0 };
-        std::atomic<int>               s36Count{ 0 };
-        // Pure INFO playback window (first->last kTopicBegin). elapsed from MARK start->end includes
-        // walking to the NPC and clicking, so it must NOT be used for the 30 s judgement.
-        std::atomic<std::int64_t>      s36FirstMs{ 0 };
-        std::atomic<std::int64_t>      s36LastMs{ 0 };
-
-        std::unordered_set<RE::FormID> ResolveProbeInfos()
-        {
-            std::unordered_set<RE::FormID> out;
-            const auto                     forms = Json::Read(Paths::DataDir() / "esp_forms.json");
-            if (!forms || !forms->contains("forms")) {
-                logger::warn("S-36: esp_forms.json missing - S-36 INFO counting disabled");
-                return out;
-            }
-            const auto plugin = forms->value("plugin", std::string{ "SkyrimWarband.esp" });
-            for (const auto& [edid, idText] : (*forms)["forms"].items()) {
-                if (!edid.starts_with(kProbeInfoPrefix) || !idText.is_string()) {
-                    continue;
-                }
-                const auto ref = Domain::FormRef::Parse(plugin + "|" + idText.get<std::string>());
-                Game::LookupError error{};
-                if (auto* info = ref ? Game::Lookup<RE::TESTopicInfo>(*ref, error) : nullptr) {
-                    out.insert(info->GetFormID());
-                } else {
-                    logger::warn("S-36: {} lookup failed ({})", edid, Game::ToString(error));
-                }
-            }
-            return out;
-        }
-
-        // -------------------------------------------------------------- S-31 / S-32 (0.3.1) ----
-        // S-31: does TESTopicInfoEvent fire for a topic with no script fragment, and can we match the
-        //       selected topic? S-32: what does a gold transfer during a hire dialogue look like?
-        class TopicInfoProbeSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
-        {
-        public:
-            RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
-            {
-                if (!a_event) return RE::BSEventNotifyControl::kContinue;
-                const char* speaker = "-";
-                if (auto* ref = a_event->speakerRef.get()) {
-                    if (const auto* name = ref->GetDisplayFullName()) speaker = name;
-                }
-                auto*       mgr = RE::MenuTopicManager::GetSingleton();
-                std::string selected = "-";
-                if (mgr && mgr->lastSelectedDialogue) {
-                    const auto* info = mgr->lastSelectedDialogue->parentTopicInfo;
-                    selected = std::format("'{}'/0x{:08X}", mgr->lastSelectedDialogue->topicText.c_str(),
-                        info ? info->GetFormID() : 0);
-                }
-                ProbeLog(std::format("S-31: type={} stage={} info=0x{:08X} speaker='{}' menuOpen={} selected={}",
-                    a_event->type.underlying(), a_event->stage, a_event->topicInfoFormID, speaker,
-                    mgr && mgr->menuOpen, selected));
-
-                // S-36: count every temporary probe INFO that actually plays inside the armed window.
-                // The window is opened/closed by the MARK S-36 start / end buttons on the dev page.
-                using Type = RE::TESTopicInfoEvent::TopicInfoEventType;
-                if (s36Armed.load(std::memory_order_relaxed) &&
-                    a_event->type.get() == Type::kTopicBegin &&
-                    probeInfos.contains(a_event->topicInfoFormID)) {
-                    const auto n = s36Count.fetch_add(1, std::memory_order_relaxed) + 1;
-                    const auto t = NowMs() - s36StartMs.load(std::memory_order_relaxed);
-                    if (n == 1) s36FirstMs.store(t, std::memory_order_relaxed);
-                    s36LastMs.store(t, std::memory_order_relaxed);
-                    ProbeLog(std::format("S-36: info=0x{:08X} n={} t={}ms", a_event->topicInfoFormID, n, t));
-                }
-                return RE::BSEventNotifyControl::kContinue;
-            }
-        };
-
-        class MenuProbeSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
-        {
-        public:
-            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
-            {
-                if (!a_event) return RE::BSEventNotifyControl::kContinue;
-                const std::string_view name{ a_event->menuName.c_str() };
-                if (name != "DialogueMenu" && name != "BarterMenu" && name != "ContainerMenu" && name != "InventoryMenu") {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                ProbeLog(std::format("S-33: menu {} {}", name, a_event->opening ? "OPEN" : "CLOSE"));
-                return RE::BSEventNotifyControl::kContinue;
-            }
-        };
-
-        class ContainerProbeSink final : public RE::BSTEventSink<RE::TESContainerChangedEvent>
-        {
-        public:
-            RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
-            {
-                if (!a_event || a_event->baseObj != Game::kGoldBase) return RE::BSEventNotifyControl::kContinue;
-                auto*         mgr = RE::MenuTopicManager::GetSingleton();
-                const bool    menuOpen = mgr && mgr->menuOpen;
-                std::uint32_t lastInfo = mgr && mgr->lastTopicInfo ? mgr->lastTopicInfo->GetFormID() : 0;
-                auto*         ui = RE::UI::GetSingleton();
-                const bool    barterOpen = ui && ui->IsMenuOpen("BarterMenu");
-                const bool    containerOpen = ui && ui->IsMenuOpen("ContainerMenu");
-                ProbeLog(std::format("S-32: gold x{} old=0x{:08X} ({}) new=0x{:08X} ({}) menuOpen={} barterOpen={} containerOpen={} lastInfo=0x{:08X}",
-                    a_event->itemCount, a_event->oldContainer, ProbeFormName(a_event->oldContainer),
-                    a_event->newContainer, ProbeFormName(a_event->newContainer), menuOpen, barterOpen, containerOpen, lastInfo));
-                return RE::BSEventNotifyControl::kContinue;
-            }
-        };
-
-        // -------------------------------------------------------------- S-35 (0.3.2) ------------
-        // There is no CanFastTravelToMarker()/IsMapMarkerVisible() in CommonLibSSE-NG. What actually
-        // exists is ExtraMapMarker -> MapMarkerData::Flag plus LocationDiscovery::Event. This sink
-        // answers the S-35 question "is there a reliable runtime path for 'player has not been here'?".
-        class LocationDiscoveryProbeSink final : public RE::BSTEventSink<RE::LocationDiscovery::Event>
-        {
-        public:
-            RE::BSEventNotifyControl ProcessEvent(const RE::LocationDiscovery::Event* a_event,
-                RE::BSTEventSource<RE::LocationDiscovery::Event>*) override
-            {
-                if (!a_event) return RE::BSEventNotifyControl::kContinue;
-                const char* name = "-";
-                if (a_event->mapMarkerData) {
-                    if (const char* n = a_event->mapMarkerData->locationName.GetFullName(); n && *n) name = n;
-                }
-                const char* world = a_event->worldspaceID ? a_event->worldspaceID : "-";
-                ProbeLog(std::format("S-35: discovered name='{}' world={}", name, world));
-                return RE::BSEventNotifyControl::kContinue;
-            }
-        };
 
         // S-34: the EDID list is only a probe checklist, NOT a truth table. Missing IDs are expected
         // (and are the reason we also enumerate the real TESQuest form array as a control).
@@ -220,39 +65,24 @@ namespace SW::Spikes
         };
     }
 
+    // 0.3.3: the event-sink probes (S-31 topic, S-32 gold, S-33 menus, S-35 discovery, S-36 INFO counting) are gone.
+    // Their questions were answered and implemented in DialogueWatch / FeeWaiver / IntelWatch, and they ran on the
+    // engine's dialogue threads: reading MenuTopicManager and actor names there broke the project's own rule that an
+    // event thread only looks at plain values (docs/17 P1-3), and each event wrote a log line synchronously, about
+    // 15 lines a second for the whole session (see docs/23). What remains are button-driven DUMP probes that run as
+    // SKSE tasks on the main thread and never register a listener.
     void InstallDialogueProbes()
     {
         if (probesInstalled) return;
-        static TopicInfoProbeSink         topicSink;
-        static ContainerProbeSink         containerSink;
-        static MenuProbeSink              menuSink;
-        static LocationDiscoveryProbeSink discoverySink;
-        if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
-            holder->AddEventSink<RE::TESTopicInfoEvent>(&topicSink);
-            holder->AddEventSink<RE::TESContainerChangedEvent>(&containerSink);
-            if (auto* ui = RE::UI::GetSingleton()) {
-                ui->AddEventSink<RE::MenuOpenCloseEvent>(&menuSink);
-            }
-            probeInfos = ResolveProbeInfos();
-
-            if (auto* source = RE::LocationDiscovery::GetEventSource()) {
-                source->AddEventSink(&discoverySink);
-                logger::info("S-35: LocationDiscovery sink installed");
-            } else {
-                logger::warn("S-35: no LocationDiscovery event source");
-            }
-            probesInstalled = true;
-            logger::info("S-31/S-32/S-34/S-35/S-36: probes installed ({} S-36 INFO forms)", probeInfos.size());
-        } else {
-            logger::error("S-31/S-32/S-34/S-35/S-36: no script event source holder");
-        }
+        probesInstalled = true;
+        logger::info("Developer probes ready (button-driven DUMP only, no event listeners)");
     }
 
     std::string DialogueProbeText()
     {
         const std::scoped_lock l(lock);
         if (dialogueProbeLines.empty()) {
-            return "No events yet. Use DUMP quests / DUMP markers, or select the existing report topic (S-31) and hire a paid follower (S-32).";
+            return "Nothing yet. Press DUMP quests, DUMP markers, DUMP sheet or DUMP classes; results appear here and in SkyrimWarband.log.";
         }
         std::string out;
         for (const auto& line : dialogueProbeLines) out += line + "\n";
@@ -267,29 +97,9 @@ namespace SW::Spikes
 
     void MarkDialogueProbe(std::string a_note)
     {
-        // S-36: the two MARK buttons open/close the measurement window; the INFO count is filtered
-        // by the resolved FormIDs in TopicInfoProbeSink, so unrelated dialogue cannot inflate it.
-        if (a_note == "S-36 start") {
-            s36FirstMs.store(0, std::memory_order_relaxed);
-            s36LastMs.store(0, std::memory_order_relaxed);
-            s36Count.store(0, std::memory_order_relaxed);
-            s36StartMs.store(NowMs(), std::memory_order_relaxed);
-            s36Armed.store(true, std::memory_order_relaxed);
-            ProbeLog("S-36: start");
-            return;
-        }
-        if (a_note == "S-36 end") {
-            // Ignore repeated clicks (the first end already closed the window).
-            if (!s36Armed.exchange(false, std::memory_order_relaxed)) {
-                return;
-            }
-            const auto elapsed = NowMs() - s36StartMs.load(std::memory_order_relaxed);
-            const auto count = s36Count.exchange(0, std::memory_order_relaxed);
-            const auto playback = s36LastMs.load(std::memory_order_relaxed) - s36FirstMs.load(std::memory_order_relaxed);
-            ProbeLog(std::format("S-36: end infos={} playback={}ms elapsed={}ms", count, playback, elapsed));
-            return;
-        }
-        ProbeLog(std::format("S-33: MARK {}", a_note));
+        // A marker is just a labelled line in the log (and on the page) so a DUMP can be matched to what the
+        // tester was doing: "near", "far", "teleported". It reads nothing from the game and registers nothing.
+        ProbeLog(std::format("MARK {}", a_note));
     }
 
     void DumpQuests()

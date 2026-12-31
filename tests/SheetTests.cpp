@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -363,4 +364,72 @@ TEST_CASE("Sheet: the shipped keyword file is valid and covers the default list"
     std::ifstream settings(std::string(SW_SOURCE_DIR) + "/data/SKSE/Plugins/SkyrimWarband/settings.json");
     REQUIRE(settings.good());
     CHECK(json::parse(settings).value("hideInternalAbilities", false));   // hidden by default
+}
+
+namespace
+{
+    std::string ReadSource(const std::string& a_relative)
+    {
+        std::ifstream file(std::string(SW_SOURCE_DIR) + a_relative);
+        REQUIRE(file.good());
+        std::stringstream text;
+        text << file.rdbuf();
+        return text.str();
+    }
+
+    // Text of every ProcessEvent(...) body in a file: from its signature to the closing brace at the same depth.
+    std::vector<std::string> ProcessEventBodies(const std::string& a_source)
+    {
+        std::vector<std::string> bodies;
+        for (std::size_t at = a_source.find("ProcessEvent("); at != std::string::npos; at = a_source.find("ProcessEvent(", at + 1)) {
+            const auto open = a_source.find('{', at);
+            if (open == std::string::npos) break;
+            int         depth = 0;
+            std::size_t i = open;
+            for (; i < a_source.size(); ++i) {
+                if (a_source[i] == '{') ++depth;
+                if (a_source[i] == '}' && --depth == 0) break;
+            }
+            bodies.push_back(a_source.substr(open, i - open + 1));
+        }
+        return bodies;
+    }
+}
+
+TEST_CASE("Developer probes register no event listeners (S-31 freeze diagnosis, 2027-01-01)", "[contract][probes]")
+{
+    // The S-31 probe listened to TESTopicInfoEvent on the engine's dialogue threads, read MenuTopicManager and the speaker's
+    // name there and wrote a log line synchronously: about 15 lines a second for a whole session, and a break of the
+    // rule in docs/17 P1-3 (an event thread only looks at plain values). It was removed in 0.3.3. This guards it:
+    // the probe sources may not register or implement an event sink again.
+    const auto src = ReadSource("/src/game/Spikes.cpp");
+    CHECK(src.find("AddEventSink") == std::string::npos);
+    CHECK(src.find("BSTEventSink") == std::string::npos);
+    CHECK(ProcessEventBodies(src).empty());
+}
+
+TEST_CASE("Event-thread listeners only look at plain values (docs/17 P1-3)", "[contract][probes]")
+{
+    // Inside any ProcessEvent body: no actor names, no menu / dialogue manager state, no log-per-event. Work that needs
+    // them is handed to the main thread with SKSE::GetTaskInterface()->AddTask. Checking the bodies, not the whole file,
+    // because DialogueWatch legitimately calls GetDisplayFullName from the main-thread task it posts.
+    std::size_t bodies = 0;
+    for (const char* file : { "/src/game/DialogueWatch.cpp", "/src/game/FeeWaiver.cpp", "/src/game/IntelWatch.cpp", "/src/game/Candidates.cpp" }) {
+        for (const auto& body : ProcessEventBodies(ReadSource(file))) {
+            ++bodies;
+            INFO(file);
+            CHECK(body.find("GetDisplayFullName") == std::string::npos);
+            CHECK(body.find("GetName()") == std::string::npos);
+            CHECK(body.find("lastSelectedDialogue") == std::string::npos);
+            CHECK(body.find("MenuTopicManager") == std::string::npos);
+            // never one log line per event: a log call is only allowed AFTER at least one early-return filter
+            const auto log = body.find("logger::");
+            if (log != std::string::npos) {
+                const auto filter = body.find("return RE::BSEventNotifyControl::kContinue");
+                CHECK(filter != std::string::npos);
+                CHECK(filter < log);
+            }
+        }
+    }
+    CHECK(bodies >= 6);   // the scan really found the listeners
 }

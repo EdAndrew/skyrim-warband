@@ -331,7 +331,7 @@ namespace SW::UI
 
             ImGuiMCP::Spacing();
             ImGuiMCP::SeparatorText("S-31 / S-32 / S-34 / S-35 / S-36 probes (dev only)");
-            ImGuiMCP::TextWrapped("%s", "DUMP snapshots quest stages / map markers; DUMP sheet reads the member selected on the Roster page (S-37..S-41); MARK anchors the timeline in SkyrimWarband.log. All probe lines carry a [dev] prefix and only exist while devTools=true. Clear before each scenario.");
+            ImGuiMCP::TextWrapped("%s", "DUMP quests / markers / sheet / classes read the game once, on the main thread, and write the result here and to SkyrimWarband.log. DUMP sheet reads the member selected on the Roster page. MARK writes a labelled line so a DUMP can be matched to what you were doing. No probe listens to game events. Probe lines carry a [dev] prefix and only exist while devTools=true.");
             if (ImGuiMCP::Button("Clear probe log")) {
                 Spikes::ClearDialogueProbes();
             }
@@ -364,50 +364,10 @@ namespace SW::UI
                 Spikes::MarkDialogueProbe("S-40 teleported");
             }
 
-            if (ImGuiMCP::Button("MARK S-34 baseline")) {
-                Spikes::MarkDialogueProbe("S-34 baseline");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK S-34 advanced")) {
-                Spikes::MarkDialogueProbe("S-34 advanced");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK S-34 reloaded")) {
-                Spikes::MarkDialogueProbe("S-34 reloaded");
-            }
 
-            if (ImGuiMCP::Button("MARK S-35 baseline")) {
-                Spikes::MarkDialogueProbe("S-35 baseline");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK S-35 discovered")) {
-                Spikes::MarkDialogueProbe("S-35 discovered");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK S-35 counterexample")) {
-                Spikes::MarkDialogueProbe("S-35 counterexample");
-            }
 
-            if (ImGuiMCP::Button("MARK S-36 start")) {
-                Spikes::MarkDialogueProbe("S-36 start");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK S-36 end")) {
-                Spikes::MarkDialogueProbe("S-36 end");
-            }
 
             // v0.3.1 probes, kept for regression comparison.
-            if (ImGuiMCP::Button("MARK purchase")) {
-                Spikes::MarkDialogueProbe("purchase");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK hire")) {
-                Spikes::MarkDialogueProbe("hire");
-            }
-            ImGuiMCP::SameLine();
-            if (ImGuiMCP::Button("MARK gift")) {
-                Spikes::MarkDialogueProbe("gift");
-            }
             ImGuiMCP::TextWrapped("%s", Spikes::DialogueProbeText().c_str());
         }
     }
